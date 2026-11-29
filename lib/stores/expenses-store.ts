@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { Expense, Subscription } from "@/types";
+import { Expense, Subscription, SharedSplit } from "@/types";
 import { safeLocalStorage } from "@/lib/utils/storage";
 
 interface ExpensesState {
@@ -63,6 +63,9 @@ interface ExpensesState {
 
   subscriptions: Subscription[];
   setSubscriptions: (subs: Subscription[]) => void;
+
+  sharedSplits: SharedSplit[];
+  setSharedSplits: (splits: SharedSplit[]) => void;
 
   payCycle: any;
   setPayCycle: (p: any) => void;
@@ -154,6 +157,9 @@ export const useExpensesStore = create<ExpensesState>((set) => ({
 
   subscriptions: [],
   setSubscriptions: (subscriptions) => set({ subscriptions }),
+
+  sharedSplits: [],
+  setSharedSplits: (sharedSplits) => set({ sharedSplits }),
 
   payCycle: { startStr: "", endStr: "", subMonthlyCost: 0 },
   setPayCycle: (payCycle) => set({ payCycle }),

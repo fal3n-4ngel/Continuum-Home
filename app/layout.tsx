@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { AUTHOR, SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/lib/utils";
 import Script from "next/script";
+import { Analytics } from "@vercel/analytics/next";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -170,6 +171,7 @@ export default function RootLayout({
       </head>
       <body>
         {children}
+        <Analytics />
         {gaId && (
           <>
             <Script

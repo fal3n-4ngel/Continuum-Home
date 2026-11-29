@@ -1,5 +1,6 @@
 import React from "react";
 import { FamilyMember, SharedSubscription, Subscription } from "@/types";
+import { FriendPicker } from "@/features/friends";
 import { getOwnerSubscriptionCost, getSubLogoUrl } from "@/lib/finance";
 import { isValidEmail } from "@/lib/firebase/validate";
 import { useExpensesStore } from "@/lib/stores/expenses-store";
@@ -159,6 +160,24 @@ const FamilyMembersEditor: React.FC<FamilyMembersEditorProps> = ({
           </span>
         )}
       </div>
+      <FriendPicker
+        requireEmail
+        label="Quick Add from Friends"
+        isSelected={(friend) =>
+          Boolean(friend.email && members.some((m) => m.email.toLowerCase() === friend.email!.toLowerCase()))
+        }
+        onToggle={(friend) => {
+          if (!friend.email) return;
+          const normalized = friend.email.toLowerCase();
+          const exists = members.some((m) => m.email.toLowerCase() === normalized);
+          if (exists) {
+            onChange(members.filter((m) => m.email.toLowerCase() !== normalized));
+          } else {
+            onChange([...members, { name: friend.name, email: normalized }]);
+            onCheckEmails?.([normalized]);
+          }
+        }}
+      />
       {members.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {members.map((m) => {

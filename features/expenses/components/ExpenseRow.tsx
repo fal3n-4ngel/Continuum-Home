@@ -1,5 +1,5 @@
 import React from "react";
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil, Trash2, Users, CheckCircle2, Clock } from "lucide-react";
 import { Expense } from "@/types";
 
 interface ExpenseRowProps {
@@ -9,45 +9,101 @@ interface ExpenseRowProps {
   onEditExpense?: (exp: Expense) => void;
 }
 
-const LEDGER_TD = "border-b border-border-subtle px-3 py-3 align-middle text-[13px] text-text-primary";
+const LEDGER_TD = "border-b border-border-subtle px-3 max-md:px-2 py-3 align-middle text-[13px] text-text-primary";
 
 export const ExpenseRow: React.FC<ExpenseRowProps> = ({ exp, currency, deleteExpense, onEditExpense }) => {
   const isIncome = exp.type === "income";
+  const isSettledSplitLog = Boolean(exp.tags?.includes("split-settled"));
+  const displayTitle = isSettledSplitLog
+    ? exp.title.replace(/\s*\(settled with [^)]+\)$/i, "")
+    : exp.title;
+  const displayNotes =
+    isSettledSplitLog && exp.notes
+      ? exp.notes.replace(/^Settled shared split with\s+/i, "Split with ")
+      : exp.notes;
+  const visibleTags = (exp.tags || []).filter((t) => t !== "split-settled");
+  const splits = exp.splits || [];
+  const friendSplits = splits.filter((s) => Boolean(s.friendId || s.friendEmail));
+  const openFriendTotal = friendSplits
+    .filter((s) => (s.status || "open") === "open")
+    .reduce((sum, s) => sum + s.amount, 0);
+  const allFriendSplitsSettled = friendSplits.length > 0 && openFriendTotal === 0;
+  const netShare = exp.amount !== null && openFriendTotal > 0 ? Math.max(0, exp.amount - openFriendTotal) : null;
+
   return (
     <tr className="group transition-colors hover:bg-bg-secondary/60">
       <td className={`${LEDGER_TD} font-medium`}>
         <div className="flex flex-wrap items-center gap-1.5">
-          <span>{exp.title}</span>
+          <span>{displayTitle}</span>
           {isIncome && (
             <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase text-emerald-600">
               Income
             </span>
           )}
-          {exp.tags && exp.tags.map((tag) => (
+          {openFriendTotal > 0 && (
+            <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 font-mono text-[9px] font-semibold uppercase text-amber-400">
+              <Users size={10} /> Owed {currency}{openFriendTotal.toLocaleString()}
+            </span>
+          )}
+          {allFriendSplitsSettled && (
+            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[9px] font-semibold uppercase text-emerald-400">
+              <CheckCircle2 size={10} /> Settled
+            </span>
+          )}
+          {isSettledSplitLog && (
+            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[9px] font-semibold uppercase text-emerald-400">
+              <CheckCircle2 size={10} /> Split Paid
+            </span>
+          )}
+          {visibleTags.map((tag) => (
             <span key={tag} className="rounded-full border border-border-subtle bg-bg-secondary px-1.5 py-0.5 font-mono text-[9px] text-text-muted">
               #{tag}
             </span>
           ))}
         </div>
-        {exp.notes && <p className="mt-0.5 text-[10px] text-text-muted">{exp.notes}</p>}
-        {exp.splits && exp.splits.length > 0 && (
-          <p className="mt-0.5 text-[10px] text-text-secondary">
-            Split ({exp.splits.length}): {exp.splits.map((s) => `${s.label} ${currency}${s.amount}`).join(" · ")}
-          </p>
+        {displayNotes && <p className="mt-0.5 text-[10px] text-text-muted">{displayNotes}</p>}
+        {splits.length > 0 && (
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            {splits.map((s, idx) => {
+              const isFriend = Boolean(s.friendId || s.friendEmail);
+              const isSettled = s.status === "settled";
+              return (
+                <span
+                  key={`${s.label}-${idx}`}
+                  className={`inline-flex max-w-full items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-medium whitespace-nowrap ${
+                    isFriend && isSettled
+                      ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-400 line-through opacity-80"
+                      : isFriend
+                      ? "border-amber-500/25 bg-amber-500/10 text-amber-300"
+                      : "border-border-subtle bg-bg-secondary text-text-secondary"
+                  }`}
+                >
+                  {isFriend && (isSettled ? <CheckCircle2 size={10} className="shrink-0" /> : <Clock size={10} className="shrink-0" />)}
+                  <span className="truncate max-w-[140px]">{s.label}</span>
+                  <span className="font-mono opacity-90 shrink-0">{currency}{s.amount.toLocaleString()}</span>
+                </span>
+              );
+            })}
+          </div>
         )}
       </td>
-      <td className={LEDGER_TD}>
+      <td className={`${LEDGER_TD} whitespace-nowrap`}>
         {exp.category ? (
           <span className="rounded bg-bg-secondary px-2 py-0.5 font-mono text-[10px] font-semibold uppercase text-text-secondary border border-border-subtle">
             {exp.category}
           </span>
         ) : "—"}
       </td>
-      <td className={`${LEDGER_TD} text-[11px] text-text-secondary`}>{exp.date || "—"}</td>
-      <td className={`${LEDGER_TD} text-right font-semibold ${isIncome ? "text-emerald-600" : ""}`}>
-        {isIncome ? "+" : ""}{currency}{(exp.amount || 0).toLocaleString()}
+      <td className={`${LEDGER_TD} whitespace-nowrap text-[11px] text-text-secondary`}>{exp.date || "—"}</td>
+      <td className={`${LEDGER_TD} whitespace-nowrap text-right font-semibold ${isIncome ? "text-emerald-600" : ""}`}>
+        <div>{isIncome ? "+" : ""}{currency}{(exp.amount || 0).toLocaleString()}</div>
+        {netShare !== null && (
+          <div className="mt-0.5 font-mono text-[10px] font-normal text-text-muted">
+            Your share: {currency}{netShare.toLocaleString()}
+          </div>
+        )}
       </td>
-      <td className={`${LEDGER_TD} text-right`}>
+      <td className={`${LEDGER_TD} whitespace-nowrap text-right`}>
         <div className="flex items-center justify-end gap-1">
           {onEditExpense && (
             <button

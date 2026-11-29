@@ -5,6 +5,8 @@ import { Expense, Subscription } from "@/types";
 import { downloadCsv, getAuthHeaders, resolvePayCycle, toLocalDateStr } from "@/lib/utils";
 
 import { useExpensesStore } from "@/lib/stores/expenses-store";
+import { useFriendsStore } from "@/lib/stores/friends-store";
+import { FriendPicker } from "@/features/friends";
 import { useUiStore } from "@/lib/stores/ui-store";
 import { useAuthStore } from "@/lib/stores/auth-store";
 import { useTheme } from "@/lib/theme/use-theme";
@@ -27,7 +29,7 @@ const BENTO_CARD = "rounded-card border border-border-subtle bg-bg-card p-6 shad
 const BTN_PRIMARY = "cursor-pointer rounded-full border border-text-primary bg-text-primary px-4 py-2 text-[13px] font-semibold text-bg-primary transition-transform duration-100 ease-out hover:opacity-90 active:scale-[0.97] dark:border-zinc-200 dark:bg-zinc-200 dark:text-zinc-950";
 const BTN_SECONDARY = "cursor-pointer rounded-md border border-border-subtle bg-transparent text-[13px] font-medium text-text-primary transition-transform duration-100 ease-out hover:bg-bg-primary active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50";
 const INPUT_CLASS = "rounded-lg border border-border-subtle bg-bg-card px-3 py-2 text-[13px] text-text-primary outline-none transition-all duration-200 focus:border-border-hover focus:shadow-focus";
-const LEDGER_TH = "border-b border-border-subtle bg-bg-card px-3 py-2.5 font-mono text-[11px] font-semibold tracking-[0.5px] text-text-muted uppercase";
+const LEDGER_TH = "border-b border-border-subtle bg-bg-card px-3 max-md:px-2 py-2.5 font-mono text-[11px] max-md:text-[10px] font-semibold tracking-[0.5px] text-text-muted uppercase whitespace-nowrap";
 const LEDGER_TD = "border-b border-border-subtle px-3 py-3 align-middle text-[13px] text-text-primary";
 
 const normalizeCsvDate = (dateStr: string): string => {
@@ -142,8 +144,13 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
     ledgerMaxAmount, setLedgerMaxAmount, ledgerStartDate, setLedgerStartDate, ledgerEndDate, setLedgerEndDate,
     ledgerSortField, setLedgerSortField,
     ledgerSortDir, setLedgerSortDir, isFetchingExpenses, setIsFetchingExpenses, expensesLoaded, setExpensesLoaded, settingsLoaded,
-    subscriptions, expenses, setExpenses, setIsAddingExpense, setSubscriptions
+    subscriptions, expenses, setExpenses, setIsAddingExpense, setSubscriptions, sharedSplits
   } = useExpensesStore();
+  const { friends, friendRequests } = useFriendsStore();
+  const openYouOweCount = sharedSplits.filter((s) => s.status === "open").length;
+  const friendRequestsCount = friendRequests.length;
+  const [selectedFriendIds, setSelectedFriendIds] = React.useState<string[]>([]);
+  const [splitMode, setSplitMode] = React.useState<"equal" | "full">("equal");
   const { user } = useAuthStore();
   const { theme, themeId } = useTheme();
   const isDark = theme.type === "dark";
@@ -507,17 +514,34 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
         .map((t) => t.trim())
         .filter(Boolean)
         .slice(0, 20);
+      const parsedAmount = parseFloat(expenseAmount);
+      const selectedFriends = friends.filter((f) => selectedFriendIds.includes(f.id));
+      const friendSplits =
+        expenseType === "expense" && selectedFriends.length > 0 && Number.isFinite(parsedAmount) && parsedAmount > 0
+          ? selectedFriends.map((f) => {
+              const divisor = splitMode === "equal" ? selectedFriends.length + 1 : selectedFriends.length;
+              return {
+                label: f.name,
+                amount: Number((parsedAmount / divisor).toFixed(2)),
+                friendId: f.id,
+                friendEmail: f.email || null,
+                status: "open" as const,
+              };
+            })
+          : [];
+
       const res = await fetch("/api/expenses", {
         method: "POST",
         headers: getHeaders(),
         body: JSON.stringify({
           title: expenseTitle.trim(),
-          amount: parseFloat(expenseAmount),
+          amount: parsedAmount,
           category: expenseCategory || null,
           date: expenseDate || toLocalDateStr(new Date()),
           notes: expenseNotes.trim() || null,
           type: expenseType,
           ...(parsedTags.length > 0 ? { tags: parsedTags } : {}),
+          ...(friendSplits.length > 0 ? { splits: friendSplits } : {}),
         }),
       });
       if (res.ok) {
@@ -526,6 +550,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
         setExpenseCategory("");
         setExpenseNotes("");
         setExpenseTags("");
+        setSelectedFriendIds([]);
         fetchExpenses();
       }
     } catch (err) {
@@ -625,12 +650,28 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
     <>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-4 max-md:gap-2.5">
         <div className="flex flex-wrap items-center gap-3 max-md:w-full max-md:justify-between max-md:gap-2">
-          <div className="flex gap-0.5 rounded-lg bg-bg-secondary p-[3px]">
+          <div className="flex max-w-full overflow-x-auto gap-0.5 rounded-lg bg-bg-secondary p-[3px]">
             <button onClick={() => setExpenseTab("ledger")} className={tabPillClass(expenseTab === "ledger")}>
               Ledger
             </button>
             <button onClick={() => setExpenseTab("subscriptions")} className={tabPillClass(expenseTab === "subscriptions")}>
               Subscriptions
+            </button>
+            <button onClick={() => setExpenseTab("splits")} className={`${tabPillClass(expenseTab === "splits")} inline-flex items-center gap-1.5`}>
+              Splits
+              {openYouOweCount > 0 && (
+                <span className="rounded-full bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-400">
+                  {openYouOweCount}
+                </span>
+              )}
+            </button>
+            <button onClick={() => setExpenseTab("friends")} className={`${tabPillClass(expenseTab === "friends")} inline-flex items-center gap-1.5`}>
+              Friends
+              {friendRequestsCount > 0 && (
+                <span className="rounded-full bg-indigo-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-indigo-400">
+                  {friendRequestsCount}
+                </span>
+              )}
             </button>
           </div>
 
@@ -1017,6 +1058,31 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
                       <input type="text" value={expenseTags} onChange={(e) => setExpenseTags(e.target.value)} placeholder="Tags (comma-separated, optional)" className={INPUT_CLASS} />
                       <input type="date" lang="en-CA" value={expenseDate} onChange={(e) => setExpenseDate(e.target.value)} className={INPUT_CLASS} />
                       <input type="text" value={expenseNotes} onChange={(e) => setExpenseNotes(e.target.value)} placeholder="Notes" className={INPUT_CLASS} />
+                    </div>
+                  )}
+
+                  {expenseType === "expense" && friends.length > 0 && (
+                    <div className="rounded-lg border border-border-subtle bg-bg-primary/40 p-2.5">
+                      <FriendPicker
+                        label="Split with Friends"
+                        isSelected={(f) => selectedFriendIds.includes(f.id)}
+                        onToggle={(f) =>
+                          setSelectedFriendIds((prev) =>
+                            prev.includes(f.id) ? prev.filter((id) => id !== f.id) : [...prev, f.id]
+                          )
+                        }
+                        headerAction={
+                          selectedFriendIds.length > 0 ? (
+                            <button
+                              type="button"
+                              onClick={() => setSplitMode((m) => (m === "equal" ? "full" : "equal"))}
+                              className="cursor-pointer text-[10px] font-medium text-indigo-400 hover:underline"
+                            >
+                              {splitMode === "equal" ? "Split Equally (incl. you)" : "Paid 100% for them"}
+                            </button>
+                          ) : null
+                        }
+                      />
                     </div>
                   )}
                   <button type="submit" disabled={isAddingExpense} className={`${BTN_PRIMARY} mt-1`}>{isAddingExpense ? "Logging..." : "Log Item"}</button>

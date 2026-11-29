@@ -301,7 +301,7 @@ export function useMediaController({
   const fetchOMDbPoster = async (imdbId: string | null | undefined): Promise<string | null> => {
     if (!imdbId) return null;
     try {
-      const res = await fetch(`/api/omdb?i=${imdbId}`);
+      const res = await fetch(`/api/omdb?i=${imdbId}`, { headers: getHeaders() });
       if (res.ok) {
         const data = await res.json();
         return data.Poster && data.Poster !== "N/A" ? data.Poster : null;
@@ -594,7 +594,7 @@ export function useMediaController({
               const searchUrl = imdbId
                 ? `/api/omdb?i=${imdbId}`
                 : `/api/omdb?t=${encodeURIComponent(item.title)}&y=${item.year || ""}`;
-              const omdbRes = await fetch(searchUrl);
+              const omdbRes = await fetch(searchUrl, { headers: getHeaders() });
               if (omdbRes.ok) {
                 const omdbData = await omdbRes.json();
                 coverImage = omdbData.Poster && omdbData.Poster !== "N/A" ? omdbData.Poster : null;

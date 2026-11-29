@@ -7,6 +7,7 @@ import { SITE_NAME, getAuthHeaders, toLocalDateStr, isUatDeployment } from "@/li
 import { safeLocalStorage } from "@/lib/utils/storage";
 import { WatchlistItem, ReleaseNote } from "@/types";
 import { useExpensesStore } from "@/lib/stores/expenses-store";
+import { useFriendsStore } from "@/lib/stores/friends-store";
 import { useUiStore } from "@/lib/stores/ui-store";
 import { useInvestmentsStore } from "@/lib/stores/investments-store";
 import { usePayCycleData } from "@/hooks/usePayCycleData";
@@ -34,6 +35,8 @@ import { KirokuTab } from "@/features/assistant";
 
 const ExpensesTab = dynamic(() => import("@/features/expenses").then((mod) => mod.ExpensesTab));
 const SubscriptionsTab = dynamic(() => import("@/features/expenses").then((mod) => mod.SubscriptionsTab));
+const BalancesTab = dynamic(() => import("@/features/expenses").then((mod) => mod.BalancesTab));
+const FriendsDirectory = dynamic(() => import("@/features/friends").then((mod) => mod.FriendsDirectory));
 const WatchlistTab = dynamic(() => import("@/features/media").then((mod) => mod.WatchlistTab));
 const IntegrationsTab = dynamic(() => import("@/features/media").then((mod) => mod.IntegrationsTab));
 const BooksTab = dynamic(() => import("@/features/media").then((mod) => mod.BooksTab));
@@ -280,6 +283,9 @@ export default function Dashboard() {
           if (cancelled) return;
           if (Array.isArray(data.expenses)) setExpenses(data.expenses);
           setExpensesLoaded(true);
+          if (Array.isArray(data.friends)) useFriendsStore.getState().setFriends(data.friends);
+          if (Array.isArray(data.sharedSplits)) useExpensesStore.getState().setSharedSplits(data.sharedSplits);
+          if (Array.isArray(data.friendRequests)) useFriendsStore.getState().setFriendRequests(data.friendRequests);
           if (Array.isArray(data.watchlist)) media.hydrateWatchlist(data.watchlist);
           if (Array.isArray(data.subscriptions)) subs.hydrateSubscriptions(data.subscriptions);
           const portfolioList = Array.isArray(data.portfolio)
@@ -485,6 +491,9 @@ export default function Dashboard() {
             {activeTab === "expenses" && (
               <>
                 <ExpensesTab />
+
+                {expenseTab === "splits" && <BalancesTab />}
+                {expenseTab === "friends" && <FriendsDirectory />}
 
                 {expenseTab === "subscriptions" && (
                   <SubscriptionsTab

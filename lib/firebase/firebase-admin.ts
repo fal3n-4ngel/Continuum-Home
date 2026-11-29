@@ -2,7 +2,8 @@ import { createHash } from "crypto";
 import { getApps, initializeApp, cert, type App } from "firebase-admin/app";
 import { getAuth, type Auth } from "firebase-admin/auth";
 import { getFirestore, FieldValue, type Firestore } from "firebase-admin/firestore";
-import { encrypt, decrypt, ApiError, env, cacheInvalidate } from "@/lib/utils";
+import { encrypt, decrypt, ApiError, env, cacheGet, cacheSet, cacheInvalidate } from "@/lib/utils";
+import { sendResendEmail } from "@/lib/email/resend";
 import { sendWebPush, isPushConfigured, type PushNotificationPayload } from "@/lib/push/web-push";
 import {
   encryptAsset,
@@ -17,6 +18,8 @@ import {
   type DailyRecommendation,
 } from "./firebase";
 import type { SharedSubscription } from "./validators/subscription.schema";
+import type { ExpenseSplit } from "./validators/expense.schema";
+import type { SharedSplit, FriendRequest } from "./validators/friend.schema";
 
 let adminApp: App | null = null;
 
@@ -63,6 +66,8 @@ export function getAdminDb(): Firestore {
 export interface AdminUser {
   uid: string;
   email: string;
+  displayName?: string | null;
+  photoURL?: string | null;
 }
 
 export async function listAllUsers(): Promise<AdminUser[]> {
@@ -132,19 +137,57 @@ export async function adminListExpenses(uid: string): Promise<ExpenseRecord[]> {
   });
 }
 
+const EMAIL_LOOKUP_CACHE_TTL = 10 * 60 * 1000;
+
+function emailLookupCacheKey(email: string): string {
+  const hash = createHash("sha256").update(email.trim().toLowerCase()).digest("hex").slice(0, 24);
+  return `auth:email_lookup:${getFirebaseProjectId() || "default"}:${hash}`;
+}
+
 export async function adminFindUsersByEmails(emails: string[]): Promise<Map<string, AdminUser>> {
   const result = new Map<string, AdminUser>();
   const unique = Array.from(new Set(emails.map((e) => e.trim().toLowerCase()).filter(Boolean)));
   if (unique.length === 0) return result;
 
+  const missing: string[] = [];
+  await Promise.all(
+    unique.map(async (email) => {
+      const cached = await cacheGet<{ found: boolean; user?: AdminUser }>(emailLookupCacheKey(email));
+      if (cached) {
+        if (cached.found && cached.user) {
+          result.set(email, cached.user);
+        }
+      } else {
+        missing.push(email);
+      }
+    })
+  );
+
+  if (missing.length === 0) return result;
+
   const auth = getAdminAuth();
-  for (let i = 0; i < unique.length; i += 100) {
-    const chunk = unique.slice(i, i + 100);
+  for (let i = 0; i < missing.length; i += 100) {
+    const chunk = missing.slice(i, i + 100);
     try {
       const res = await auth.getUsers(chunk.map((email) => ({ email })));
+      const foundInChunk = new Set<string>();
       for (const u of res.users) {
         if (u.email) {
-          result.set(u.email.toLowerCase(), { uid: u.uid, email: u.email });
+          const normalized = u.email.toLowerCase();
+          const adminUser: AdminUser = {
+            uid: u.uid,
+            email: u.email,
+            displayName: u.displayName || null,
+            photoURL: u.photoURL || null,
+          };
+          result.set(normalized, adminUser);
+          foundInChunk.add(normalized);
+          cacheSet(emailLookupCacheKey(normalized), { found: true, user: adminUser }, EMAIL_LOOKUP_CACHE_TTL).catch(() => {});
+        }
+      }
+      for (const email of chunk) {
+        if (!foundInChunk.has(email)) {
+          cacheSet(emailLookupCacheKey(email), { found: false }, EMAIL_LOOKUP_CACHE_TTL).catch(() => {});
         }
       }
     } catch (err) {
@@ -246,7 +289,7 @@ export async function adminSendPushToUser(
     );
     return results.filter((r) => r.status === "fulfilled" && r.value).length;
   } catch (err) {
-    console.error(`Failed to send cross-user push to uid ${uid}:`, err);
+    console.error("Failed to send cross-user push to uid:", uid, err);
     return 0;
   }
 }
@@ -426,6 +469,546 @@ export async function adminSetFamilyMemberPaidStatus(opts: {
   }
 
   return { paidForCycle };
+}
+
+const ADMIN_SUBCOLLECTION_CACHE_TTL = 3_600_000;
+
+function getFirebaseProjectId(): string | undefined {
+  if (!env.FIREBASE_CONFIG) return undefined;
+  try {
+    return (JSON.parse(env.FIREBASE_CONFIG) as { projectId?: string }).projectId;
+  } catch {
+    return undefined;
+  }
+}
+
+function sharedSplitsCacheKey(uid: string): string {
+  return `shared_splits:${getFirebaseProjectId() || "default"}:${uid}`;
+}
+
+function friendRequestsCacheKey(uid: string): string {
+  return `friend_requests:${getFirebaseProjectId() || "default"}:${uid}`;
+}
+
+export async function adminListSharedSplits(uid: string): Promise<SharedSplit[]> {
+  const cacheKey = sharedSplitsCacheKey(uid);
+  const cached = await cacheGet<SharedSplit[]>(cacheKey);
+  if (cached) return cached;
+
+  const db = getAdminDb();
+  const snap = await db.collection("users").doc(uid).collection("shared_splits").get();
+  const records = snap.docs
+    .map((doc) => {
+      const d = doc.data();
+      return {
+        id: doc.id,
+        ownerUid: String(d.ownerUid || ""),
+        ownerEmail: String(d.ownerEmail || ""),
+        ownerName: typeof d.ownerName === "string" ? d.ownerName : null,
+        expenseId: String(d.expenseId || ""),
+        title: String(d.title || "Shared Expense"),
+        totalAmount: typeof d.totalAmount === "number" ? d.totalAmount : 0,
+        friendShare: typeof d.friendShare === "number" ? d.friendShare : 0,
+        category: typeof d.category === "string" ? d.category : null,
+        date: typeof d.date === "string" ? d.date : null,
+        status: (d.status === "settled" ? "settled" : "open") as "open" | "settled",
+        settledAt: typeof d.settledAt === "number" ? d.settledAt : null,
+        settledBy: d.settledBy === "owner" || d.settledBy === "friend" ? d.settledBy : null,
+        createdAt: typeof d.createdAt === "number" ? d.createdAt : 0,
+        updatedAt: typeof d.updatedAt === "number" ? d.updatedAt : 0,
+      };
+    })
+    .sort((a, b) => (b.date || "").localeCompare(a.date || "") || b.updatedAt - a.updatedAt);
+
+  await cacheSet(cacheKey, records, ADMIN_SUBCOLLECTION_CACHE_TTL).catch(() => {});
+  return records;
+}
+
+export async function adminSyncExpenseSplits(opts: {
+  ownerUid: string;
+  ownerEmail: string;
+  ownerName?: string | null;
+  expenseId: string;
+  title: string;
+  totalAmount: number;
+  category?: string | null;
+  date?: string | null;
+  splits?: ExpenseSplit[] | null;
+  previousSplits?: ExpenseSplit[] | null;
+}): Promise<void> {
+  const currentFriendSplits = (opts.splits || []).filter(
+    (s) => typeof s.friendEmail === "string" && s.friendEmail.trim().length > 0
+  );
+  const prevEmails = new Set(
+    (opts.previousSplits || [])
+      .map((s) => (typeof s.friendEmail === "string" ? s.friendEmail.trim().toLowerCase() : ""))
+      .filter(Boolean)
+  );
+  const currentEmails = new Set(
+    currentFriendSplits.map((s) => s.friendEmail!.trim().toLowerCase())
+  );
+
+  const allEmails = Array.from(new Set([...prevEmails, ...currentEmails])).filter(
+    (email) => email !== opts.ownerEmail.trim().toLowerCase()
+  );
+  if (allEmails.length === 0) return;
+
+  const continuumUsers = await adminFindUsersByEmails(allEmails);
+  if (continuumUsers.size === 0) return;
+
+  const db = getAdminDb();
+  const docId = `${opts.ownerUid}_${opts.expenseId}`;
+  const now = Date.now();
+
+  const removedEmails = Array.from(prevEmails).filter((e) => !currentEmails.has(e));
+  for (const email of removedEmails) {
+    const user = continuumUsers.get(email);
+    if (!user) continue;
+    await db.collection("users").doc(user.uid).collection("shared_splits").doc(docId).delete().catch(() => {});
+    await cacheInvalidate(sharedSplitsCacheKey(user.uid)).catch(() => {});
+  }
+
+  for (const split of currentFriendSplits) {
+    const email = split.friendEmail!.trim().toLowerCase();
+    const user = continuumUsers.get(email);
+    if (!user) continue;
+
+    const isNewSplit = !prevEmails.has(email) && (split.status || "open") === "open";
+    await db
+      .collection("users")
+      .doc(user.uid)
+      .collection("shared_splits")
+      .doc(docId)
+      .set(
+        {
+          ownerUid: opts.ownerUid,
+          ownerEmail: opts.ownerEmail,
+          ownerName: opts.ownerName || null,
+          expenseId: opts.expenseId,
+          title: opts.title,
+          totalAmount: opts.totalAmount,
+          friendShare: split.amount,
+          category: opts.category || null,
+          date: opts.date || null,
+          status: split.status === "settled" ? "settled" : "open",
+          settledAt: split.settledAt ?? null,
+          settledBy: split.settledBy ?? null,
+          createdAt: now,
+          updatedAt: now,
+        },
+        { merge: true }
+      )
+      .catch(() => {});
+    await cacheInvalidate(sharedSplitsCacheKey(user.uid)).catch(() => {});
+
+    if (isNewSplit) {
+      adminSendPushToUser(user.uid, {
+        title: `${opts.ownerName || opts.ownerEmail} split an expense`,
+        body: `${opts.title} — Your share: ₹${split.amount.toFixed(2)}`,
+        url: "/dashboard?tab=expenses",
+        tag: `split-${opts.expenseId}`,
+      }).catch(() => {});
+    }
+  }
+}
+
+export async function adminSettleFriendSplit(opts: {
+  ownerUid: string;
+  ownerEmail: string;
+  expenseId: string;
+  actor: "owner" | "friend";
+  friendEmail?: string | null;
+  friendLabel?: string | null;
+  friendUid?: string;
+  logExpenseForFriend?: boolean;
+}): Promise<{
+  alreadySettled: boolean;
+  updatedAmount: number;
+  settledShare: number;
+  splits: ExpenseSplit[];
+  loggedExpenseId?: string;
+}> {
+  const db = getAdminDb();
+  const expRef = db.collection("users").doc(opts.ownerUid).collection("expenses").doc(opts.expenseId);
+  const targetEmail = opts.friendEmail?.trim().toLowerCase() || "";
+  const targetLabel = opts.friendLabel?.trim().toLowerCase() || "";
+
+  const txResult = await db.runTransaction(async (tx) => {
+    const expSnap = await tx.get(expRef);
+    if (!expSnap.exists) {
+      throw new ApiError(404, "Shared expense not found.");
+    }
+
+    const data = expSnap.data() || {};
+    const title = decrypt(String(data.title || "")) || "Shared Expense";
+    const category = decrypt(String(data.category || "")) || "Other";
+    const date = typeof data.date === "string" && data.date ? data.date : new Date().toISOString().slice(0, 10);
+    const amountStr = typeof data.amount === "string" ? decrypt(data.amount) : String(data.amount ?? "0");
+    const currentAmount = parseFloat(amountStr) || 0;
+
+    let splits: ExpenseSplit[] = [];
+    if (typeof data.splits === "string" && data.splits) {
+      try {
+        const parsed = JSON.parse(decrypt(data.splits));
+        if (Array.isArray(parsed)) splits = parsed;
+      } catch {
+        splits = [];
+      }
+    }
+
+    const splitIdx = splits.findIndex((s) => {
+      if (targetEmail && typeof s.friendEmail === "string" && s.friendEmail.trim().toLowerCase() === targetEmail) {
+        return true;
+      }
+      if (opts.actor === "owner" && targetLabel && s.label.trim().toLowerCase() === targetLabel) {
+        return true;
+      }
+      return false;
+    });
+
+    if (splitIdx === -1) {
+      throw new ApiError(403, "You are not listed in this expense's splits.");
+    }
+
+    const targetSplit = splits[splitIdx]!;
+    if (targetSplit.status === "settled") {
+      return {
+        alreadySettled: true as const,
+        updatedAmount: currentAmount,
+        settledShare: targetSplit.amount,
+        splits,
+        title,
+        category,
+        date,
+        targetSplit,
+        now: Date.now(),
+      };
+    }
+
+    const now = Date.now();
+    const updatedSplits: ExpenseSplit[] = splits.map((s, idx) =>
+      idx === splitIdx
+        ? {
+            ...s,
+            status: "settled",
+            settledAt: now,
+            settledBy: opts.actor,
+          }
+        : s
+    );
+
+    // Reduce the owner's logged expense amount by the settled share (Option B)
+    const updatedAmount = Math.max(0, Number((currentAmount - targetSplit.amount).toFixed(2)));
+
+    tx.set(
+      expRef,
+      {
+        amount: encrypt(String(updatedAmount)),
+        splits: encrypt(JSON.stringify(updatedSplits)),
+      },
+      { merge: true }
+    );
+
+    return {
+      alreadySettled: false as const,
+      updatedAmount,
+      settledShare: targetSplit.amount,
+      splits: updatedSplits,
+      title,
+      category,
+      date,
+      targetSplit,
+      now,
+    };
+  });
+
+  if (txResult.alreadySettled) {
+    return {
+      alreadySettled: true,
+      updatedAmount: txResult.updatedAmount,
+      settledShare: txResult.settledShare,
+      splits: txResult.splits,
+    };
+  }
+
+  const { updatedAmount, splits: updatedSplits, title, category, date, targetSplit, now } = txResult;
+
+  const projectId = getFirebaseProjectId();
+  if (projectId) {
+    await cacheInvalidate(`expenses:v2:${projectId}:${opts.ownerUid}`).catch(() => {});
+  }
+
+  let loggedExpenseId: string | undefined;
+  if (opts.actor === "friend" && opts.logExpenseForFriend !== false && opts.friendUid) {
+    let ownerDisplay = opts.ownerEmail;
+    try {
+      const ownerRecord = await getAdminAuth().getUser(opts.ownerUid);
+      if (ownerRecord.displayName) {
+        ownerDisplay = ownerRecord.displayName;
+      }
+    } catch {}
+    const idempotencyKey = `split_settle_${opts.ownerUid}_${opts.expenseId}`;
+    const created = await adminCreateIdempotentExpense(opts.friendUid, idempotencyKey, {
+      title,
+      amount: targetSplit.amount,
+      category,
+      date,
+      notes: `Split with ${ownerDisplay}`,
+      type: "expense",
+      tags: ["split-settled"],
+    });
+    loggedExpenseId = created.id;
+    if (projectId) {
+      await cacheInvalidate(`expenses:v2:${projectId}:${opts.friendUid}`).catch(() => {});
+    }
+  }
+
+  const resolvedEmail = targetSplit.friendEmail?.trim().toLowerCase() || targetEmail;
+  if (resolvedEmail) {
+    const continuumUsers = await adminFindUsersByEmails([resolvedEmail]);
+    const friendUser = continuumUsers.get(resolvedEmail);
+    if (friendUser) {
+      const docId = `${opts.ownerUid}_${opts.expenseId}`;
+      await db
+        .collection("users")
+        .doc(friendUser.uid)
+        .collection("shared_splits")
+        .doc(docId)
+        .set(
+          {
+            status: "settled",
+            settledAt: now,
+            settledBy: opts.actor,
+            updatedAt: now,
+          },
+          { merge: true }
+        )
+        .catch(() => {});
+      await cacheInvalidate(sharedSplitsCacheKey(friendUser.uid)).catch(() => {});
+
+      if (opts.actor === "owner") {
+        adminSendPushToUser(friendUser.uid, {
+          title: `${title} — Split Settled`,
+          body: `${opts.ownerEmail} marked your share (₹${targetSplit.amount.toFixed(2)}) as settled.`,
+          url: "/dashboard?tab=expenses",
+          tag: `split-settled-${opts.expenseId}`,
+        }).catch(() => {});
+      }
+    }
+  }
+
+  if (opts.actor === "friend") {
+    adminSendPushToUser(opts.ownerUid, {
+      title: `${title} — Share Settled`,
+      body: `${resolvedEmail || "Your friend"} paid ₹${targetSplit.amount.toFixed(2)}. Your expense was updated to ₹${updatedAmount.toFixed(2)}.`,
+      url: "/dashboard?tab=expenses",
+      tag: `split-settled-${opts.expenseId}`,
+    }).catch(() => {});
+  }
+
+  return {
+    alreadySettled: false,
+    updatedAmount,
+    settledShare: targetSplit.amount,
+    splits: updatedSplits,
+    ...(loggedExpenseId ? { loggedExpenseId } : {}),
+  };
+}
+
+async function sendFriendNotificationEmail(opts: {
+  toEmail: string;
+  subject: string;
+  heading: string;
+  body: string;
+  ctaText: string;
+  ctaPath?: string;
+}): Promise<void> {
+  if (!env.RESEND_API_KEY || !opts.toEmail) return;
+  try {
+    const appUrl = (env.APP_URL || "https://continuum-home.vercel.app").replace(/\/+$/, "");
+    const ctaUrl = `${appUrl}${opts.ctaPath || "/dashboard?tab=expenses"}`;
+    const html = `
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; color: #18191d;">
+        <h2 style="margin: 0 0 12px; font-size: 18px;">${opts.heading}</h2>
+        <p style="margin: 0 0 20px; font-size: 14px; line-height: 1.5; color: #4b5563;">${opts.body}</p>
+        <a href="${ctaUrl}" style="display: inline-block; background: #18191d; color: #ffffff; text-decoration: none; padding: 10px 18px; border-radius: 6px; font-size: 13px; font-weight: 600;">${opts.ctaText}</a>
+      </div>
+    `;
+    const res = await sendResendEmail({
+      to: opts.toEmail,
+      subject: opts.subject,
+      html,
+    });
+    if (!res.ok && res.error) {
+      console.warn("Friend notification email failed:", res.error);
+    }
+  } catch (err) {
+    console.warn("Friend notification email failed:", err);
+  }
+}
+
+export async function adminSendFriendRequest(opts: {
+  fromUid: string;
+  fromEmail: string;
+  fromName?: string | null;
+  fromPhotoURL?: string | null;
+  toEmail: string;
+}): Promise<void> {
+  const targetEmail = opts.toEmail.trim().toLowerCase();
+  if (!targetEmail || targetEmail === opts.fromEmail.trim().toLowerCase()) return;
+  const found = await adminFindUsersByEmails([targetEmail]);
+  const targetUser = found.get(targetEmail);
+  if (!targetUser) return;
+
+  let senderName = opts.fromName || null;
+  let senderPhotoURL = opts.fromPhotoURL || null;
+  if (!senderName || !senderPhotoURL) {
+    try {
+      const senderRecord = await getAdminAuth().getUser(opts.fromUid);
+      if (!senderName && senderRecord.displayName) senderName = senderRecord.displayName;
+      if (!senderPhotoURL && senderRecord.photoURL) senderPhotoURL = senderRecord.photoURL;
+    } catch {}
+  }
+
+  const db = getAdminDb();
+  await db
+    .collection("users")
+    .doc(targetUser.uid)
+    .collection("friend_requests")
+    .doc(opts.fromUid)
+    .set(
+      {
+        fromUid: opts.fromUid,
+        fromEmail: opts.fromEmail.trim().toLowerCase(),
+        fromName: senderName,
+        fromPhotoURL: senderPhotoURL,
+        createdAt: Date.now(),
+      },
+      { merge: true }
+    )
+    .catch(() => {});
+  await cacheInvalidate(friendRequestsCacheKey(targetUser.uid)).catch(() => {});
+
+  const displaySender = senderName || opts.fromEmail;
+  adminSendPushToUser(targetUser.uid, {
+    title: "New Friend Request",
+    body: `${displaySender} added you on Continuum Home.`,
+    url: "/dashboard?tab=expenses",
+    tag: `friend-req-${opts.fromUid}`,
+  }).catch(() => {});
+
+  sendFriendNotificationEmail({
+    toEmail: targetUser.email,
+    subject: `${displaySender} sent you a friend request`,
+    heading: "New Friend Request on Continuum Home",
+    body: `<strong>${displaySender}</strong> (${opts.fromEmail}) added you as a friend so you can split expenses and share family plans together.`,
+    ctaText: "View Friend Request",
+  }).catch(() => {});
+}
+
+export async function adminListFriendRequests(uid: string): Promise<FriendRequest[]> {
+  const cacheKey = friendRequestsCacheKey(uid);
+  const cached = await cacheGet<FriendRequest[]>(cacheKey);
+  if (cached) return cached;
+
+  const db = getAdminDb();
+  const snap = await db.collection("users").doc(uid).collection("friend_requests").get();
+  const records = snap.docs
+    .map((doc) => {
+      const d = doc.data();
+      return {
+        id: doc.id,
+        fromUid: String(d.fromUid || doc.id),
+        fromEmail: String(d.fromEmail || ""),
+        fromName: typeof d.fromName === "string" ? d.fromName : null,
+        fromPhotoURL: typeof d.fromPhotoURL === "string" ? d.fromPhotoURL : null,
+        createdAt: typeof d.createdAt === "number" ? d.createdAt : 0,
+      };
+    })
+    .sort((a, b) => b.createdAt - a.createdAt);
+
+  await cacheSet(cacheKey, records, ADMIN_SUBCOLLECTION_CACHE_TTL).catch(() => {});
+  return records;
+}
+
+export async function adminGetFriendRequest(uid: string, requestId: string): Promise<FriendRequest | null> {
+  const db = getAdminDb();
+  const snap = await db.collection("users").doc(uid).collection("friend_requests").doc(requestId).get();
+  if (!snap.exists) return null;
+  const d = snap.data() || {};
+  return {
+    id: snap.id,
+    fromUid: String(d.fromUid || snap.id),
+    fromEmail: String(d.fromEmail || ""),
+    fromName: typeof d.fromName === "string" ? d.fromName : null,
+    fromPhotoURL: typeof d.fromPhotoURL === "string" ? d.fromPhotoURL : null,
+    createdAt: typeof d.createdAt === "number" ? d.createdAt : 0,
+  };
+}
+
+export async function adminDismissFriendRequest(uid: string, requestId: string): Promise<void> {
+  const db = getAdminDb();
+  await db.collection("users").doc(uid).collection("friend_requests").doc(requestId).delete().catch(() => {});
+  await cacheInvalidate(friendRequestsCacheKey(uid)).catch(() => {});
+}
+
+export async function adminMarkFriendConnected(
+  ownerUid: string,
+  friendEmail: string
+): Promise<void> {
+  const db = getAdminDb();
+  const normalized = friendEmail.trim().toLowerCase();
+  if (!normalized) return;
+
+  const found = await adminFindUsersByEmails([normalized]);
+  const accepter = found.get(normalized);
+
+  const snap = await db
+    .collection("users")
+    .doc(ownerUid)
+    .collection("friends")
+    .where("email", "==", normalized)
+    .get();
+  if (!snap.empty) {
+    await Promise.all(
+      snap.docs.map((doc) =>
+        doc.ref.set(
+          {
+            connectionStatus: "connected",
+            isContinuumUser: true,
+            ...(accepter?.photoURL ? { photoURL: accepter.photoURL } : {}),
+            updatedAt: Date.now(),
+          },
+          { merge: true }
+        )
+      )
+    );
+    const projectId = getFirebaseProjectId();
+    if (projectId) {
+      await cacheInvalidate(`friends:${projectId}:${ownerUid}`).catch(() => {});
+    }
+  }
+
+  const accepterDisplay = accepter?.displayName || normalized;
+  adminSendPushToUser(ownerUid, {
+    title: "Friend Request Accepted",
+    body: `${accepterDisplay} accepted your friend request on Continuum Home.`,
+    url: "/dashboard?tab=expenses",
+    tag: `friend-accept-${normalized}`,
+  }).catch(() => {});
+
+  try {
+    const ownerRecord = await getAdminAuth().getUser(ownerUid);
+    if (ownerRecord.email) {
+      sendFriendNotificationEmail({
+        toEmail: ownerRecord.email,
+        subject: `${accepterDisplay} accepted your friend request`,
+        heading: "Friend Request Accepted",
+        body: `<strong>${accepterDisplay}</strong> (${normalized}) accepted your friend request on Continuum Home. You are now connected for split logs and shared plans.`,
+        ctaText: "Open Friends",
+      }).catch(() => {});
+    }
+  } catch {}
 }
 
 export async function adminListSubscriptions(uid: string): Promise<SubscriptionRecord[]> {

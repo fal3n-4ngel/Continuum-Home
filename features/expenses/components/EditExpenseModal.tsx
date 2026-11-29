@@ -4,7 +4,8 @@ import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { Pencil, X, Loader2, Plus, Trash2 } from "lucide-react";
-import { Expense, ExpenseSplit, ExpenseType } from "@/types";
+import { Expense, ExpenseSplit, ExpenseType, Friend } from "@/types";
+import { FriendPicker } from "@/features/friends";
 
 interface EditExpenseModalProps {
   isOpen: boolean;
@@ -77,7 +78,16 @@ export const EditExpenseModal: React.FC<EditExpenseModalProps> = ({
 
     const cleanSplits = splits
       .filter((s) => s.label.trim() && Number.isFinite(s.amount) && s.amount >= 0)
-      .map((s) => ({ label: s.label.trim(), amount: s.amount, ...(s.category ? { category: s.category } : {}) }));
+      .map((s) => ({
+        label: s.label.trim(),
+        amount: s.amount,
+        ...(s.category ? { category: s.category } : {}),
+        ...(s.friendId ? { friendId: s.friendId } : {}),
+        ...(s.friendEmail ? { friendEmail: s.friendEmail } : {}),
+        ...(s.status ? { status: s.status } : {}),
+        ...(s.settledAt ? { settledAt: s.settledAt } : {}),
+        ...(s.settledBy ? { settledBy: s.settledBy } : {}),
+      }));
 
     try {
       setIsSaving(true);
@@ -232,14 +242,79 @@ export const EditExpenseModal: React.FC<EditExpenseModalProps> = ({
           <div>
             <div className="mb-1 flex items-center justify-between">
               <label className="text-[11px] font-medium text-text-muted">Splits (Optional)</label>
-              <button
-                type="button"
-                onClick={() => setSplits([...splits, { label: "", amount: 0 }])}
-                className="flex items-center gap-1 text-[11px] font-medium text-text-secondary hover:text-text-primary cursor-pointer"
-              >
-                <Plus size={12} /> Add Split
-              </button>
+              <div className="flex items-center gap-2">
+                {splits.some((s) => s.friendId || s.friendEmail) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const parsed = parseFloat(amount) || 0;
+                      const openFriendCount = splits.filter((s) => (s.friendId || s.friendEmail) && s.status !== "settled").length;
+                      if (parsed > 0 && openFriendCount > 0) {
+                        const share = Number((parsed / (openFriendCount + 1)).toFixed(2));
+                        setSplits(
+                          splits.map((s) =>
+                            (s.friendId || s.friendEmail) && s.status !== "settled" ? { ...s, amount: share } : s
+                          )
+                        );
+                      }
+                    }}
+                    className="text-[11px] font-medium text-indigo-400 hover:underline cursor-pointer"
+                  >
+                    Split Equally
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setSplits([...splits, { label: "", amount: 0 }])}
+                  className="flex items-center gap-1 text-[11px] font-medium text-text-secondary hover:text-text-primary cursor-pointer"
+                >
+                  <Plus size={12} /> Add Split
+                </button>
+              </div>
             </div>
+
+            <FriendPicker
+              className="mb-2"
+              isSelected={(friend: Friend) =>
+                splits.some(
+                  (s) =>
+                    s.friendId === friend.id ||
+                    (friend.email && s.friendEmail?.toLowerCase() === friend.email.toLowerCase())
+                )
+              }
+              onToggle={(friend: Friend) => {
+                const isAdded = splits.some(
+                  (s) =>
+                    s.friendId === friend.id ||
+                    (friend.email && s.friendEmail?.toLowerCase() === friend.email.toLowerCase())
+                );
+                if (isAdded) {
+                  setSplits(
+                    splits.filter(
+                      (s) =>
+                        s.friendId !== friend.id &&
+                        !(friend.email && s.friendEmail?.toLowerCase() === friend.email.toLowerCase())
+                    )
+                  );
+                } else {
+                  const parsed = parseFloat(amount) || 0;
+                  const nextFriendCount = splits.filter((s) => s.friendId || s.friendEmail).length + 1;
+                  const share = parsed > 0 ? Number((parsed / (nextFriendCount + 1)).toFixed(2)) : 0;
+                  setSplits([
+                    ...splits.map((s) =>
+                      (s.friendId || s.friendEmail) && s.status !== "settled" ? { ...s, amount: share } : s
+                    ),
+                    {
+                      label: friend.name,
+                      amount: share,
+                      friendId: friend.id,
+                      friendEmail: friend.email || null,
+                      status: "open",
+                    },
+                  ]);
+                }
+              }}
+            />
             {splits.length > 0 && (
               <div className="flex flex-col gap-2">
                 {splits.map((split, idx) => (

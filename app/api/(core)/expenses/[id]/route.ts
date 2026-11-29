@@ -5,6 +5,7 @@ import { updateExpense, archiveExpense, getExpense } from "@/lib/firebase";
 import { validateExpensePatch } from "@/lib/firebase";
 import { recordDomainEvent, DOMAIN_EVENTS } from "@/lib/domain-events";
 import { getRequestChannel } from "@/lib/utils";
+import { adminSyncExpenseSplits } from "@/lib/firebase/firebase-admin";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +28,21 @@ export async function PATCH(
     const patch = validateExpensePatch(body);
     const result = await updateExpense(session, id, patch);
     const channel = getRequestChannel(req);
+
+    if (patch.splits !== undefined || (existing?.splits && existing.splits.some((s) => s.friendEmail))) {
+      adminSyncExpenseSplits({
+        ownerUid: session.uid,
+        ownerEmail: session.user.email || session.uid,
+        ownerName: null,
+        expenseId: id,
+        title: patch.title ?? existing?.title ?? "Shared Expense",
+        totalAmount: patch.amount ?? existing?.amount ?? 0,
+        category: patch.category !== undefined ? patch.category : existing?.category ?? null,
+        date: patch.date !== undefined ? patch.date : existing?.date ?? null,
+        splits: patch.splits !== undefined ? patch.splits : existing?.splits ?? null,
+        previousSplits: existing?.splits ?? null,
+      }).catch(() => {});
+    }
 
     recordDomainEvent({
       eventType: DOMAIN_EVENTS.EXPENSE_UPDATED,
@@ -60,6 +76,21 @@ export async function DELETE(
     const existing = await getExpense(session, id);
     const result = await archiveExpense(session, id);
     const channel = getRequestChannel(req);
+
+    if (existing?.splits && existing.splits.some((s) => s.friendEmail)) {
+      adminSyncExpenseSplits({
+        ownerUid: session.uid,
+        ownerEmail: session.user.email || session.uid,
+        ownerName: null,
+        expenseId: id,
+        title: existing.title,
+        totalAmount: existing.amount ?? 0,
+        category: existing.category ?? null,
+        date: existing.date ?? null,
+        splits: [],
+        previousSplits: existing.splits,
+      }).catch(() => {});
+    }
 
     recordDomainEvent({
       eventType: DOMAIN_EVENTS.EXPENSE_DELETED,
