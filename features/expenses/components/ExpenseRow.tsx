@@ -49,22 +49,22 @@ export const ExpenseRow: React.FC<ExpenseRowProps> = ({ exp, currency, deleteExp
         <div className="flex flex-wrap items-center gap-1.5">
           <span>{displayTitle}</span>
           {isIncome && (
-            <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase text-emerald-600">
+            <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase text-emerald-700 dark:text-emerald-400">
               Income
             </span>
           )}
           {openFriendTotal > 0 && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 font-mono text-[9px] font-semibold uppercase text-amber-400">
+            <span className="inline-flex items-center gap-1 rounded-full border border-amber-600/30 bg-amber-500/12 px-2 py-0.5 font-mono text-[9px] font-semibold uppercase text-amber-800 dark:border-amber-400/30 dark:bg-amber-500/10 dark:text-amber-300">
               <Users size={10} /> Owed {currency}{openFriendTotal.toLocaleString()}
             </span>
           )}
           {allFriendSplitsSettled && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[9px] font-semibold uppercase text-emerald-400">
+            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-600/30 bg-emerald-500/12 px-2 py-0.5 font-mono text-[9px] font-semibold uppercase text-emerald-800 dark:border-emerald-400/30 dark:bg-emerald-500/10 dark:text-emerald-300">
               <CheckCircle2 size={10} /> Settled
             </span>
           )}
           {isSettledSplitLog && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[9px] font-semibold uppercase text-emerald-400">
+            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-600/30 bg-emerald-500/12 px-2 py-0.5 font-mono text-[9px] font-semibold uppercase text-emerald-800 dark:border-emerald-400/30 dark:bg-emerald-500/10 dark:text-emerald-300">
               <CheckCircle2 size={10} /> Split Paid
             </span>
           )}
@@ -85,15 +85,18 @@ export const ExpenseRow: React.FC<ExpenseRowProps> = ({ exp, currency, deleteExp
                   key={`${s.label}-${idx}`}
                   className={`inline-flex max-w-full items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-medium whitespace-nowrap ${
                     isFriend && isSettled
-                      ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-400 line-through opacity-80"
-                      : isFriend
-                      ? "border-amber-500/25 bg-amber-500/10 text-amber-300"
-                      : "border-border-subtle bg-bg-secondary text-text-secondary"
+                      ? "border-emerald-600/25 bg-emerald-500/10 text-emerald-800 dark:border-emerald-400/25 dark:text-emerald-300 line-through opacity-80"
+                      : "border-border-subtle bg-bg-secondary text-text-primary"
                   }`}
                 >
-                  {isFriend && (isSettled ? <CheckCircle2 size={10} className="shrink-0" /> : <Clock size={10} className="shrink-0" />)}
+                  {isFriend &&
+                    (isSettled ? (
+                      <CheckCircle2 size={10} className="shrink-0 text-emerald-700 dark:text-emerald-400" />
+                    ) : (
+                      <Clock size={10} className="shrink-0 text-amber-700 dark:text-amber-400" />
+                    ))}
                   <span className="truncate max-w-[140px]">{s.label}</span>
-                  <span className="font-mono opacity-90 shrink-0">{currency}{s.amount.toLocaleString()}</span>
+                  <span className="font-mono text-text-secondary shrink-0">{currency}{s.amount.toLocaleString()}</span>
                 </span>
               );
             })}
