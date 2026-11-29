@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Users, Plus, Trash2, CheckCircle2, ArrowDownLeft, ArrowUpRight, Loader2, Sparkles } from "lucide-react";
 import { useExpensesStore } from "@/lib/stores/expenses-store";
 import { useUiStore } from "@/lib/stores/ui-store";
@@ -44,6 +44,26 @@ export const BalancesTab: React.FC = () => {
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   const getHeaders = () => getAuthHeaders(user?.idToken);
+
+  useEffect(() => {
+    if (!user) return;
+    (async () => {
+      try {
+        const [splitsRes, friendsRes] = await Promise.all([
+          fetch("/api/splits", { headers: getAuthHeaders(user?.idToken) }),
+          fetch("/api/friends", { headers: getAuthHeaders(user?.idToken) }),
+        ]);
+        if (splitsRes.ok) {
+          const d = await splitsRes.json();
+          if (Array.isArray(d.sharedSplits)) setSharedSplits(d.sharedSplits);
+        }
+        if (friendsRes.ok) {
+          const f = await friendsRes.json();
+          if (Array.isArray(f)) setFriends(f);
+        }
+      } catch {}
+    })();
+  }, [user, setSharedSplits, setFriends]);
 
   const { owedItems, openOwedTotal, openYouOweTotal } = useMemo(() => {
     const items: OwedToYouItem[] = [];

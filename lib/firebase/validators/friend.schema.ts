@@ -42,8 +42,17 @@ export const SharedSplitSchema = z.object({
   updatedAt: z.number(),
 });
 
+export const FriendRequestSchema = z.object({
+  id: z.string(),
+  fromUid: z.string(),
+  fromEmail: z.string(),
+  fromName: z.string().nullable().optional(),
+  createdAt: z.number(),
+});
+
 export type FriendEntry = z.infer<typeof FriendEntrySchema>;
 export type FriendPatch = z.infer<typeof FriendPatchSchema>;
 export type FriendRecord = z.infer<typeof FriendRecordSchema>;
 export type Friend = FriendRecord;
 export type SharedSplit = z.infer<typeof SharedSplitSchema>;
+export type FriendRequest = z.infer<typeof FriendRequestSchema>;

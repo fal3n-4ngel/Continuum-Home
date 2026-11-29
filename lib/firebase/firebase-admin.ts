@@ -18,7 +18,7 @@ import {
 } from "./firebase";
 import type { SharedSubscription } from "./validators/subscription.schema";
 import type { ExpenseSplit } from "./validators/expense.schema";
-import type { SharedSplit } from "./validators/friend.schema";
+import type { SharedSplit, FriendRequest } from "./validators/friend.schema";
 
 let adminApp: App | null = null;
 
@@ -714,6 +714,65 @@ export async function adminSettleFriendSplit(opts: {
     splits: updatedSplits,
     ...(loggedExpenseId ? { loggedExpenseId } : {}),
   };
+}
+
+export async function adminSendFriendRequest(opts: {
+  fromUid: string;
+  fromEmail: string;
+  fromName?: string | null;
+  toEmail: string;
+}): Promise<void> {
+  const targetEmail = opts.toEmail.trim().toLowerCase();
+  if (!targetEmail || targetEmail === opts.fromEmail.trim().toLowerCase()) return;
+  const found = await adminFindUsersByEmails([targetEmail]);
+  const targetUser = found.get(targetEmail);
+  if (!targetUser) return;
+
+  const db = getAdminDb();
+  await db
+    .collection("users")
+    .doc(targetUser.uid)
+    .collection("friend_requests")
+    .doc(opts.fromUid)
+    .set(
+      {
+        fromUid: opts.fromUid,
+        fromEmail: opts.fromEmail.trim().toLowerCase(),
+        fromName: opts.fromName || null,
+        createdAt: Date.now(),
+      },
+      { merge: true }
+    )
+    .catch(() => {});
+
+  adminSendPushToUser(targetUser.uid, {
+    title: "New Friend Request",
+    body: `${opts.fromName || opts.fromEmail} added you on Continuum Home.`,
+    url: "/dashboard?tab=expenses",
+    tag: `friend-req-${opts.fromUid}`,
+  }).catch(() => {});
+}
+
+export async function adminListFriendRequests(uid: string): Promise<FriendRequest[]> {
+  const db = getAdminDb();
+  const snap = await db.collection("users").doc(uid).collection("friend_requests").get();
+  return snap.docs
+    .map((doc) => {
+      const d = doc.data();
+      return {
+        id: doc.id,
+        fromUid: String(d.fromUid || doc.id),
+        fromEmail: String(d.fromEmail || ""),
+        fromName: typeof d.fromName === "string" ? d.fromName : null,
+        createdAt: typeof d.createdAt === "number" ? d.createdAt : 0,
+      };
+    })
+    .sort((a, b) => b.createdAt - a.createdAt);
+}
+
+export async function adminDismissFriendRequest(uid: string, requestId: string): Promise<void> {
+  const db = getAdminDb();
+  await db.collection("users").doc(uid).collection("friend_requests").doc(requestId).delete().catch(() => {});
 }
 
 export async function adminListSubscriptions(uid: string): Promise<SubscriptionRecord[]> {

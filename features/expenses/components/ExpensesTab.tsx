@@ -142,8 +142,10 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
     ledgerMaxAmount, setLedgerMaxAmount, ledgerStartDate, setLedgerStartDate, ledgerEndDate, setLedgerEndDate,
     ledgerSortField, setLedgerSortField,
     ledgerSortDir, setLedgerSortDir, isFetchingExpenses, setIsFetchingExpenses, expensesLoaded, setExpensesLoaded, settingsLoaded,
-    subscriptions, expenses, setExpenses, setIsAddingExpense, setSubscriptions, friends
+    subscriptions, expenses, setExpenses, setIsAddingExpense, setSubscriptions, friends, sharedSplits, friendRequests
   } = useExpensesStore();
+  const pendingRequestsCount =
+    sharedSplits.filter((s) => s.status === "open").length + friendRequests.length;
   const [selectedFriendIds, setSelectedFriendIds] = React.useState<string[]>([]);
   const [splitMode, setSplitMode] = React.useState<"equal" | "full">("equal");
   const { user } = useAuthStore();
@@ -654,6 +656,14 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
             </button>
             <button onClick={() => setExpenseTab("balances")} className={tabPillClass(expenseTab === "balances")}>
               Balances
+            </button>
+            <button onClick={() => setExpenseTab("requests")} className={`${tabPillClass(expenseTab === "requests")} inline-flex items-center gap-1.5`}>
+              Requests
+              {pendingRequestsCount > 0 && (
+                <span className="rounded-full bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-400">
+                  {pendingRequestsCount}
+                </span>
+              )}
             </button>
           </div>
 

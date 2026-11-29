@@ -6,8 +6,8 @@ import { ConfirmState } from "@/components/modals";
 interface UiState {
   currency: string;
   setCurrency: (c: string) => void;
-  expenseTab: "ledger" | "subscriptions" | "balances";
-  setExpenseTab: (t: "ledger" | "subscriptions" | "balances") => void;
+  expenseTab: "ledger" | "subscriptions" | "balances" | "requests";
+  setExpenseTab: (t: "ledger" | "subscriptions" | "balances" | "requests") => void;
   activeChart: "category" | "trend";
   setActiveChart: (c: "category" | "trend") => void;
   activeTab: string;

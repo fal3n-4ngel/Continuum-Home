@@ -47,6 +47,10 @@ service cloud.firestore {
         allow read, delete: if isOwner(userId);
       }
 
+      match /friend_requests/{docId} {
+        allow read, delete: if isOwner(userId);
+      }
+
       match /portfolio/{docId} {
         allow read, write: if isOwner(userId);
       }

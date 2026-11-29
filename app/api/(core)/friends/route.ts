@@ -3,7 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { ApiError, toErrorResponse } from "@/lib/utils";
 import { listFriends, createFriend } from "@/lib/firebase";
 import { FriendEntrySchema } from "@/lib/firebase/validators/friend.schema";
-import { adminFindUsersByEmails } from "@/lib/firebase/firebase-admin";
+import { adminFindUsersByEmails, adminSendFriendRequest } from "@/lib/firebase/firebase-admin";
 
 export const dynamic = "force-dynamic";
 
@@ -49,6 +49,14 @@ export async function POST(req: NextRequest) {
       email,
       isContinuumUser,
     });
+
+    if (email && isContinuumUser && session.user.email) {
+      adminSendFriendRequest({
+        fromUid: session.uid,
+        fromEmail: session.user.email,
+        toEmail: email,
+      }).catch(() => {});
+    }
 
     return NextResponse.json(created, { status: 201 });
   } catch (error) {
