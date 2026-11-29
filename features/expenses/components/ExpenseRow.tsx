@@ -14,6 +14,13 @@ const LEDGER_TD = "border-b border-border-subtle px-3 py-3 align-middle text-[13
 export const ExpenseRow: React.FC<ExpenseRowProps> = ({ exp, currency, deleteExpense, onEditExpense }) => {
   const isIncome = exp.type === "income";
   const isSettledSplitLog = Boolean(exp.tags?.includes("split-settled"));
+  const displayTitle = isSettledSplitLog
+    ? exp.title.replace(/\s*\(settled with [^)]+\)$/i, "")
+    : exp.title;
+  const displayNotes =
+    isSettledSplitLog && exp.notes
+      ? exp.notes.replace(/^Settled shared split with\s+/i, "Split with ")
+      : exp.notes;
   const visibleTags = (exp.tags || []).filter((t) => t !== "split-settled");
   const splits = exp.splits || [];
   const friendSplits = splits.filter((s) => Boolean(s.friendId || s.friendEmail));
@@ -27,7 +34,7 @@ export const ExpenseRow: React.FC<ExpenseRowProps> = ({ exp, currency, deleteExp
     <tr className="group transition-colors hover:bg-bg-secondary/60">
       <td className={`${LEDGER_TD} font-medium`}>
         <div className="flex flex-wrap items-center gap-1.5">
-          <span>{exp.title}</span>
+          <span>{displayTitle}</span>
           {isIncome && (
             <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase text-emerald-600">
               Income
@@ -54,7 +61,7 @@ export const ExpenseRow: React.FC<ExpenseRowProps> = ({ exp, currency, deleteExp
             </span>
           ))}
         </div>
-        {exp.notes && <p className="mt-0.5 text-[10px] text-text-muted">{exp.notes}</p>}
+        {displayNotes && <p className="mt-0.5 text-[10px] text-text-muted">{displayNotes}</p>}
         {splits.length > 0 && (
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
             {splits.map((s, idx) => {

@@ -649,13 +649,20 @@ export async function adminSettleFriendSplit(opts: {
 
   let loggedExpenseId: string | undefined;
   if (opts.actor === "friend" && opts.logExpenseForFriend !== false && opts.friendUid) {
+    let ownerDisplay = opts.ownerEmail;
+    try {
+      const ownerRecord = await getAdminAuth().getUser(opts.ownerUid);
+      if (ownerRecord.displayName) {
+        ownerDisplay = ownerRecord.displayName;
+      }
+    } catch {}
     const idempotencyKey = `split_settle_${opts.ownerUid}_${opts.expenseId}`;
     const created = await adminCreateIdempotentExpense(opts.friendUid, idempotencyKey, {
       title,
       amount: targetSplit.amount,
       category,
       date,
-      notes: `Split with ${opts.ownerEmail}`,
+      notes: `Split with ${ownerDisplay}`,
       type: "expense",
       tags: ["split-settled"],
     });
