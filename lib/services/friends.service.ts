@@ -2,6 +2,7 @@ import { Session } from "@/lib/auth";
 import { ApiError, cacheGet, cacheSet } from "@/lib/utils";
 import { DOMAIN_EVENTS, recordDomainEvent } from "@/lib/domain-events";
 import { createFriend, listExpenses, listFriends, updateFriend } from "@/lib/firebase";
+import type { ExpenseSplit } from "@/lib/firebase/validators/expense.schema";
 import {
   adminDismissFriendRequest,
   adminFindUsersByEmails,
@@ -225,4 +226,55 @@ export async function syncPendingFriendsForSession(
     newlyLinkedCount: newlyLinked.length,
     syncedSplitsCount,
   };
+}
+
+export function matchFriendByLabelOrId(
+  friends: FriendRecord[],
+  split: Pick<ExpenseSplit, "label" | "friendId" | "friendEmail">
+): FriendRecord | undefined {
+  if (split.friendId) {
+    const byId = friends.find((f) => f.id === split.friendId);
+    if (byId) return byId;
+  }
+  if (split.friendEmail) {
+    const emailLower = split.friendEmail.trim().toLowerCase();
+    const byEmail = friends.find((f) => f.email?.toLowerCase() === emailLower);
+    if (byEmail) return byEmail;
+  }
+  const labelLower = split.label.trim().toLowerCase();
+  if (!labelLower) return undefined;
+
+  const exact = friends.find((f) => f.name.trim().toLowerCase() === labelLower);
+  if (exact) return exact;
+
+  const prefixMatches = friends.filter((f) => {
+    const nameLower = f.name.trim().toLowerCase();
+    return nameLower.startsWith(`${labelLower} `) || labelLower.startsWith(`${nameLower} `);
+  });
+  return prefixMatches.length === 1 ? prefixMatches[0] : undefined;
+}
+
+export async function resolveFriendSplitsForSession(
+  session: Session,
+  splits: ExpenseSplit[] | null | undefined
+): Promise<ExpenseSplit[] | undefined> {
+  if (!splits || splits.length === 0) return splits ?? undefined;
+
+  const needsLookup = splits.some((s) => !s.friendId || !s.friendEmail);
+  if (!needsLookup) return splits;
+
+  const friends = await listFriends(session).catch(() => []);
+  if (friends.length === 0) return splits;
+
+  return splits.map((s) => {
+    const matched = matchFriendByLabelOrId(friends, s);
+    if (!matched) return s;
+    return {
+      ...s,
+      label: matched.name,
+      friendId: matched.id,
+      ...(matched.email ? { friendEmail: matched.email } : {}),
+      status: s.status || "open",
+    };
+  });
 }

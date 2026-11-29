@@ -24,7 +24,7 @@ import {
   adminSettleFriendSplit,
   adminSyncExpenseSplits,
 } from "@/lib/firebase/firebase-admin";
-import { addFriendForSession, respondFriendRequestForSession } from "@/lib/services/friends.service";
+import { addFriendForSession, resolveFriendSplitsForSession, respondFriendRequestForSession } from "@/lib/services/friends.service";
 import { recordDomainEvent, DOMAIN_EVENTS } from "@/lib/domain-events";
 
 export const dynamic = "force-dynamic";
@@ -204,7 +204,7 @@ const TOOLS_MANIFEST = [
         notes: { type: "string", description: "Additional notes" },
         splits: {
           type: "array",
-          description: "Optional split participants (friends or categories)",
+          description: "Optional split participants (friends or categories). Saved friends are automatically matched by name/email.",
           items: {
             type: "object",
             required: ["label", "amount"],
@@ -765,7 +765,7 @@ async function executeTool(session: any, name: string, args: Record<string, any>
     }
     case "create_expense": {
       const resolvedDate = args.date || new Date().toISOString().slice(0, 10);
-      const splits = normalizeMcpSplits(args.splits);
+      const splits = await resolveFriendSplitsForSession(session, normalizeMcpSplits(args.splits));
       const result = await createExpense(session, {
         title: args.title,
         amount: Number(args.amount),
@@ -1116,7 +1116,7 @@ async function executeTool(session: any, name: string, args: Record<string, any>
       const id = String(args.id || "").trim();
       if (!id) throw new Error("Expense 'id' is required.");
       const existing = await getExpense(session, id);
-      const splits = normalizeMcpSplits(args.splits);
+      const splits = await resolveFriendSplitsForSession(session, normalizeMcpSplits(args.splits));
       const patch: Record<string, unknown> = {};
       if (args.title !== undefined) patch.title = String(args.title).trim();
       if (args.amount !== undefined) patch.amount = Number(args.amount);

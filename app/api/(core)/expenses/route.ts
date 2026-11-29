@@ -6,6 +6,7 @@ import { validateExpenseEntry, validateExpenseBatch } from "@/lib/firebase";
 import { getRequestChannel } from "@/lib/utils";
 import { recordDomainEvent, DOMAIN_EVENTS } from "@/lib/domain-events";
 import { adminSyncExpenseSplits } from "@/lib/firebase/firebase-admin";
+import { resolveFriendSplitsForSession } from "@/lib/services/friends.service";
 
 export const dynamic = "force-dynamic";
 
@@ -79,11 +80,16 @@ export async function POST(req: NextRequest) {
     }
 
     const entry = validateExpenseEntry(body);
+    const resolvedSplits = await resolveFriendSplitsForSession(session, entry.splits);
     const resolvedDate = entry.date || new Date().toISOString().slice(0, 10);
-    const result = await createExpense(session, { ...entry, date: resolvedDate });
+    const result = await createExpense(session, {
+      ...entry,
+      ...(resolvedSplits ? { splits: resolvedSplits } : {}),
+      date: resolvedDate,
+    });
     const channel = getRequestChannel(req);
 
-    if (entry.splits && entry.splits.some((s) => s.friendEmail)) {
+    if (resolvedSplits && resolvedSplits.some((s) => s.friendEmail)) {
       adminSyncExpenseSplits({
         ownerUid: session.uid,
         ownerEmail: session.user.email || session.uid,
@@ -93,7 +99,7 @@ export async function POST(req: NextRequest) {
         totalAmount: entry.amount,
         category: entry.category ?? null,
         date: resolvedDate,
-        splits: entry.splits,
+        splits: resolvedSplits,
       }).catch(() => {});
     }
 

@@ -1,6 +1,7 @@
 import React from "react";
 import { Pencil, Trash2, Users, CheckCircle2, Clock } from "lucide-react";
 import { Expense } from "@/types";
+import { useFriendsStore } from "@/lib/stores/friends-store";
 
 interface ExpenseRowProps {
   exp: Expense;
@@ -12,6 +13,7 @@ interface ExpenseRowProps {
 const LEDGER_TD = "border-b border-border-subtle px-3 max-md:px-2 py-3 align-middle text-[13px] text-text-primary";
 
 export const ExpenseRow: React.FC<ExpenseRowProps> = ({ exp, currency, deleteExpense, onEditExpense }) => {
+  const { friends } = useFriendsStore();
   const isIncome = exp.type === "income";
   const isSettledSplitLog = Boolean(exp.tags?.includes("split-settled"));
   const displayTitle = isSettledSplitLog
@@ -23,7 +25,18 @@ export const ExpenseRow: React.FC<ExpenseRowProps> = ({ exp, currency, deleteExp
       : exp.notes;
   const visibleTags = (exp.tags || []).filter((t) => t !== "split-settled");
   const splits = exp.splits || [];
-  const friendSplits = splits.filter((s) => Boolean(s.friendId || s.friendEmail));
+  const isFriendSplitItem = (s: NonNullable<Expense["splits"]>[number]) => {
+    if (s.friendId || s.friendEmail) return true;
+    const labelLower = s.label.trim().toLowerCase();
+    return Boolean(
+      labelLower &&
+        friends.some((f) => {
+          const nameLower = f.name.trim().toLowerCase();
+          return nameLower === labelLower || nameLower.startsWith(`${labelLower} `) || labelLower.startsWith(`${nameLower} `);
+        })
+    );
+  };
+  const friendSplits = splits.filter(isFriendSplitItem);
   const openFriendTotal = friendSplits
     .filter((s) => (s.status || "open") === "open")
     .reduce((sum, s) => sum + s.amount, 0);
@@ -65,7 +78,7 @@ export const ExpenseRow: React.FC<ExpenseRowProps> = ({ exp, currency, deleteExp
         {splits.length > 0 && (
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
             {splits.map((s, idx) => {
-              const isFriend = Boolean(s.friendId || s.friendEmail);
+              const isFriend = isFriendSplitItem(s);
               const isSettled = s.status === "settled";
               return (
                 <span

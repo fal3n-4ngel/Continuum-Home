@@ -23,6 +23,19 @@ interface OwedToYouItem {
   splitIndex: number;
 }
 
+function isMatchingSavedFriend(
+  friends: { id: string; name: string; email?: string | null }[],
+  split: ExpenseSplit
+): boolean {
+  if (split.friendId || split.friendEmail) return true;
+  const labelLower = split.label.trim().toLowerCase();
+  if (!labelLower) return false;
+  return friends.some((f) => {
+    const nameLower = f.name.trim().toLowerCase();
+    return nameLower === labelLower || nameLower.startsWith(`${labelLower} `) || labelLower.startsWith(`${nameLower} `);
+  });
+}
+
 export const BalancesTab: React.FC = () => {
   const { user } = useAuthStore();
   const { currency } = useUiStore();
@@ -67,7 +80,7 @@ export const BalancesTab: React.FC = () => {
     for (const exp of expenses) {
       if (!Array.isArray(exp.splits) || exp.splits.length === 0) continue;
       exp.splits.forEach((split, idx) => {
-        const isFriendSplit = Boolean(split.friendId || split.friendEmail);
+        const isFriendSplit = isMatchingSavedFriend(friends, split);
         if (!isFriendSplit) return;
         const isOpen = (split.status || "open") === "open";
         if (isOpen) {
@@ -88,7 +101,7 @@ export const BalancesTab: React.FC = () => {
       openOwedTotal: owedSum,
       openYouOweTotal: youOweSum,
     };
-  }, [expenses, sharedSplits, showSettled]);
+  }, [expenses, sharedSplits, showSettled, friends]);
 
   const visibleSharedSplits = useMemo(
     () => (showSettled ? sharedSplits : sharedSplits.filter((s) => s.status === "open")),
