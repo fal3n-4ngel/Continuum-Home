@@ -92,7 +92,7 @@ function asTags(value: unknown, field: string): string[] | undefined {
   return out;
 }
 
-function asSplits(value: unknown, field: string): { label: string; amount: number; category?: string }[] | undefined {
+function asSplits(value: unknown, field: string) {
   if (value === undefined || value === null) return undefined;
   if (!Array.isArray(value)) badRequest(`Field '${field}' must be an array.`);
   if (value.length > 20) badRequest(`Field '${field}' must contain at most 20 splits.`);
@@ -101,7 +101,24 @@ function asSplits(value: unknown, field: string): { label: string; amount: numbe
     const label = asTrimmedString(item.label, `${field}[${i}].label`, 100, true)!;
     const amount = asNumber(item.amount, `${field}[${i}].amount`, { min: 0, max: 1_000_000_000 });
     const category = asTrimmedString(item.category, `${field}[${i}].category`, 100, false);
-    return { label, amount, ...(category ? { category } : {}) };
+    const friendId = asTrimmedString(item.friendId, `${field}[${i}].friendId`, 128, false);
+    const rawEmail = asTrimmedString(item.friendEmail, `${field}[${i}].friendEmail`, 200, false);
+    const friendEmail = rawEmail ? rawEmail.toLowerCase() : undefined;
+    const status: "open" | "settled" | undefined =
+      item.status === "open" ? "open" : item.status === "settled" ? "settled" : undefined;
+    const settledAt = typeof item.settledAt === "number" && Number.isFinite(item.settledAt) ? item.settledAt : undefined;
+    const settledBy: "owner" | "friend" | undefined =
+      item.settledBy === "owner" ? "owner" : item.settledBy === "friend" ? "friend" : undefined;
+    return {
+      label,
+      amount,
+      ...(category ? { category } : {}),
+      ...(friendId ? { friendId } : {}),
+      ...(friendEmail ? { friendEmail } : {}),
+      ...(status ? { status } : {}),
+      ...(settledAt !== undefined ? { settledAt } : {}),
+      ...(settledBy ? { settledBy } : {}),
+    };
   });
 }
 

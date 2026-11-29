@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { FriendEntrySchema } from "@/lib/firebase/validators/friend.schema";
 import { ExpenseSplitSchema } from "@/lib/firebase/validators/expense.schema";
+import { validateExpenseEntry } from "@/lib/firebase/validate";
 
 describe("Friend & Split Schemas", () => {
   it("validates a friend entry with normalized email", () => {
@@ -51,5 +52,31 @@ describe("Friend & Split Schemas", () => {
       settledBy: "friend",
     });
     expect(settled.success).toBe(true);
+  });
+
+  it("preserves friend split metadata in validateExpenseEntry", () => {
+    const validated = validateExpenseEntry({
+      title: "Tea",
+      amount: 1000,
+      splits: [
+        {
+          label: "Adithya Krishnan",
+          amount: 500,
+          friendId: "friend_1",
+          friendEmail: "Adi@Example.com",
+          status: "open",
+        },
+      ],
+    });
+
+    expect(validated.splits).toEqual([
+      {
+        label: "Adithya Krishnan",
+        amount: 500,
+        friendId: "friend_1",
+        friendEmail: "adi@example.com",
+        status: "open",
+      },
+    ]);
   });
 });
