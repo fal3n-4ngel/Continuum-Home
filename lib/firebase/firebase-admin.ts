@@ -248,7 +248,7 @@ export async function adminSendPushToUser(
     );
     return results.filter((r) => r.status === "fulfilled" && r.value).length;
   } catch (err) {
-    console.error(`Failed to send cross-user push to uid ${uid}:`, err);
+    console.error("Failed to send cross-user push to uid:", uid, err);
     return 0;
   }
 }
