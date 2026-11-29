@@ -32,7 +32,13 @@ export const ExpenseRow: React.FC<ExpenseRowProps> = ({ exp, currency, deleteExp
         {exp.notes && <p className="mt-0.5 text-[10px] text-text-muted">{exp.notes}</p>}
         {exp.splits && exp.splits.length > 0 && (
           <p className="mt-0.5 text-[10px] text-text-secondary">
-            Split ({exp.splits.length}): {exp.splits.map((s) => `${s.label} ${currency}${s.amount}`).join(" · ")}
+            Split ({exp.splits.length}):{" "}
+            {exp.splits
+              .map((s) => {
+                const statusTag = s.friendId || s.friendEmail ? (s.status === "settled" ? " ✓" : " • open") : "";
+                return `${s.label} ${currency}${s.amount}${statusTag}`;
+              })
+              .join(" · ")}
           </p>
         )}
       </td>

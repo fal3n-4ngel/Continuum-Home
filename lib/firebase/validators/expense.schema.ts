@@ -2,10 +2,18 @@ import { z } from "zod";
 
 export const ExpenseTypeSchema = z.enum(["expense", "income"]);
 
+export const SplitStatusSchema = z.enum(["open", "settled"]);
+export const SplitSettledBySchema = z.enum(["owner", "friend"]);
+
 export const ExpenseSplitSchema = z.object({
   label: z.string().min(1).max(100),
   amount: z.number().min(0).max(1_000_000_000),
   category: z.string().max(100).optional().nullable(),
+  friendId: z.string().max(128).optional().nullable(),
+  friendEmail: z.string().email().max(200).optional().nullable(),
+  status: SplitStatusSchema.optional(),
+  settledAt: z.number().optional().nullable(),
+  settledBy: SplitSettledBySchema.optional().nullable(),
 });
 
 export const ExpenseEntrySchema = z.object({

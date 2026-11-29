@@ -8,7 +8,9 @@ import {
   getPortfolio,
   getSettings,
   updateSettings,
+  listFriends,
 } from "@/lib/firebase";
+import { adminListSharedSplits } from "@/lib/firebase/firebase-admin";
 
 export const dynamic = "force-dynamic";
 
@@ -16,12 +18,14 @@ export async function GET(req: NextRequest) {
   try {
     const session = await requireUser(req);
 
-    const [expenses, watchlist, subscriptions, portfolio, existingSettings] = await Promise.all([
+    const [expenses, watchlist, subscriptions, portfolio, existingSettings, friends, sharedSplits] = await Promise.all([
       listExpenses(session),
       listWatchlist(session),
       listSubscriptions(session),
       getPortfolio(session),
       getSettings(session),
+      listFriends(session),
+      adminListSharedSplits(session.uid).catch(() => []),
     ]);
 
     let settings = existingSettings;
@@ -47,6 +51,8 @@ export async function GET(req: NextRequest) {
       subscriptions,
       portfolio: portfolio || { assets: [] },
       settings: settings || { timeFilter: "all", salaryDay: 1 },
+      friends,
+      sharedSplits,
     });
   } catch (error) {
     return toErrorResponse(error, "GET /api/bootstrap");

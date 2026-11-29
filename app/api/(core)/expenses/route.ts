@@ -5,6 +5,7 @@ import { listExpenses, createExpense, createExpenseBatch } from "@/lib/firebase"
 import { validateExpenseEntry, validateExpenseBatch } from "@/lib/firebase";
 import { getRequestChannel } from "@/lib/utils";
 import { recordDomainEvent, DOMAIN_EVENTS } from "@/lib/domain-events";
+import { adminSyncExpenseSplits } from "@/lib/firebase/firebase-admin";
 
 export const dynamic = "force-dynamic";
 
@@ -81,6 +82,20 @@ export async function POST(req: NextRequest) {
     const resolvedDate = entry.date || new Date().toISOString().slice(0, 10);
     const result = await createExpense(session, { ...entry, date: resolvedDate });
     const channel = getRequestChannel(req);
+
+    if (entry.splits && entry.splits.some((s) => s.friendEmail)) {
+      adminSyncExpenseSplits({
+        ownerUid: session.uid,
+        ownerEmail: session.user.email || session.uid,
+        ownerName: null,
+        expenseId: result.id,
+        title: entry.title,
+        totalAmount: entry.amount,
+        category: entry.category ?? null,
+        date: resolvedDate,
+        splits: entry.splits,
+      }).catch(() => {});
+    }
 
     recordDomainEvent({
       eventType: DOMAIN_EVENTS.EXPENSE_CREATED,

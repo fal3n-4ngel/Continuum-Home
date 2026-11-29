@@ -3,6 +3,7 @@ export * from "@/lib/firebase/validators/expense.schema";
 export * from "@/lib/firebase/validators/investment.schema";
 export * from "@/lib/firebase/validators/watchlist.schema";
 export * from "@/lib/firebase/validators/subscription.schema";
+export * from "@/lib/firebase/validators/friend.schema";
 
 export interface Note {
   content: string;

@@ -34,6 +34,7 @@ import { KirokuTab } from "@/features/assistant";
 
 const ExpensesTab = dynamic(() => import("@/features/expenses").then((mod) => mod.ExpensesTab));
 const SubscriptionsTab = dynamic(() => import("@/features/expenses").then((mod) => mod.SubscriptionsTab));
+const BalancesTab = dynamic(() => import("@/features/expenses").then((mod) => mod.BalancesTab));
 const WatchlistTab = dynamic(() => import("@/features/media").then((mod) => mod.WatchlistTab));
 const IntegrationsTab = dynamic(() => import("@/features/media").then((mod) => mod.IntegrationsTab));
 const BooksTab = dynamic(() => import("@/features/media").then((mod) => mod.BooksTab));
@@ -280,6 +281,8 @@ export default function Dashboard() {
           if (cancelled) return;
           if (Array.isArray(data.expenses)) setExpenses(data.expenses);
           setExpensesLoaded(true);
+          if (Array.isArray(data.friends)) useExpensesStore.getState().setFriends(data.friends);
+          if (Array.isArray(data.sharedSplits)) useExpensesStore.getState().setSharedSplits(data.sharedSplits);
           if (Array.isArray(data.watchlist)) media.hydrateWatchlist(data.watchlist);
           if (Array.isArray(data.subscriptions)) subs.hydrateSubscriptions(data.subscriptions);
           const portfolioList = Array.isArray(data.portfolio)
@@ -485,6 +488,8 @@ export default function Dashboard() {
             {activeTab === "expenses" && (
               <>
                 <ExpensesTab />
+
+                {expenseTab === "balances" && <BalancesTab />}
 
                 {expenseTab === "subscriptions" && (
                   <SubscriptionsTab
