@@ -15,11 +15,14 @@ export const FriendEntrySchema = z.object({
 
 export const FriendPatchSchema = FriendEntrySchema.partial();
 
+export const FriendConnectionStatusSchema = z.enum(["connected", "pending", "local"]);
+
 export const FriendRecordSchema = z.object({
   id: z.string(),
   name: z.string(),
   email: z.string().nullable(),
   isContinuumUser: z.boolean(),
+  connectionStatus: FriendConnectionStatusSchema.optional(),
   createdAt: z.number(),
   updatedAt: z.number().optional(),
 });

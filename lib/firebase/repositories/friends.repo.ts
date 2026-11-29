@@ -29,6 +29,11 @@ export async function listFriends(session: Session): Promise<FriendRecord[]> {
       name: String(data.name || "Friend"),
       email: typeof data.email === "string" && data.email ? data.email : null,
       isContinuumUser: Boolean(data.isContinuumUser),
+      ...(data.connectionStatus === "connected" ||
+      data.connectionStatus === "pending" ||
+      data.connectionStatus === "local"
+        ? { connectionStatus: data.connectionStatus as "connected" | "pending" | "local" }
+        : {}),
       createdAt: typeof data.createdAt === "number" ? data.createdAt : 0,
       ...(typeof data.updatedAt === "number" ? { updatedAt: data.updatedAt } : {}),
     }))
@@ -40,7 +45,7 @@ export async function listFriends(session: Session): Promise<FriendRecord[]> {
 
 export async function createFriend(
   session: Session,
-  entry: FriendEntry & { isContinuumUser?: boolean }
+  entry: FriendEntry & { isContinuumUser?: boolean; connectionStatus?: "connected" | "pending" | "local" }
 ): Promise<FriendRecord> {
   const now = Date.now();
   const normalizedEmail = entry.email ? entry.email.trim().toLowerCase() : null;
@@ -48,6 +53,7 @@ export async function createFriend(
     name: entry.name.trim(),
     email: normalizedEmail,
     isContinuumUser: Boolean(entry.isContinuumUser),
+    connectionStatus: entry.connectionStatus || (entry.isContinuumUser ? "pending" : "local"),
     createdAt: now,
     updatedAt: now,
   };
@@ -72,7 +78,7 @@ export async function createFriend(
 export async function updateFriend(
   session: Session,
   id: string,
-  patch: FriendPatch & { isContinuumUser?: boolean }
+  patch: FriendPatch & { isContinuumUser?: boolean; connectionStatus?: "connected" | "pending" | "local" }
 ): Promise<{ id: string }> {
   assertDocId(id, "friend");
 
@@ -90,6 +96,10 @@ export async function updateFriend(
   if (patch.isContinuumUser !== undefined) {
     updateFields.isContinuumUser = Boolean(patch.isContinuumUser);
     maskPaths.push("isContinuumUser");
+  }
+  if (patch.connectionStatus !== undefined) {
+    updateFields.connectionStatus = patch.connectionStatus;
+    maskPaths.push("connectionStatus");
   }
 
   const params = new URLSearchParams();

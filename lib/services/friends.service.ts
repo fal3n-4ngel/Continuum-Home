@@ -5,6 +5,7 @@ import {
   adminDismissFriendRequest,
   adminFindUsersByEmails,
   adminGetFriendRequest,
+  adminMarkFriendConnected,
   adminSendFriendRequest,
   adminSyncExpenseSplits,
 } from "@/lib/firebase/firebase-admin";
@@ -35,6 +36,7 @@ export async function addFriendForSession(
     name,
     email,
     isContinuumUser,
+    connectionStatus: isContinuumUser ? "pending" : "local",
   });
 
   if (email && isContinuumUser && myEmail) {
@@ -69,7 +71,12 @@ export async function respondFriendRequestForSession(
   const alreadyAdded = existing.find((f) => f.email?.toLowerCase() === email);
   const friend =
     alreadyAdded ||
-    (await createFriend(session, { name, email, isContinuumUser: true }));
+    (await createFriend(session, { name, email, isContinuumUser: true, connectionStatus: "connected" }));
+
+  const myEmail = (session.user?.email || "").trim().toLowerCase();
+  if (storedReq.fromUid && myEmail) {
+    adminMarkFriendConnected(storedReq.fromUid, myEmail).catch(() => {});
+  }
 
   await adminDismissFriendRequest(session.uid, input.requestId);
   return { success: true, friend };
@@ -99,7 +106,7 @@ export async function syncPendingFriendsForSession(session: Session): Promise<{
     newlyLinked.map(async (friend) => {
       const email = friend.email!.toLowerCase();
       newlyLinkedEmails.add(email);
-      await updateFriend(session, friend.id, { isContinuumUser: true });
+      await updateFriend(session, friend.id, { isContinuumUser: true, connectionStatus: "pending" });
       if (myEmail) {
         adminSendFriendRequest({
           fromUid: session.uid,
@@ -136,7 +143,9 @@ export async function syncPendingFriendsForSession(session: Session): Promise<{
   }
 
   const updatedFriends = friends.map((f) =>
-    newlyLinked.some((nl) => nl.id === f.id) ? { ...f, isContinuumUser: true } : f
+    newlyLinked.some((nl) => nl.id === f.id)
+      ? { ...f, isContinuumUser: true, connectionStatus: "pending" as const }
+      : f
   );
 
   return {

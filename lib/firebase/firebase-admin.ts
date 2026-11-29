@@ -827,6 +827,31 @@ export async function adminDismissFriendRequest(uid: string, requestId: string):
   await db.collection("users").doc(uid).collection("friend_requests").doc(requestId).delete().catch(() => {});
 }
 
+export async function adminMarkFriendConnected(
+  ownerUid: string,
+  friendEmail: string
+): Promise<void> {
+  const db = getAdminDb();
+  const normalized = friendEmail.trim().toLowerCase();
+  if (!normalized) return;
+  const snap = await db
+    .collection("users")
+    .doc(ownerUid)
+    .collection("friends")
+    .where("email", "==", normalized)
+    .get();
+  if (snap.empty) return;
+  await Promise.all(
+    snap.docs.map((doc) =>
+      doc.ref.set({ connectionStatus: "connected", isContinuumUser: true, updatedAt: Date.now() }, { merge: true })
+    )
+  );
+  const projectId = getFirebaseProjectId();
+  if (projectId) {
+    await cacheInvalidate(`friends:${projectId}:${ownerUid}`).catch(() => {});
+  }
+}
+
 export async function adminListSubscriptions(uid: string): Promise<SubscriptionRecord[]> {
   const db = getAdminDb();
   let snap = await db.collection("users").doc(uid).collection("subscriptions").get();
