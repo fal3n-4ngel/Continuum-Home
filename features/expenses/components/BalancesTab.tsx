@@ -3,8 +3,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, ArrowDownLeft, ArrowUpRight, Loader2 } from "lucide-react";
 import { useExpensesStore } from "@/lib/stores/expenses-store";
-import { useFriendsStore } from "@/lib/stores/friends-store";
-import { FriendsDirectory } from "@/features/friends";
 import { useUiStore } from "@/lib/stores/ui-store";
 import { useAuthStore } from "@/lib/stores/auth-store";
 import { getAuthHeaders } from "@/lib/utils";
@@ -33,7 +31,6 @@ export const BalancesTab: React.FC = () => {
     sharedSplits,
     setSharedSplits,
   } = useExpensesStore();
-  const { setFriends } = useFriendsStore();
 
   const [showSettled, setShowSettled] = useState(false);
   const [logOnPay, setLogOnPay] = useState(true);
@@ -46,21 +43,14 @@ export const BalancesTab: React.FC = () => {
     if (!user) return;
     (async () => {
       try {
-        const [splitsRes, friendsRes] = await Promise.all([
-          fetch("/api/splits", { headers: getAuthHeaders(user?.idToken) }),
-          fetch("/api/friends", { headers: getAuthHeaders(user?.idToken) }),
-        ]);
+        const splitsRes = await fetch("/api/splits", { headers: getAuthHeaders(user?.idToken) });
         if (splitsRes.ok) {
           const d = await splitsRes.json();
           if (Array.isArray(d.sharedSplits)) setSharedSplits(d.sharedSplits);
         }
-        if (friendsRes.ok) {
-          const f = await friendsRes.json();
-          if (Array.isArray(f)) setFriends(f);
-        }
       } catch {}
     })();
-  }, [user, setSharedSplits, setFriends]);
+  }, [user, setSharedSplits]);
 
   const { owedItems, openOwedTotal, openYouOweTotal } = useMemo(() => {
     const items: OwedToYouItem[] = [];
@@ -368,9 +358,6 @@ export const BalancesTab: React.FC = () => {
           )}
         </div>
       </div>
-
-      {/* Friends Directory */}
-      <FriendsDirectory />
     </div>
   );
 };

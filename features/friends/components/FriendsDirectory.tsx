@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Users, Plus, Trash2, Loader2, Sparkles } from "lucide-react";
 import { useFriendsStore } from "@/lib/stores/friends-store";
 import { useUiStore } from "@/lib/stores/ui-store";
@@ -31,6 +31,19 @@ export const FriendsDirectory: React.FC<FriendsDirectoryProps> = ({
   const [friendError, setFriendError] = useState("");
 
   const getHeaders = () => getAuthHeaders(user?.idToken);
+
+  useEffect(() => {
+    if (!user) return;
+    (async () => {
+      try {
+        const res = await fetch("/api/friends", { headers: getAuthHeaders(user?.idToken) });
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data)) setFriends(data);
+        }
+      } catch {}
+    })();
+  }, [user, setFriends]);
 
   const handleAddFriend = async (e: React.FormEvent) => {
     e.preventDefault();
