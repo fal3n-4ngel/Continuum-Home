@@ -1,11 +1,12 @@
 import { Session } from "@/lib/auth";
 import { ApiError } from "@/lib/utils";
-import { createFriend, listFriends } from "@/lib/firebase";
+import { createFriend, listExpenses, listFriends, updateFriend } from "@/lib/firebase";
 import {
   adminDismissFriendRequest,
   adminFindUsersByEmails,
   adminGetFriendRequest,
   adminSendFriendRequest,
+  adminSyncExpenseSplits,
 } from "@/lib/firebase/firebase-admin";
 import type { FriendRecord } from "@/lib/firebase/validators/friend.schema";
 
@@ -72,4 +73,75 @@ export async function respondFriendRequestForSession(
 
   await adminDismissFriendRequest(session.uid, input.requestId);
   return { success: true, friend };
+}
+
+export async function syncPendingFriendsForSession(session: Session): Promise<{
+  friends: FriendRecord[];
+  newlyLinkedCount: number;
+  syncedSplitsCount: number;
+}> {
+  const friends = await listFriends(session);
+  const pending = friends.filter((f) => f.email && !f.isContinuumUser);
+  if (pending.length === 0) {
+    return { friends, newlyLinkedCount: 0, syncedSplitsCount: 0 };
+  }
+
+  const found = await adminFindUsersByEmails(pending.map((f) => f.email!));
+  const newlyLinked = pending.filter((f) => f.email && found.has(f.email.toLowerCase()));
+  if (newlyLinked.length === 0) {
+    return { friends, newlyLinkedCount: 0, syncedSplitsCount: 0 };
+  }
+
+  const myEmail = (session.user?.email || "").trim().toLowerCase();
+  const newlyLinkedEmails = new Set<string>();
+
+  await Promise.all(
+    newlyLinked.map(async (friend) => {
+      const email = friend.email!.toLowerCase();
+      newlyLinkedEmails.add(email);
+      await updateFriend(session, friend.id, { isContinuumUser: true });
+      if (myEmail) {
+        adminSendFriendRequest({
+          fromUid: session.uid,
+          fromEmail: myEmail,
+          toEmail: email,
+        }).catch(() => {});
+      }
+    })
+  );
+
+  let syncedSplitsCount = 0;
+  const expenses = await listExpenses(session);
+  for (const exp of expenses) {
+    const hasNewlyLinkedOpenSplit = (exp.splits || []).some(
+      (s) =>
+        s.friendEmail &&
+        newlyLinkedEmails.has(s.friendEmail.trim().toLowerCase()) &&
+        (s.status || "open") === "open"
+    );
+    if (!hasNewlyLinkedOpenSplit) continue;
+
+    await adminSyncExpenseSplits({
+      ownerUid: session.uid,
+      ownerEmail: myEmail || session.uid,
+      ownerName: null,
+      expenseId: exp.id,
+      title: exp.title,
+      totalAmount: exp.amount ?? 0,
+      category: exp.category ?? null,
+      date: exp.date ?? null,
+      splits: exp.splits,
+    }).catch(() => {});
+    syncedSplitsCount++;
+  }
+
+  const updatedFriends = friends.map((f) =>
+    newlyLinked.some((nl) => nl.id === f.id) ? { ...f, isContinuumUser: true } : f
+  );
+
+  return {
+    friends: updatedFriends,
+    newlyLinkedCount: newlyLinked.length,
+    syncedSplitsCount,
+  };
 }

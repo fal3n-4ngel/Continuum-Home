@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Users, Plus, Trash2, Loader2, Sparkles, UserPlus, CheckCircle2, X } from "lucide-react";
+import { Users, Plus, Trash2, Loader2, Sparkles, UserPlus, CheckCircle2, X, RefreshCw } from "lucide-react";
 import { useFriendsStore } from "@/lib/stores/friends-store";
 import { useUiStore } from "@/lib/stores/ui-store";
 import { useAuthStore } from "@/lib/stores/auth-store";
@@ -31,6 +31,8 @@ export const FriendsDirectory: React.FC<FriendsDirectoryProps> = ({
   const [isAddingFriend, setIsAddingFriend] = useState(false);
   const [friendError, setFriendError] = useState("");
   const [busyReqId, setBusyReqId] = useState<string | null>(null);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [syncMessage, setSyncMessage] = useState<string | null>(null);
 
   const getHeaders = () => getAuthHeaders(user?.idToken);
 
@@ -124,15 +126,58 @@ export const FriendsDirectory: React.FC<FriendsDirectoryProps> = ({
     );
   };
 
+  const handleSyncContinuum = async () => {
+    setIsSyncing(true);
+    setSyncMessage(null);
+    try {
+      const res = await fetch("/api/friends/sync", {
+        method: "POST",
+        headers: getHeaders(),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        if (Array.isArray(data.friends)) setFriends(data.friends);
+        setSyncMessage(
+          data.newlyLinkedCount > 0
+            ? `Linked ${data.newlyLinkedCount} newly joined Continuum friend(s) and synced ${data.syncedSplitsCount} open split(s).`
+            : "All friends are up to date."
+        );
+      }
+    } catch {} finally {
+      setIsSyncing(false);
+    }
+  };
+
   return (
     <div className={compact ? "" : BENTO_CARD}>
-      <div className="mb-4 flex items-center justify-between">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Users className="h-4 w-4 text-text-secondary" />
           <h3 className="text-sm font-semibold text-text-primary">{title}</h3>
+          <span className={LABEL_MONO}>({friends.length})</span>
         </div>
-        <span className={LABEL_MONO}>{friends.length} saved</span>
+        {friends.some((f) => f.email && !f.isContinuumUser) && (
+          <button
+            type="button"
+            onClick={handleSyncContinuum}
+            disabled={isSyncing}
+            className="cursor-pointer inline-flex items-center gap-1.5 rounded-md border border-border-subtle bg-transparent px-2.5 py-1 text-[11px] font-medium text-text-secondary hover:text-text-primary disabled:opacity-50"
+            title="Check if any non-Continuum friends have joined and sync open splits"
+          >
+            <RefreshCw className={`h-3 w-3 ${isSyncing ? "animate-spin" : ""}`} />
+            Sync Continuum
+          </button>
+        )}
       </div>
+
+      {syncMessage && (
+        <div className="mb-3 flex items-center justify-between rounded-lg border border-border-subtle bg-bg-secondary px-3 py-2 text-xs text-text-primary">
+          <span>{syncMessage}</span>
+          <button onClick={() => setSyncMessage(null)} className="ml-2 text-text-muted hover:text-text-primary cursor-pointer">
+            ✕
+          </button>
+        </div>
+      )}
 
       <form onSubmit={handleAddFriend} className="mb-4 flex flex-col gap-2 sm:flex-row">
         <input

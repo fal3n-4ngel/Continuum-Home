@@ -1,16 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
 import { ApiError, toErrorResponse } from "@/lib/utils";
-import { listFriends } from "@/lib/firebase";
 import { FriendEntrySchema } from "@/lib/firebase/validators/friend.schema";
-import { addFriendForSession } from "@/lib/services/friends.service";
+import { addFriendForSession, syncPendingFriendsForSession } from "@/lib/services/friends.service";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
   try {
     const session = await requireUser(req);
-    const friends = await listFriends(session);
+    const { friends } = await syncPendingFriendsForSession(session);
     return NextResponse.json(friends);
   } catch (error) {
     return toErrorResponse(error, "GET /api/friends");
