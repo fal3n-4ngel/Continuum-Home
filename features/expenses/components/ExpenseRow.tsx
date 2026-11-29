@@ -13,6 +13,8 @@ const LEDGER_TD = "border-b border-border-subtle px-3 py-3 align-middle text-[13
 
 export const ExpenseRow: React.FC<ExpenseRowProps> = ({ exp, currency, deleteExpense, onEditExpense }) => {
   const isIncome = exp.type === "income";
+  const isSettledSplitLog = Boolean(exp.tags?.includes("split-settled"));
+  const visibleTags = (exp.tags || []).filter((t) => t !== "split-settled");
   const splits = exp.splits || [];
   const friendSplits = splits.filter((s) => Boolean(s.friendId || s.friendEmail));
   const openFriendTotal = friendSplits
@@ -41,7 +43,12 @@ export const ExpenseRow: React.FC<ExpenseRowProps> = ({ exp, currency, deleteExp
               <CheckCircle2 size={10} /> Settled
             </span>
           )}
-          {exp.tags && exp.tags.map((tag) => (
+          {isSettledSplitLog && (
+            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[9px] font-semibold uppercase text-emerald-400">
+              <CheckCircle2 size={10} /> Split Paid
+            </span>
+          )}
+          {visibleTags.map((tag) => (
             <span key={tag} className="rounded-full border border-border-subtle bg-bg-secondary px-1.5 py-0.5 font-mono text-[9px] text-text-muted">
               #{tag}
             </span>

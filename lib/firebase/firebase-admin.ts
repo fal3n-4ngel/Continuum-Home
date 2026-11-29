@@ -651,11 +651,11 @@ export async function adminSettleFriendSplit(opts: {
   if (opts.actor === "friend" && opts.logExpenseForFriend !== false && opts.friendUid) {
     const idempotencyKey = `split_settle_${opts.ownerUid}_${opts.expenseId}`;
     const created = await adminCreateIdempotentExpense(opts.friendUid, idempotencyKey, {
-      title: `${title} (settled with ${opts.ownerEmail})`,
+      title,
       amount: targetSplit.amount,
       category,
       date,
-      notes: `Settled shared split with ${opts.ownerEmail}`,
+      notes: `Split with ${opts.ownerEmail}`,
       type: "expense",
       tags: ["split-settled"],
     });
