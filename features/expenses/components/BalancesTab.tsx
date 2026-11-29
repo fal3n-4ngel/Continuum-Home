@@ -314,7 +314,7 @@ export const BalancesTab: React.FC = () => {
                 return (
                   <div
                     key={key}
-                    className="flex items-center justify-between gap-3 rounded-lg border border-border-subtle bg-bg-primary/40 px-3.5 py-2.5"
+                    className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between rounded-lg border border-border-subtle bg-bg-primary/40 px-3.5 py-2.5"
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
@@ -381,7 +381,7 @@ export const BalancesTab: React.FC = () => {
                 return (
                   <div
                     key={split.id}
-                    className="flex items-center justify-between gap-3 rounded-lg border border-border-subtle bg-bg-primary/40 px-3.5 py-2.5"
+                    className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between rounded-lg border border-border-subtle bg-bg-primary/40 px-3.5 py-2.5"
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">

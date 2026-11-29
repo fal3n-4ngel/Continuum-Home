@@ -27,7 +27,7 @@ const BENTO_CARD = "rounded-card border border-border-subtle bg-bg-card p-6 shad
 const BTN_PRIMARY = "cursor-pointer rounded-full border border-text-primary bg-text-primary px-4 py-2 text-[13px] font-semibold text-bg-primary transition-transform duration-100 ease-out hover:opacity-90 active:scale-[0.97] dark:border-zinc-200 dark:bg-zinc-200 dark:text-zinc-950";
 const BTN_SECONDARY = "cursor-pointer rounded-md border border-border-subtle bg-transparent text-[13px] font-medium text-text-primary transition-transform duration-100 ease-out hover:bg-bg-primary active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50";
 const INPUT_CLASS = "rounded-lg border border-border-subtle bg-bg-card px-3 py-2 text-[13px] text-text-primary outline-none transition-all duration-200 focus:border-border-hover focus:shadow-focus";
-const LEDGER_TH = "border-b border-border-subtle bg-bg-card px-3 py-2.5 font-mono text-[11px] font-semibold tracking-[0.5px] text-text-muted uppercase";
+const LEDGER_TH = "border-b border-border-subtle bg-bg-card px-3 max-md:px-2 py-2.5 font-mono text-[11px] max-md:text-[10px] font-semibold tracking-[0.5px] text-text-muted uppercase whitespace-nowrap";
 const LEDGER_TD = "border-b border-border-subtle px-3 py-3 align-middle text-[13px] text-text-primary";
 
 const normalizeCsvDate = (dateStr: string): string => {
@@ -647,7 +647,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
     <>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-4 max-md:gap-2.5">
         <div className="flex flex-wrap items-center gap-3 max-md:w-full max-md:justify-between max-md:gap-2">
-          <div className="flex gap-0.5 rounded-lg bg-bg-secondary p-[3px]">
+          <div className="flex max-w-full overflow-x-auto gap-0.5 rounded-lg bg-bg-secondary p-[3px]">
             <button onClick={() => setExpenseTab("ledger")} className={tabPillClass(expenseTab === "ledger")}>
               Ledger
             </button>
