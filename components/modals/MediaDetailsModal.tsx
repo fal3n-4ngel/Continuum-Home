@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { WatchlistItem, FirebaseUser } from "@/types";
 import { anilistQuery } from "@/lib/integrations";
 import { traktRequest } from "@/lib/integrations";
-import { isSafeImageUrl } from "@/lib/utils";
+import { getAuthHeaders, isSafeImageUrl } from "@/lib/utils";
 import { Pencil } from "lucide-react";
 
 interface MediaDetailsModalProps {
@@ -80,7 +80,7 @@ async function lookupTraktDetails(idToken: string | undefined, type: "movie" | "
 
   if (imdbId) {
     try {
-      const res = await fetch(`/api/omdb?i=${imdbId}&plot=full`);
+      const res = await fetch(`/api/omdb?i=${imdbId}&plot=full`, { headers: getAuthHeaders(idToken) });
       if (res.ok) {
         const data = await res.json();
         if (data.Director && data.Director !== "N/A") director = data.Director;
@@ -139,9 +139,9 @@ async function lookupTvMazeSummary(title: string): Promise<LookupOutcome> {
   }
 }
 
-async function lookupOmdbByTitle(title: string): Promise<LookupOutcome> {
+async function lookupOmdbByTitle(title: string, idToken?: string): Promise<LookupOutcome> {
   try {
-    const res = await fetch(`/api/omdb?t=${encodeURIComponent(title)}&plot=full`);
+    const res = await fetch(`/api/omdb?t=${encodeURIComponent(title)}&plot=full`, { headers: getAuthHeaders(idToken) });
     if (!res.ok) return { stop: false };
     const data = await res.json();
     const result: LookupOutcome = {
@@ -338,7 +338,7 @@ export const MediaDetailsModal: React.FC<MediaDetailsModalProps> = ({ item, onCl
         }
 
         if (item.type === "movie" || item.type === "show") {
-          const r = await lookupOmdbByTitle(item.title);
+          const r = await lookupOmdbByTitle(item.title, user.idToken);
           if (active && r.director) setDirector(r.director);
           if (foundYear == null && r.year != null) foundYear = r.year;
           if (foundCover == null && r.cover != null) foundCover = r.cover;
