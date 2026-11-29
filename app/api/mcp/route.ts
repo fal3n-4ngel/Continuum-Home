@@ -1067,7 +1067,7 @@ async function executeTool(session: any, name: string, args: Record<string, any>
       if (mode === "owner") {
         const owned = await getExpense(session, expenseId);
         if (!owned) throw new Error("Expense not found.");
-        return await adminSettleFriendSplit({
+        const res = await adminSettleFriendSplit({
           ownerUid: session.uid,
           ownerEmail: myEmail || session.uid,
           expenseId,
@@ -1075,11 +1075,21 @@ async function executeTool(session: any, name: string, args: Record<string, any>
           friendEmail: typeof args.friendEmail === "string" ? args.friendEmail.trim().toLowerCase() : null,
           friendLabel: typeof args.friendLabel === "string" ? args.friendLabel.trim() : null,
         });
+        if (!res.alreadySettled) {
+          recordDomainEvent({
+            eventType: DOMAIN_EVENTS.SPLIT_SETTLED,
+            userId: session.uid,
+            entityId: expenseId,
+            userEmail: myEmail || null,
+            payload: { actor: "owner", settledShare: res.settledShare, channel: "mcp", source: "mcp" },
+          });
+        }
+        return res;
       }
       const ownerUid = String(args.ownerUid || "").trim();
       if (!ownerUid) throw new Error("Field 'ownerUid' is required in friend mode.");
       if (!myEmail) throw new Error("Authenticated user email is required.");
-      return await adminSettleFriendSplit({
+      const res = await adminSettleFriendSplit({
         ownerUid,
         ownerEmail: typeof args.ownerEmail === "string" && args.ownerEmail.trim() ? args.ownerEmail.trim() : ownerUid,
         expenseId,
@@ -1088,6 +1098,16 @@ async function executeTool(session: any, name: string, args: Record<string, any>
         friendUid: session.uid,
         logExpenseForFriend: typeof args.logExpenseForFriend === "boolean" ? args.logExpenseForFriend : true,
       });
+      if (!res.alreadySettled) {
+        recordDomainEvent({
+          eventType: DOMAIN_EVENTS.SPLIT_SETTLED,
+          userId: session.uid,
+          entityId: expenseId,
+          userEmail: myEmail,
+          payload: { actor: "friend", ownerUid, settledShare: res.settledShare, channel: "mcp", source: "mcp" },
+        });
+      }
+      return res;
     }
     case "get_latest_release_notes": {
       return { releaseNote: await adminGetLatestReleaseNote() };
@@ -1105,6 +1125,13 @@ async function executeTool(session: any, name: string, args: Record<string, any>
       if (args.notes !== undefined) patch.notes = args.notes ? String(args.notes).trim() : null;
       if (splits !== undefined) patch.splits = splits;
       const result = await updateExpense(session, id, patch);
+      recordDomainEvent({
+        eventType: DOMAIN_EVENTS.EXPENSE_UPDATED,
+        userId: session.uid,
+        entityId: id,
+        userEmail: session.user?.email || session.email || null,
+        payload: { fields: Object.keys(patch), channel: "mcp", source: "mcp" },
+      });
       if (splits !== undefined || (existing?.splits && existing.splits.some((s) => s.friendEmail))) {
         adminSyncExpenseSplits({
           ownerUid: session.uid,
@@ -1124,7 +1151,15 @@ async function executeTool(session: any, name: string, args: Record<string, any>
     case "delete_friend": {
       const id = String(args.id || "").trim();
       if (!id) throw new Error("Friend 'id' is required.");
-      return { success: true, ...(await deleteFriend(session, id)) };
+      const res = await deleteFriend(session, id);
+      recordDomainEvent({
+        eventType: DOMAIN_EVENTS.FRIEND_REMOVED,
+        userId: session.uid,
+        entityId: id,
+        userEmail: session.user?.email || session.email || null,
+        payload: { channel: "mcp", source: "mcp" },
+      });
+      return { success: true, ...res };
     }
     case "respond_friend_request": {
       const requestId = String(args.requestId || "").trim();

@@ -4,6 +4,7 @@ import { ApiError, toErrorResponse } from "@/lib/utils";
 import { updateFriend, deleteFriend } from "@/lib/firebase";
 import { FriendPatchSchema } from "@/lib/firebase/validators/friend.schema";
 import { adminFindUsersByEmails } from "@/lib/firebase/firebase-admin";
+import { DOMAIN_EVENTS, recordDomainEvent } from "@/lib/domain-events";
 
 export const dynamic = "force-dynamic";
 
@@ -60,6 +61,12 @@ export async function DELETE(
     const session = await requireUser(req);
     const { id } = await params;
     const result = await deleteFriend(session, id);
+    recordDomainEvent({
+      eventType: DOMAIN_EVENTS.FRIEND_REMOVED,
+      userId: session.uid,
+      entityId: id,
+      userEmail: session.user.email,
+    });
     return NextResponse.json({ success: true, ...result });
   } catch (error) {
     return toErrorResponse(error, "DELETE /api/friends/[id]");
