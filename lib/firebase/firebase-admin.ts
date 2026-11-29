@@ -570,77 +570,108 @@ export async function adminSettleFriendSplit(opts: {
 }> {
   const db = getAdminDb();
   const expRef = db.collection("users").doc(opts.ownerUid).collection("expenses").doc(opts.expenseId);
-  const expSnap = await expRef.get();
-  if (!expSnap.exists) {
-    throw new ApiError(404, "Shared expense not found.");
-  }
-
-  const data = expSnap.data() || {};
-  const title = decrypt(String(data.title || "")) || "Shared Expense";
-  const category = decrypt(String(data.category || "")) || "Other";
-  const date = typeof data.date === "string" && data.date ? data.date : new Date().toISOString().slice(0, 10);
-  const amountStr = typeof data.amount === "string" ? decrypt(data.amount) : String(data.amount ?? "0");
-  const currentAmount = parseFloat(amountStr) || 0;
-
-  let splits: ExpenseSplit[] = [];
-  if (typeof data.splits === "string" && data.splits) {
-    try {
-      const parsed = JSON.parse(decrypt(data.splits));
-      if (Array.isArray(parsed)) splits = parsed;
-    } catch {
-      splits = [];
-    }
-  }
-
   const targetEmail = opts.friendEmail?.trim().toLowerCase() || "";
   const targetLabel = opts.friendLabel?.trim().toLowerCase() || "";
 
-  const splitIdx = splits.findIndex((s) => {
-    if (targetEmail && typeof s.friendEmail === "string" && s.friendEmail.trim().toLowerCase() === targetEmail) {
-      return true;
+  const txResult = await db.runTransaction(async (tx) => {
+    const expSnap = await tx.get(expRef);
+    if (!expSnap.exists) {
+      throw new ApiError(404, "Shared expense not found.");
     }
-    if (opts.actor === "owner" && targetLabel && s.label.trim().toLowerCase() === targetLabel) {
-      return true;
+
+    const data = expSnap.data() || {};
+    const title = decrypt(String(data.title || "")) || "Shared Expense";
+    const category = decrypt(String(data.category || "")) || "Other";
+    const date = typeof data.date === "string" && data.date ? data.date : new Date().toISOString().slice(0, 10);
+    const amountStr = typeof data.amount === "string" ? decrypt(data.amount) : String(data.amount ?? "0");
+    const currentAmount = parseFloat(amountStr) || 0;
+
+    let splits: ExpenseSplit[] = [];
+    if (typeof data.splits === "string" && data.splits) {
+      try {
+        const parsed = JSON.parse(decrypt(data.splits));
+        if (Array.isArray(parsed)) splits = parsed;
+      } catch {
+        splits = [];
+      }
     }
-    return false;
+
+    const splitIdx = splits.findIndex((s) => {
+      if (targetEmail && typeof s.friendEmail === "string" && s.friendEmail.trim().toLowerCase() === targetEmail) {
+        return true;
+      }
+      if (opts.actor === "owner" && targetLabel && s.label.trim().toLowerCase() === targetLabel) {
+        return true;
+      }
+      return false;
+    });
+
+    if (splitIdx === -1) {
+      throw new ApiError(403, "You are not listed in this expense's splits.");
+    }
+
+    const targetSplit = splits[splitIdx]!;
+    if (targetSplit.status === "settled") {
+      return {
+        alreadySettled: true as const,
+        updatedAmount: currentAmount,
+        settledShare: targetSplit.amount,
+        splits,
+        title,
+        category,
+        date,
+        targetSplit,
+        now: Date.now(),
+      };
+    }
+
+    const now = Date.now();
+    const updatedSplits: ExpenseSplit[] = splits.map((s, idx) =>
+      idx === splitIdx
+        ? {
+            ...s,
+            status: "settled",
+            settledAt: now,
+            settledBy: opts.actor,
+          }
+        : s
+    );
+
+    // Reduce the owner's logged expense amount by the settled share (Option B)
+    const updatedAmount = Math.max(0, Number((currentAmount - targetSplit.amount).toFixed(2)));
+
+    tx.set(
+      expRef,
+      {
+        amount: encrypt(String(updatedAmount)),
+        splits: encrypt(JSON.stringify(updatedSplits)),
+      },
+      { merge: true }
+    );
+
+    return {
+      alreadySettled: false as const,
+      updatedAmount,
+      settledShare: targetSplit.amount,
+      splits: updatedSplits,
+      title,
+      category,
+      date,
+      targetSplit,
+      now,
+    };
   });
 
-  if (splitIdx === -1) {
-    throw new ApiError(403, "You are not listed in this expense's splits.");
-  }
-
-  const targetSplit = splits[splitIdx]!;
-  if (targetSplit.status === "settled") {
+  if (txResult.alreadySettled) {
     return {
       alreadySettled: true,
-      updatedAmount: currentAmount,
-      settledShare: targetSplit.amount,
-      splits,
+      updatedAmount: txResult.updatedAmount,
+      settledShare: txResult.settledShare,
+      splits: txResult.splits,
     };
   }
 
-  const now = Date.now();
-  const updatedSplits: ExpenseSplit[] = splits.map((s, idx) =>
-    idx === splitIdx
-      ? {
-          ...s,
-          status: "settled",
-          settledAt: now,
-          settledBy: opts.actor,
-        }
-      : s
-  );
-
-  // Reduce the owner's logged expense amount by the settled share (Option B)
-  const updatedAmount = Math.max(0, Number((currentAmount - targetSplit.amount).toFixed(2)));
-
-  await expRef.set(
-    {
-      amount: encrypt(String(updatedAmount)),
-      splits: encrypt(JSON.stringify(updatedSplits)),
-    },
-    { merge: true }
-  );
+  const { updatedAmount, splits: updatedSplits, title, category, date, targetSplit, now } = txResult;
 
   const projectId = getFirebaseProjectId();
   if (projectId) {
@@ -775,6 +806,20 @@ export async function adminListFriendRequests(uid: string): Promise<FriendReques
       };
     })
     .sort((a, b) => b.createdAt - a.createdAt);
+}
+
+export async function adminGetFriendRequest(uid: string, requestId: string): Promise<FriendRequest | null> {
+  const db = getAdminDb();
+  const snap = await db.collection("users").doc(uid).collection("friend_requests").doc(requestId).get();
+  if (!snap.exists) return null;
+  const d = snap.data() || {};
+  return {
+    id: snap.id,
+    fromUid: String(d.fromUid || snap.id),
+    fromEmail: String(d.fromEmail || ""),
+    fromName: typeof d.fromName === "string" ? d.fromName : null,
+    createdAt: typeof d.createdAt === "number" ? d.createdAt : 0,
+  };
 }
 
 export async function adminDismissFriendRequest(uid: string, requestId: string): Promise<void> {

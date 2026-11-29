@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
 import { ApiError, toErrorResponse } from "@/lib/utils";
 import { assertDocId, createFriend, listFriends } from "@/lib/firebase";
-import { adminDismissFriendRequest, adminListFriendRequests } from "@/lib/firebase/firebase-admin";
+import { adminDismissFriendRequest, adminGetFriendRequest, adminListFriendRequests } from "@/lib/firebase/firebase-admin";
 
 export const dynamic = "force-dynamic";
 
@@ -40,11 +40,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: true });
     }
 
-    const email = typeof b.fromEmail === "string" ? b.fromEmail.trim().toLowerCase() : "";
-    const name = typeof b.fromName === "string" && b.fromName.trim() ? b.fromName.trim() : email.split("@")[0] || "Friend";
-    if (!email) {
-      throw new ApiError(400, "Field 'fromEmail' is required to accept a friend request.");
+    const storedReq = await adminGetFriendRequest(session.uid, requestId);
+    if (!storedReq || !storedReq.fromEmail) {
+      throw new ApiError(404, "Friend request not found.");
     }
+
+    const email = storedReq.fromEmail.trim().toLowerCase();
+    const name = storedReq.fromName?.trim() || email.split("@")[0] || "Friend";
 
     const existing = await listFriends(session);
     const alreadyAdded = existing.find((f) => f.email?.toLowerCase() === email);

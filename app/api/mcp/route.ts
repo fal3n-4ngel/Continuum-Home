@@ -21,6 +21,7 @@ import {
 import {
   adminDismissFriendRequest,
   adminFindUsersByEmails,
+  adminGetFriendRequest,
   adminGetLatestReleaseNote,
   adminListFriendRequests,
   adminListSharedSplits,
@@ -37,6 +38,21 @@ const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers": "Authorization, Content-Type, Accept, Mcp-Session-Id",
 };
+
+function normalizeMcpSplits(raw: unknown) {
+  if (!Array.isArray(raw)) return undefined;
+  return raw
+    .filter((s: any) => s && typeof s.label === "string" && Number.isFinite(Number(s.amount)))
+    .map((s: any) => ({
+      label: String(s.label).trim(),
+      amount: Number(s.amount),
+      ...(typeof s.friendId === "string" && s.friendId.trim() ? { friendId: s.friendId.trim() } : {}),
+      ...(typeof s.friendEmail === "string" && s.friendEmail.trim()
+        ? { friendEmail: s.friendEmail.trim().toLowerCase() }
+        : {}),
+      status: (s.status === "settled" ? "settled" : "open") as "open" | "settled",
+    }));
+}
 
 function getOrigin(req: Request): string {
   const host = req.headers.get("x-forwarded-host") || req.headers.get("host");
@@ -753,19 +769,7 @@ async function executeTool(session: any, name: string, args: Record<string, any>
     }
     case "create_expense": {
       const resolvedDate = args.date || new Date().toISOString().slice(0, 10);
-      const splits = Array.isArray(args.splits)
-        ? args.splits
-            .filter((s: any) => s && typeof s.label === "string" && Number.isFinite(Number(s.amount)))
-            .map((s: any) => ({
-              label: String(s.label).trim(),
-              amount: Number(s.amount),
-              ...(typeof s.friendId === "string" && s.friendId.trim() ? { friendId: s.friendId.trim() } : {}),
-              ...(typeof s.friendEmail === "string" && s.friendEmail.trim()
-                ? { friendEmail: s.friendEmail.trim().toLowerCase() }
-                : {}),
-              status: (s.status === "settled" ? "settled" : "open") as "open" | "settled",
-            }))
-        : undefined;
+      const splits = normalizeMcpSplits(args.splits);
       const result = await createExpense(session, {
         title: args.title,
         amount: Number(args.amount),
@@ -1109,19 +1113,7 @@ async function executeTool(session: any, name: string, args: Record<string, any>
       const id = String(args.id || "").trim();
       if (!id) throw new Error("Expense 'id' is required.");
       const existing = await getExpense(session, id);
-      const splits = Array.isArray(args.splits)
-        ? args.splits
-            .filter((s: any) => s && typeof s.label === "string" && Number.isFinite(Number(s.amount)))
-            .map((s: any) => ({
-              label: String(s.label).trim(),
-              amount: Number(s.amount),
-              ...(typeof s.friendId === "string" && s.friendId.trim() ? { friendId: s.friendId.trim() } : {}),
-              ...(typeof s.friendEmail === "string" && s.friendEmail.trim()
-                ? { friendEmail: s.friendEmail.trim().toLowerCase() }
-                : {}),
-              status: (s.status === "settled" ? "settled" : "open") as "open" | "settled",
-            }))
-        : undefined;
+      const splits = normalizeMcpSplits(args.splits);
       const patch: Record<string, unknown> = {};
       if (args.title !== undefined) patch.title = String(args.title).trim();
       if (args.amount !== undefined) patch.amount = Number(args.amount);
@@ -1159,9 +1151,12 @@ async function executeTool(session: any, name: string, args: Record<string, any>
         await adminDismissFriendRequest(session.uid, requestId);
         return { success: true };
       }
-      const fromEmail = String(args.fromEmail || "").trim().toLowerCase();
-      if (!fromEmail) throw new Error("Field 'fromEmail' is required to accept a friend request.");
-      const fromName = typeof args.fromName === "string" && args.fromName.trim() ? args.fromName.trim() : fromEmail.split("@")[0] || "Friend";
+      const storedReq = await adminGetFriendRequest(session.uid, requestId);
+      if (!storedReq || !storedReq.fromEmail) {
+        throw new Error("Friend request not found.");
+      }
+      const fromEmail = storedReq.fromEmail.trim().toLowerCase();
+      const fromName = storedReq.fromName?.trim() || fromEmail.split("@")[0] || "Friend";
       const existing = await listFriends(session);
       const already = existing.find((f) => f.email?.toLowerCase() === fromEmail);
       const friend = already || (await createFriend(session, { name: fromName, email: fromEmail, isContinuumUser: true }));
