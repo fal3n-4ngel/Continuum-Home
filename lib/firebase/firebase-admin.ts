@@ -2,7 +2,7 @@ import { createHash } from "crypto";
 import { getApps, initializeApp, cert, type App } from "firebase-admin/app";
 import { getAuth, type Auth } from "firebase-admin/auth";
 import { getFirestore, FieldValue, type Firestore } from "firebase-admin/firestore";
-import { encrypt, decrypt, ApiError, env, cacheInvalidate } from "@/lib/utils";
+import { encrypt, decrypt, ApiError, env, cacheGet, cacheSet, cacheInvalidate } from "@/lib/utils";
 import { sendWebPush, isPushConfigured, type PushNotificationPayload } from "@/lib/push/web-push";
 import {
   encryptAsset,
@@ -430,6 +430,8 @@ export async function adminSetFamilyMemberPaidStatus(opts: {
   return { paidForCycle };
 }
 
+const ADMIN_SUBCOLLECTION_CACHE_TTL = 3_600_000;
+
 function getFirebaseProjectId(): string | undefined {
   if (!env.FIREBASE_CONFIG) return undefined;
   try {
@@ -439,10 +441,22 @@ function getFirebaseProjectId(): string | undefined {
   }
 }
 
+function sharedSplitsCacheKey(uid: string): string {
+  return `shared_splits:${getFirebaseProjectId() || "default"}:${uid}`;
+}
+
+function friendRequestsCacheKey(uid: string): string {
+  return `friend_requests:${getFirebaseProjectId() || "default"}:${uid}`;
+}
+
 export async function adminListSharedSplits(uid: string): Promise<SharedSplit[]> {
+  const cacheKey = sharedSplitsCacheKey(uid);
+  const cached = await cacheGet<SharedSplit[]>(cacheKey);
+  if (cached) return cached;
+
   const db = getAdminDb();
   const snap = await db.collection("users").doc(uid).collection("shared_splits").get();
-  return snap.docs
+  const records = snap.docs
     .map((doc) => {
       const d = doc.data();
       return {
@@ -464,6 +478,9 @@ export async function adminListSharedSplits(uid: string): Promise<SharedSplit[]>
       };
     })
     .sort((a, b) => (b.date || "").localeCompare(a.date || "") || b.updatedAt - a.updatedAt);
+
+  await cacheSet(cacheKey, records, ADMIN_SUBCOLLECTION_CACHE_TTL).catch(() => {});
+  return records;
 }
 
 export async function adminSyncExpenseSplits(opts: {
@@ -507,6 +524,7 @@ export async function adminSyncExpenseSplits(opts: {
     const user = continuumUsers.get(email);
     if (!user) continue;
     await db.collection("users").doc(user.uid).collection("shared_splits").doc(docId).delete().catch(() => {});
+    await cacheInvalidate(sharedSplitsCacheKey(user.uid)).catch(() => {});
   }
 
   for (const split of currentFriendSplits) {
@@ -540,6 +558,7 @@ export async function adminSyncExpenseSplits(opts: {
         { merge: true }
       )
       .catch(() => {});
+    await cacheInvalidate(sharedSplitsCacheKey(user.uid)).catch(() => {});
 
     if (isNewSplit) {
       adminSendPushToUser(user.uid, {
@@ -724,6 +743,7 @@ export async function adminSettleFriendSplit(opts: {
           { merge: true }
         )
         .catch(() => {});
+      await cacheInvalidate(sharedSplitsCacheKey(friendUser.uid)).catch(() => {});
 
       if (opts.actor === "owner") {
         adminSendPushToUser(friendUser.uid, {
@@ -782,6 +802,7 @@ export async function adminSendFriendRequest(opts: {
       { merge: true }
     )
     .catch(() => {});
+  await cacheInvalidate(friendRequestsCacheKey(targetUser.uid)).catch(() => {});
 
   adminSendPushToUser(targetUser.uid, {
     title: "New Friend Request",
@@ -792,9 +813,13 @@ export async function adminSendFriendRequest(opts: {
 }
 
 export async function adminListFriendRequests(uid: string): Promise<FriendRequest[]> {
+  const cacheKey = friendRequestsCacheKey(uid);
+  const cached = await cacheGet<FriendRequest[]>(cacheKey);
+  if (cached) return cached;
+
   const db = getAdminDb();
   const snap = await db.collection("users").doc(uid).collection("friend_requests").get();
-  return snap.docs
+  const records = snap.docs
     .map((doc) => {
       const d = doc.data();
       return {
@@ -806,6 +831,9 @@ export async function adminListFriendRequests(uid: string): Promise<FriendReques
       };
     })
     .sort((a, b) => b.createdAt - a.createdAt);
+
+  await cacheSet(cacheKey, records, ADMIN_SUBCOLLECTION_CACHE_TTL).catch(() => {});
+  return records;
 }
 
 export async function adminGetFriendRequest(uid: string, requestId: string): Promise<FriendRequest | null> {
@@ -825,6 +853,7 @@ export async function adminGetFriendRequest(uid: string, requestId: string): Pro
 export async function adminDismissFriendRequest(uid: string, requestId: string): Promise<void> {
   const db = getAdminDb();
   await db.collection("users").doc(uid).collection("friend_requests").doc(requestId).delete().catch(() => {});
+  await cacheInvalidate(friendRequestsCacheKey(uid)).catch(() => {});
 }
 
 export async function adminMarkFriendConnected(

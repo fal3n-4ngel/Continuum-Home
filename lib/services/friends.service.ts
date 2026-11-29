@@ -1,5 +1,5 @@
 import { Session } from "@/lib/auth";
-import { ApiError } from "@/lib/utils";
+import { ApiError, cacheGet, cacheSet } from "@/lib/utils";
 import { createFriend, listExpenses, listFriends, updateFriend } from "@/lib/firebase";
 import {
   adminDismissFriendRequest,
@@ -82,7 +82,12 @@ export async function respondFriendRequestForSession(
   return { success: true, friend };
 }
 
-export async function syncPendingFriendsForSession(session: Session): Promise<{
+const FRIEND_SYNC_COOLDOWN_MS = 5 * 60 * 1000;
+
+export async function syncPendingFriendsForSession(
+  session: Session,
+  opts?: { force?: boolean }
+): Promise<{
   friends: FriendRecord[];
   newlyLinkedCount: number;
   syncedSplitsCount: number;
@@ -92,6 +97,15 @@ export async function syncPendingFriendsForSession(session: Session): Promise<{
   if (pending.length === 0) {
     return { friends, newlyLinkedCount: 0, syncedSplitsCount: 0 };
   }
+
+  const cooldownKey = `friends:sync-check:${session.config.projectId}:${session.uid}`;
+  if (!opts?.force) {
+    const recentlyChecked = await cacheGet<number>(cooldownKey);
+    if (recentlyChecked) {
+      return { friends, newlyLinkedCount: 0, syncedSplitsCount: 0 };
+    }
+  }
+  await cacheSet(cooldownKey, Date.now(), FRIEND_SYNC_COOLDOWN_MS).catch(() => {});
 
   const found = await adminFindUsersByEmails(pending.map((f) => f.email!));
   const newlyLinked = pending.filter((f) => f.email && found.has(f.email.toLowerCase()));
