@@ -8,9 +8,9 @@ import { useAuthStore } from "@/lib/stores/auth-store";
 import { getAuthHeaders } from "@/lib/utils";
 import type { Friend, FriendRequest } from "@/types";
 
-const BENTO_CARD = "rounded-card border border-border-subtle bg-bg-card p-5 shadow-subtle";
+const BENTO_CARD = "rounded-card border border-border-subtle bg-bg-card p-6 shadow-subtle";
 const LABEL_MONO = "font-mono text-[10px] font-semibold tracking-[0.06em] text-text-secondary uppercase";
-const BTN_PRIMARY = "cursor-pointer rounded-full border border-text-primary bg-text-primary px-4 py-2 text-[13px] font-semibold text-bg-primary transition-transform duration-100 ease-out hover:opacity-90 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-200 dark:bg-zinc-200 dark:text-zinc-950";
+const BTN_PRIMARY = "cursor-pointer rounded-button border border-text-primary bg-text-primary px-4 py-2 text-[13px] font-semibold text-bg-primary transition-transform duration-100 ease-out hover:opacity-90 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-200 dark:bg-zinc-200 dark:text-zinc-950";
 const INPUT_CLASS = "w-full rounded-lg border border-border-subtle bg-bg-card px-3 py-2 text-[13px] text-text-primary outline-none transition-all duration-200 focus:border-border-hover focus:shadow-focus";
 
 interface FriendsDirectoryProps {
@@ -220,11 +220,8 @@ export const FriendsDirectory: React.FC<FriendsDirectoryProps> = ({
 
   const addFormCard = (
     <div className={compact ? "" : BENTO_CARD}>
-      <div className="mb-3 flex items-center gap-2">
-        <UserPlus className="h-4 w-4 text-text-secondary" />
-        <h3 className="text-sm font-semibold text-text-primary">Add Friend</h3>
-      </div>
-      <form onSubmit={handleAddFriend} className="flex flex-col gap-2.5">
+      <span className={`${LABEL_MONO} mb-3.5 block`}>Add Friend</span>
+      <form onSubmit={handleAddFriend} className="flex flex-col gap-[9px]">
         <input
           type="text"
           placeholder="Friend's name"
@@ -255,12 +252,9 @@ export const FriendsDirectory: React.FC<FriendsDirectoryProps> = ({
 
   const requestsCard = friendRequests.length > 0 && (
     <div className={compact ? "mt-4" : BENTO_CARD}>
-      <div className="mb-3 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Sparkles className="h-4 w-4 text-indigo-400" />
-          <h3 className="text-sm font-semibold text-text-primary">Friend Requests</h3>
-        </div>
-        <span className="rounded-full bg-indigo-500/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-indigo-400">
+      <div className="mb-3.5 flex items-center justify-between">
+        <span className={LABEL_MONO}>Friend Requests</span>
+        <span className="rounded bg-bg-secondary px-2 py-0.5 font-mono text-[10px] font-semibold text-text-primary border border-border-subtle">
           {friendRequests.length}
         </span>
       </div>
@@ -304,9 +298,8 @@ export const FriendsDirectory: React.FC<FriendsDirectoryProps> = ({
     <div className={compact ? "mt-4" : BENTO_CARD}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Users className="h-4 w-4 text-text-secondary" />
-          <h3 className="text-sm font-semibold text-text-primary">{title}</h3>
-          <span className={LABEL_MONO}>({friends.length})</span>
+          <span className={LABEL_MONO}>{title}</span>
+          <span className="font-mono text-[10px] text-text-muted">({friends.length})</span>
         </div>
         {friends.some((f) => f.email && !f.isContinuumUser) && (
           <button
@@ -340,21 +333,21 @@ export const FriendsDirectory: React.FC<FriendsDirectoryProps> = ({
           {renderFriendGroup(
             "Connected on Continuum",
             connectedFriends,
-            <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-emerald-500/10 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-400">
+            <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase text-emerald-600 dark:text-emerald-400">
               <CheckCircle2 className="h-2.5 w-2.5" /> Connected
             </span>
           )}
           {renderFriendGroup(
             "Pending Acceptance",
             pendingFriends,
-            <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-amber-500/10 px-1.5 py-0.5 text-[9px] font-semibold text-amber-400">
+            <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-amber-500/15 px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase text-amber-600 dark:text-amber-400">
               <Clock className="h-2.5 w-2.5" /> Pending
             </span>
           )}
           {renderFriendGroup(
             "Non-Continuum (Local)",
             localFriends,
-            <span className="inline-flex shrink-0 items-center rounded-full bg-bg-secondary px-1.5 py-0.5 text-[9px] font-medium text-text-muted border border-border-subtle">
+            <span className="inline-flex shrink-0 items-center rounded bg-bg-secondary px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase text-text-secondary border border-border-subtle">
               Local
             </span>
           )}

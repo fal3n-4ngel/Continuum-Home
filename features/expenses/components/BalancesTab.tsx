@@ -13,8 +13,8 @@ const STAT_CARD = "flex flex-col gap-1 rounded-card border border-border-subtle 
 const LABEL_MONO = "font-mono text-[10px] font-semibold tracking-[0.06em] text-text-secondary uppercase";
 const STAT_VALUE = "text-[28px] font-bold tracking-[-0.02em] text-text-primary";
 const BENTO_CARD = "rounded-card border border-border-subtle bg-bg-card p-6 shadow-subtle";
-const BTN_PRIMARY = "cursor-pointer rounded-full border border-text-primary bg-text-primary px-4 py-2 text-[13px] font-semibold text-bg-primary transition-transform duration-100 ease-out hover:opacity-90 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-200 dark:bg-zinc-200 dark:text-zinc-950";
-const BTN_SECONDARY = "cursor-pointer rounded-md border border-border-subtle bg-transparent px-3 py-1.5 text-[12px] font-medium text-text-primary transition-transform duration-100 ease-out hover:bg-bg-primary active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50";
+const BTN_PRIMARY = "cursor-pointer rounded-button border border-text-primary bg-text-primary px-4 py-1.5 text-[12px] font-semibold text-bg-primary transition-transform duration-100 ease-out hover:opacity-90 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-200 dark:bg-zinc-200 dark:text-zinc-950";
+const BTN_SECONDARY = "cursor-pointer rounded-button border border-border-subtle bg-transparent px-3 py-1.5 text-[12px] font-medium text-text-primary transition-transform duration-100 ease-out hover:bg-bg-primary active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50";
 const INPUT_CLASS = "rounded-lg border border-border-subtle bg-bg-card px-3 py-2 text-[13px] text-text-primary outline-none transition-all duration-200 focus:border-border-hover focus:shadow-focus";
 
 interface OwedToYouItem {
@@ -183,25 +183,25 @@ export const BalancesTab: React.FC = () => {
     <div className="flex flex-col gap-6">
       {/* Summary Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className={STAT_CARD}>
+        <div className={`${STAT_CARD} border-t-2 border-t-accent-green`}>
           <span className={LABEL_MONO}>Owed to You</span>
-          <span className={`${STAT_VALUE} text-emerald-500`}>
+          <span className={`${STAT_VALUE} text-emerald-600 dark:text-emerald-400`}>
             {currency}{openOwedTotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </span>
           <span className="text-[11px] text-text-muted">Open shares from your split logs</span>
         </div>
 
-        <div className={STAT_CARD}>
+        <div className={`${STAT_CARD} border-t-2 border-t-accent-yellow`}>
           <span className={LABEL_MONO}>You Owe</span>
-          <span className={`${STAT_VALUE} text-amber-500`}>
+          <span className={`${STAT_VALUE} text-amber-600 dark:text-amber-400`}>
             {currency}{openYouOweTotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </span>
           <span className="text-[11px] text-text-muted">Shared with you by Continuum friends</span>
         </div>
 
-        <div className={STAT_CARD}>
+        <div className={`${STAT_CARD} border-t-2 border-t-accent-blue`}>
           <span className={LABEL_MONO}>Net Balance</span>
-          <span className={`${STAT_VALUE} ${netBalance >= 0 ? "text-text-primary" : "text-amber-500"}`}>
+          <span className={`${STAT_VALUE} ${netBalance >= 0 ? "text-text-primary" : "text-amber-600 dark:text-amber-400"}`}>
             {netBalance < 0 ? "-" : ""}{currency}{Math.abs(netBalance).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </span>
           <span className="text-[11px] text-text-muted">
@@ -247,11 +247,8 @@ export const BalancesTab: React.FC = () => {
         {/* Owed to You */}
         <div className={BENTO_CARD}>
           <div className="mb-4 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <ArrowDownLeft className="h-4 w-4 text-emerald-500" />
-              <h3 className="text-sm font-semibold text-text-primary">Owed to You</h3>
-            </div>
-            <span className={LABEL_MONO}>{owedItems.length} item{owedItems.length === 1 ? "" : "s"}</span>
+            <span className={LABEL_MONO}>Owed to You</span>
+            <span className="font-mono text-[10px] text-text-muted">{owedItems.length} item{owedItems.length === 1 ? "" : "s"}</span>
           </div>
 
           {owedItems.length === 0 ? (
@@ -306,10 +303,7 @@ export const BalancesTab: React.FC = () => {
         {/* You Owe */}
         <div className={BENTO_CARD}>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <ArrowUpRight className="h-4 w-4 text-amber-500" />
-              <h3 className="text-sm font-semibold text-text-primary">You Owe</h3>
-            </div>
+            <span className={LABEL_MONO}>You Owe</span>
             <label className="flex items-center gap-1.5 text-[11px] text-text-secondary cursor-pointer">
               <input
                 type="checkbox"
