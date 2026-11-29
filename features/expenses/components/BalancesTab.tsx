@@ -6,6 +6,7 @@ import { useExpensesStore } from "@/lib/stores/expenses-store";
 import { useUiStore } from "@/lib/stores/ui-store";
 import { useAuthStore } from "@/lib/stores/auth-store";
 import { getAuthHeaders } from "@/lib/utils";
+import { RequestsTab } from "./RequestsTab";
 import type { Expense, ExpenseSplit } from "@/types";
 
 const STAT_CARD = "flex flex-col gap-1 rounded-card border border-border-subtle bg-bg-card p-5 shadow-subtle relative overflow-hidden transition-all duration-200";
@@ -358,6 +359,9 @@ export const BalancesTab: React.FC = () => {
           )}
         </div>
       </div>
+
+      {/* Incoming Split & Friend Requests */}
+      <RequestsTab />
     </div>
   );
 };

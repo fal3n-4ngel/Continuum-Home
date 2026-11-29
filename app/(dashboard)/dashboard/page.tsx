@@ -36,7 +36,7 @@ import { KirokuTab } from "@/features/assistant";
 const ExpensesTab = dynamic(() => import("@/features/expenses").then((mod) => mod.ExpensesTab));
 const SubscriptionsTab = dynamic(() => import("@/features/expenses").then((mod) => mod.SubscriptionsTab));
 const BalancesTab = dynamic(() => import("@/features/expenses").then((mod) => mod.BalancesTab));
-const RequestsTab = dynamic(() => import("@/features/expenses").then((mod) => mod.RequestsTab));
+const FriendsDirectory = dynamic(() => import("@/features/friends").then((mod) => mod.FriendsDirectory));
 const WatchlistTab = dynamic(() => import("@/features/media").then((mod) => mod.WatchlistTab));
 const IntegrationsTab = dynamic(() => import("@/features/media").then((mod) => mod.IntegrationsTab));
 const BooksTab = dynamic(() => import("@/features/media").then((mod) => mod.BooksTab));
@@ -493,7 +493,7 @@ export default function Dashboard() {
                 <ExpensesTab />
 
                 {expenseTab === "balances" && <BalancesTab />}
-                {expenseTab === "requests" && <RequestsTab />}
+                {expenseTab === "friends" && <FriendsDirectory />}
 
                 {expenseTab === "subscriptions" && (
                   <SubscriptionsTab

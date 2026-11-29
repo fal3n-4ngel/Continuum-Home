@@ -657,16 +657,16 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
             <button onClick={() => setExpenseTab("subscriptions")} className={tabPillClass(expenseTab === "subscriptions")}>
               Subscriptions
             </button>
-            <button onClick={() => setExpenseTab("balances")} className={tabPillClass(expenseTab === "balances")}>
+            <button onClick={() => setExpenseTab("balances")} className={`${tabPillClass(expenseTab === "balances")} inline-flex items-center gap-1.5`}>
               Balances
-            </button>
-            <button onClick={() => setExpenseTab("requests")} className={`${tabPillClass(expenseTab === "requests")} inline-flex items-center gap-1.5`}>
-              Requests
               {pendingRequestsCount > 0 && (
                 <span className="rounded-full bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-400">
                   {pendingRequestsCount}
                 </span>
               )}
+            </button>
+            <button onClick={() => setExpenseTab("friends")} className={tabPillClass(expenseTab === "friends")}>
+              Friends
             </button>
           </div>
 
