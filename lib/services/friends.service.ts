@@ -27,9 +27,12 @@ export async function addFriendForSession(
   }
 
   let isContinuumUser = false;
+  let photoURL: string | null = null;
   if (email) {
     const found = await adminFindUsersByEmails([email]);
-    isContinuumUser = found.has(email);
+    const matched = found.get(email);
+    isContinuumUser = Boolean(matched);
+    photoURL = matched?.photoURL || null;
   }
 
   const created = await createFriend(session, {
@@ -37,6 +40,7 @@ export async function addFriendForSession(
     email,
     isContinuumUser,
     connectionStatus: isContinuumUser ? "pending" : "local",
+    photoURL,
   });
 
   if (email && isContinuumUser && myEmail) {
@@ -71,7 +75,13 @@ export async function respondFriendRequestForSession(
   const alreadyAdded = existing.find((f) => f.email?.toLowerCase() === email);
   const friend =
     alreadyAdded ||
-    (await createFriend(session, { name, email, isContinuumUser: true, connectionStatus: "connected" }));
+    (await createFriend(session, {
+      name,
+      email,
+      isContinuumUser: true,
+      connectionStatus: "connected",
+      photoURL: storedReq.fromPhotoURL || null,
+    }));
 
   const myEmail = (session.user?.email || "").trim().toLowerCase();
   if (storedReq.fromUid && myEmail) {
@@ -93,8 +103,8 @@ export async function syncPendingFriendsForSession(
   syncedSplitsCount: number;
 }> {
   const friends = await listFriends(session);
-  const pending = friends.filter((f) => f.email && !f.isContinuumUser);
-  if (pending.length === 0) {
+  const needsSync = friends.filter((f) => f.email && (!f.isContinuumUser || !f.photoURL));
+  if (needsSync.length === 0) {
     return { friends, newlyLinkedCount: 0, syncedSplitsCount: 0 };
   }
 
@@ -107,20 +117,29 @@ export async function syncPendingFriendsForSession(
   }
   await cacheSet(cooldownKey, Date.now(), FRIEND_SYNC_COOLDOWN_MS).catch(() => {});
 
-  const found = await adminFindUsersByEmails(pending.map((f) => f.email!));
-  const newlyLinked = pending.filter((f) => f.email && found.has(f.email.toLowerCase()));
-  if (newlyLinked.length === 0) {
+  const found = await adminFindUsersByEmails(needsSync.map((f) => f.email!));
+  const newlyLinked = needsSync.filter((f) => !f.isContinuumUser && f.email && found.has(f.email.toLowerCase()));
+  const photoBackfills = needsSync.filter(
+    (f) => f.isContinuumUser && !f.photoURL && f.email && found.get(f.email.toLowerCase())?.photoURL
+  );
+
+  if (newlyLinked.length === 0 && photoBackfills.length === 0) {
     return { friends, newlyLinkedCount: 0, syncedSplitsCount: 0 };
   }
 
   const myEmail = (session.user?.email || "").trim().toLowerCase();
   const newlyLinkedEmails = new Set<string>();
 
-  await Promise.all(
-    newlyLinked.map(async (friend) => {
+  await Promise.all([
+    ...newlyLinked.map(async (friend) => {
       const email = friend.email!.toLowerCase();
+      const matched = found.get(email);
       newlyLinkedEmails.add(email);
-      await updateFriend(session, friend.id, { isContinuumUser: true, connectionStatus: "pending" });
+      await updateFriend(session, friend.id, {
+        isContinuumUser: true,
+        connectionStatus: "pending",
+        photoURL: matched?.photoURL || null,
+      });
       if (myEmail) {
         adminSendFriendRequest({
           fromUid: session.uid,
@@ -128,39 +147,54 @@ export async function syncPendingFriendsForSession(
           toEmail: email,
         }).catch(() => {});
       }
-    })
-  );
+    }),
+    ...photoBackfills.map(async (friend) => {
+      const email = friend.email!.toLowerCase();
+      const matched = found.get(email);
+      if (matched?.photoURL) {
+        await updateFriend(session, friend.id, { photoURL: matched.photoURL });
+      }
+    }),
+  ]);
 
   let syncedSplitsCount = 0;
-  const expenses = await listExpenses(session);
-  for (const exp of expenses) {
-    const hasNewlyLinkedOpenSplit = (exp.splits || []).some(
-      (s) =>
-        s.friendEmail &&
-        newlyLinkedEmails.has(s.friendEmail.trim().toLowerCase()) &&
-        (s.status || "open") === "open"
-    );
-    if (!hasNewlyLinkedOpenSplit) continue;
+  if (newlyLinkedEmails.size > 0) {
+    const expenses = await listExpenses(session);
+    for (const exp of expenses) {
+      const hasNewlyLinkedOpenSplit = (exp.splits || []).some(
+        (s) =>
+          s.friendEmail &&
+          newlyLinkedEmails.has(s.friendEmail.trim().toLowerCase()) &&
+          (s.status || "open") === "open"
+      );
+      if (!hasNewlyLinkedOpenSplit) continue;
 
-    await adminSyncExpenseSplits({
-      ownerUid: session.uid,
-      ownerEmail: myEmail || session.uid,
-      ownerName: null,
-      expenseId: exp.id,
-      title: exp.title,
-      totalAmount: exp.amount ?? 0,
-      category: exp.category ?? null,
-      date: exp.date ?? null,
-      splits: exp.splits,
-    }).catch(() => {});
-    syncedSplitsCount++;
+      await adminSyncExpenseSplits({
+        ownerUid: session.uid,
+        ownerEmail: myEmail || session.uid,
+        ownerName: null,
+        expenseId: exp.id,
+        title: exp.title,
+        totalAmount: exp.amount ?? 0,
+        category: exp.category ?? null,
+        date: exp.date ?? null,
+        splits: exp.splits,
+      }).catch(() => {});
+      syncedSplitsCount++;
+    }
   }
 
-  const updatedFriends = friends.map((f) =>
-    newlyLinked.some((nl) => nl.id === f.id)
-      ? { ...f, isContinuumUser: true, connectionStatus: "pending" as const }
-      : f
-  );
+  const updatedFriends = friends.map((f) => {
+    const email = f.email?.toLowerCase();
+    const matched = email ? found.get(email) : undefined;
+    if (newlyLinked.some((nl) => nl.id === f.id)) {
+      return { ...f, isContinuumUser: true, connectionStatus: "pending" as const, photoURL: matched?.photoURL || null };
+    }
+    if (photoBackfills.some((pb) => pb.id === f.id) && matched?.photoURL) {
+      return { ...f, photoURL: matched.photoURL };
+    }
+    return f;
+  });
 
   return {
     friends: updatedFriends,

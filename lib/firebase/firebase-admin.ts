@@ -2,7 +2,7 @@ import { createHash } from "crypto";
 import { getApps, initializeApp, cert, type App } from "firebase-admin/app";
 import { getAuth, type Auth } from "firebase-admin/auth";
 import { getFirestore, FieldValue, type Firestore } from "firebase-admin/firestore";
-import { encrypt, decrypt, ApiError, env, cacheGet, cacheSet, cacheInvalidate } from "@/lib/utils";
+import { encrypt, decrypt, ApiError, env, cacheGet, cacheSet, cacheInvalidate, resolveEmailRecipient } from "@/lib/utils";
 import { sendWebPush, isPushConfigured, type PushNotificationPayload } from "@/lib/push/web-push";
 import {
   encryptAsset,
@@ -65,6 +65,8 @@ export function getAdminDb(): Firestore {
 export interface AdminUser {
   uid: string;
   email: string;
+  displayName?: string | null;
+  photoURL?: string | null;
 }
 
 export async function listAllUsers(): Promise<AdminUser[]> {
@@ -146,7 +148,12 @@ export async function adminFindUsersByEmails(emails: string[]): Promise<Map<stri
       const res = await auth.getUsers(chunk.map((email) => ({ email })));
       for (const u of res.users) {
         if (u.email) {
-          result.set(u.email.toLowerCase(), { uid: u.uid, email: u.email });
+          result.set(u.email.toLowerCase(), {
+            uid: u.uid,
+            email: u.email,
+            displayName: u.displayName || null,
+            photoURL: u.photoURL || null,
+          });
         }
       }
     } catch (err) {
@@ -774,10 +781,49 @@ export async function adminSettleFriendSplit(opts: {
   };
 }
 
+async function sendFriendNotificationEmail(opts: {
+  toEmail: string;
+  subject: string;
+  heading: string;
+  body: string;
+  ctaText: string;
+  ctaPath?: string;
+}): Promise<void> {
+  if (!env.RESEND_API_KEY || !opts.toEmail) return;
+  try {
+    const { to, subjectPrefix } = resolveEmailRecipient(opts.toEmail);
+    const appUrl = (env.APP_URL || "https://continuum-home.vercel.app").replace(/\/+$/, "");
+    const ctaUrl = `${appUrl}${opts.ctaPath || "/dashboard?tab=expenses"}`;
+    const html = `
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; color: #18191d;">
+        <h2 style="margin: 0 0 12px; font-size: 18px;">${opts.heading}</h2>
+        <p style="margin: 0 0 20px; font-size: 14px; line-height: 1.5; color: #4b5563;">${opts.body}</p>
+        <a href="${ctaUrl}" style="display: inline-block; background: #18191d; color: #ffffff; text-decoration: none; padding: 10px 18px; border-radius: 6px; font-size: 13px; font-weight: 600;">${opts.ctaText}</a>
+      </div>
+    `;
+    await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${env.RESEND_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from: env.CRON_SENDER_EMAIL,
+        to: [to],
+        subject: `${subjectPrefix}${opts.subject}`,
+        html,
+      }),
+    });
+  } catch (err) {
+    console.warn("Friend notification email failed:", err);
+  }
+}
+
 export async function adminSendFriendRequest(opts: {
   fromUid: string;
   fromEmail: string;
   fromName?: string | null;
+  fromPhotoURL?: string | null;
   toEmail: string;
 }): Promise<void> {
   const targetEmail = opts.toEmail.trim().toLowerCase();
@@ -785,6 +831,16 @@ export async function adminSendFriendRequest(opts: {
   const found = await adminFindUsersByEmails([targetEmail]);
   const targetUser = found.get(targetEmail);
   if (!targetUser) return;
+
+  let senderName = opts.fromName || null;
+  let senderPhotoURL = opts.fromPhotoURL || null;
+  if (!senderName || !senderPhotoURL) {
+    try {
+      const senderRecord = await getAdminAuth().getUser(opts.fromUid);
+      if (!senderName && senderRecord.displayName) senderName = senderRecord.displayName;
+      if (!senderPhotoURL && senderRecord.photoURL) senderPhotoURL = senderRecord.photoURL;
+    } catch {}
+  }
 
   const db = getAdminDb();
   await db
@@ -796,7 +852,8 @@ export async function adminSendFriendRequest(opts: {
       {
         fromUid: opts.fromUid,
         fromEmail: opts.fromEmail.trim().toLowerCase(),
-        fromName: opts.fromName || null,
+        fromName: senderName,
+        fromPhotoURL: senderPhotoURL,
         createdAt: Date.now(),
       },
       { merge: true }
@@ -804,11 +861,20 @@ export async function adminSendFriendRequest(opts: {
     .catch(() => {});
   await cacheInvalidate(friendRequestsCacheKey(targetUser.uid)).catch(() => {});
 
+  const displaySender = senderName || opts.fromEmail;
   adminSendPushToUser(targetUser.uid, {
     title: "New Friend Request",
-    body: `${opts.fromName || opts.fromEmail} added you on Continuum Home.`,
+    body: `${displaySender} added you on Continuum Home.`,
     url: "/dashboard?tab=expenses",
     tag: `friend-req-${opts.fromUid}`,
+  }).catch(() => {});
+
+  sendFriendNotificationEmail({
+    toEmail: targetUser.email,
+    subject: `${displaySender} sent you a friend request`,
+    heading: "New Friend Request on Continuum Home",
+    body: `<strong>${displaySender}</strong> (${opts.fromEmail}) added you as a friend so you can split expenses and share family plans together.`,
+    ctaText: "View Friend Request",
   }).catch(() => {});
 }
 
@@ -827,6 +893,7 @@ export async function adminListFriendRequests(uid: string): Promise<FriendReques
         fromUid: String(d.fromUid || doc.id),
         fromEmail: String(d.fromEmail || ""),
         fromName: typeof d.fromName === "string" ? d.fromName : null,
+        fromPhotoURL: typeof d.fromPhotoURL === "string" ? d.fromPhotoURL : null,
         createdAt: typeof d.createdAt === "number" ? d.createdAt : 0,
       };
     })
@@ -846,6 +913,7 @@ export async function adminGetFriendRequest(uid: string, requestId: string): Pro
     fromUid: String(d.fromUid || snap.id),
     fromEmail: String(d.fromEmail || ""),
     fromName: typeof d.fromName === "string" ? d.fromName : null,
+    fromPhotoURL: typeof d.fromPhotoURL === "string" ? d.fromPhotoURL : null,
     createdAt: typeof d.createdAt === "number" ? d.createdAt : 0,
   };
 }
@@ -863,22 +931,56 @@ export async function adminMarkFriendConnected(
   const db = getAdminDb();
   const normalized = friendEmail.trim().toLowerCase();
   if (!normalized) return;
+
+  const found = await adminFindUsersByEmails([normalized]);
+  const accepter = found.get(normalized);
+
   const snap = await db
     .collection("users")
     .doc(ownerUid)
     .collection("friends")
     .where("email", "==", normalized)
     .get();
-  if (snap.empty) return;
-  await Promise.all(
-    snap.docs.map((doc) =>
-      doc.ref.set({ connectionStatus: "connected", isContinuumUser: true, updatedAt: Date.now() }, { merge: true })
-    )
-  );
-  const projectId = getFirebaseProjectId();
-  if (projectId) {
-    await cacheInvalidate(`friends:${projectId}:${ownerUid}`).catch(() => {});
+  if (!snap.empty) {
+    await Promise.all(
+      snap.docs.map((doc) =>
+        doc.ref.set(
+          {
+            connectionStatus: "connected",
+            isContinuumUser: true,
+            ...(accepter?.photoURL ? { photoURL: accepter.photoURL } : {}),
+            updatedAt: Date.now(),
+          },
+          { merge: true }
+        )
+      )
+    );
+    const projectId = getFirebaseProjectId();
+    if (projectId) {
+      await cacheInvalidate(`friends:${projectId}:${ownerUid}`).catch(() => {});
+    }
   }
+
+  const accepterDisplay = accepter?.displayName || normalized;
+  adminSendPushToUser(ownerUid, {
+    title: "Friend Request Accepted",
+    body: `${accepterDisplay} accepted your friend request on Continuum Home.`,
+    url: "/dashboard?tab=expenses",
+    tag: `friend-accept-${normalized}`,
+  }).catch(() => {});
+
+  try {
+    const ownerRecord = await getAdminAuth().getUser(ownerUid);
+    if (ownerRecord.email) {
+      sendFriendNotificationEmail({
+        toEmail: ownerRecord.email,
+        subject: `${accepterDisplay} accepted your friend request`,
+        heading: "Friend Request Accepted",
+        body: `<strong>${accepterDisplay}</strong> (${normalized}) accepted your friend request on Continuum Home. You are now connected for split logs and shared plans.`,
+        ctaText: "Open Friends",
+      }).catch(() => {});
+    }
+  } catch {}
 }
 
 export async function adminListSubscriptions(uid: string): Promise<SubscriptionRecord[]> {

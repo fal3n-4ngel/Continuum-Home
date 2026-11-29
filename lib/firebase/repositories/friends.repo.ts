@@ -34,6 +34,7 @@ export async function listFriends(session: Session): Promise<FriendRecord[]> {
       data.connectionStatus === "local"
         ? { connectionStatus: data.connectionStatus as "connected" | "pending" | "local" }
         : {}),
+      ...(typeof data.photoURL === "string" && data.photoURL ? { photoURL: data.photoURL } : {}),
       createdAt: typeof data.createdAt === "number" ? data.createdAt : 0,
       ...(typeof data.updatedAt === "number" ? { updatedAt: data.updatedAt } : {}),
     }))
@@ -45,7 +46,11 @@ export async function listFriends(session: Session): Promise<FriendRecord[]> {
 
 export async function createFriend(
   session: Session,
-  entry: FriendEntry & { isContinuumUser?: boolean; connectionStatus?: "connected" | "pending" | "local" }
+  entry: FriendEntry & {
+    isContinuumUser?: boolean;
+    connectionStatus?: "connected" | "pending" | "local";
+    photoURL?: string | null;
+  }
 ): Promise<FriendRecord> {
   const now = Date.now();
   const normalizedEmail = entry.email ? entry.email.trim().toLowerCase() : null;
@@ -54,6 +59,7 @@ export async function createFriend(
     email: normalizedEmail,
     isContinuumUser: Boolean(entry.isContinuumUser),
     connectionStatus: entry.connectionStatus || (entry.isContinuumUser ? "pending" : "local"),
+    photoURL: entry.photoURL || null,
     createdAt: now,
     updatedAt: now,
   };
@@ -78,7 +84,11 @@ export async function createFriend(
 export async function updateFriend(
   session: Session,
   id: string,
-  patch: FriendPatch & { isContinuumUser?: boolean; connectionStatus?: "connected" | "pending" | "local" }
+  patch: FriendPatch & {
+    isContinuumUser?: boolean;
+    connectionStatus?: "connected" | "pending" | "local";
+    photoURL?: string | null;
+  }
 ): Promise<{ id: string }> {
   assertDocId(id, "friend");
 
@@ -100,6 +110,10 @@ export async function updateFriend(
   if (patch.connectionStatus !== undefined) {
     updateFields.connectionStatus = patch.connectionStatus;
     maskPaths.push("connectionStatus");
+  }
+  if (patch.photoURL !== undefined) {
+    updateFields.photoURL = patch.photoURL;
+    maskPaths.push("photoURL");
   }
 
   const params = new URLSearchParams();

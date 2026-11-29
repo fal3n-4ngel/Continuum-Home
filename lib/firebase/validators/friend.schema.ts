@@ -23,6 +23,7 @@ export const FriendRecordSchema = z.object({
   email: z.string().nullable(),
   isContinuumUser: z.boolean(),
   connectionStatus: FriendConnectionStatusSchema.optional(),
+  photoURL: z.string().nullable().optional(),
   createdAt: z.number(),
   updatedAt: z.number().optional(),
 });
@@ -50,6 +51,7 @@ export const FriendRequestSchema = z.object({
   fromUid: z.string(),
   fromEmail: z.string(),
   fromName: z.string().nullable().optional(),
+  fromPhotoURL: z.string().nullable().optional(),
   createdAt: z.number(),
 });
 

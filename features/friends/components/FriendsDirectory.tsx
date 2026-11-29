@@ -188,9 +188,18 @@ export const FriendsDirectory: React.FC<FriendsDirectoryProps> = ({
                 className="flex items-center justify-between gap-2.5 rounded-lg border border-border-subtle bg-bg-primary/40 px-3 py-2"
               >
                 <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border-subtle bg-bg-secondary font-mono text-[11px] font-semibold text-text-primary">
-                    {initial}
-                  </div>
+                  {friend.photoURL ? (
+                    <img
+                      src={friend.photoURL}
+                      alt={friend.name}
+                      referrerPolicy="no-referrer"
+                      className="h-7 w-7 shrink-0 rounded-full border border-border-subtle object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border-subtle bg-bg-secondary font-mono text-[11px] font-semibold text-text-primary">
+                      {initial}
+                    </div>
+                  )}
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
                       <span className="truncate text-[13px] font-medium text-text-primary">{friend.name}</span>
@@ -264,11 +273,25 @@ export const FriendsDirectory: React.FC<FriendsDirectoryProps> = ({
             key={reqItem.id}
             className="flex items-center justify-between gap-2 rounded-lg border border-border-subtle bg-bg-primary/40 px-3 py-2"
           >
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[13px] font-medium text-text-primary">
-                {reqItem.fromName || reqItem.fromEmail}
-              </p>
-              <p className="truncate text-[11px] text-text-muted">{reqItem.fromEmail}</p>
+            <div className="flex min-w-0 flex-1 items-center gap-2">
+              {reqItem.fromPhotoURL ? (
+                <img
+                  src={reqItem.fromPhotoURL}
+                  alt={reqItem.fromName || reqItem.fromEmail}
+                  referrerPolicy="no-referrer"
+                  className="h-7 w-7 shrink-0 rounded-full border border-border-subtle object-cover"
+                />
+              ) : (
+                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border-subtle bg-bg-secondary font-mono text-[11px] font-semibold text-text-primary">
+                  {((reqItem.fromName || reqItem.fromEmail)[0] || "F").toUpperCase()}
+                </div>
+              )}
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[13px] font-medium text-text-primary">
+                  {reqItem.fromName || reqItem.fromEmail}
+                </p>
+                <p className="truncate text-[11px] text-text-muted">{reqItem.fromEmail}</p>
+              </div>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
               <button
