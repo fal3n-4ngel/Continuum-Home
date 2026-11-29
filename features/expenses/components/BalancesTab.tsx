@@ -1,12 +1,12 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, ArrowDownLeft, ArrowUpRight, Loader2 } from "lucide-react";
+import { CheckCircle2, ArrowDownLeft, ArrowUpRight, Loader2, RefreshCw, UserPlus } from "lucide-react";
 import { useExpensesStore } from "@/lib/stores/expenses-store";
+import { useFriendsStore } from "@/lib/stores/friends-store";
 import { useUiStore } from "@/lib/stores/ui-store";
 import { useAuthStore } from "@/lib/stores/auth-store";
 import { getAuthHeaders } from "@/lib/utils";
-import { RequestsTab } from "./RequestsTab";
 import type { Expense, ExpenseSplit } from "@/types";
 
 const STAT_CARD = "flex flex-col gap-1 rounded-card border border-border-subtle bg-bg-card p-5 shadow-subtle relative overflow-hidden transition-all duration-200";
@@ -32,26 +32,33 @@ export const BalancesTab: React.FC = () => {
     sharedSplits,
     setSharedSplits,
   } = useExpensesStore();
+  const { friends, addFriendLocal } = useFriendsStore();
 
   const [showSettled, setShowSettled] = useState(false);
   const [logOnPay, setLogOnPay] = useState(true);
   const [busyKey, setBusyKey] = useState<string | null>(null);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   const getHeaders = () => getAuthHeaders(user?.idToken);
 
-  useEffect(() => {
+  const refreshSplits = async () => {
     if (!user) return;
-    (async () => {
-      try {
-        const splitsRes = await fetch("/api/splits", { headers: getAuthHeaders(user?.idToken) });
-        if (splitsRes.ok) {
-          const d = await splitsRes.json();
-          if (Array.isArray(d.sharedSplits)) setSharedSplits(d.sharedSplits);
-        }
-      } catch {}
-    })();
-  }, [user, setSharedSplits]);
+    setIsRefreshing(true);
+    try {
+      const splitsRes = await fetch("/api/splits", { headers: getAuthHeaders(user?.idToken) });
+      if (splitsRes.ok) {
+        const d = await splitsRes.json();
+        if (Array.isArray(d.sharedSplits)) setSharedSplits(d.sharedSplits);
+      }
+    } catch {} finally {
+      setIsRefreshing(false);
+    }
+  };
+
+  useEffect(() => {
+    refreshSplits();
+  }, [user]);
 
   const { owedItems, openOwedTotal, openYouOweTotal } = useMemo(() => {
     const items: OwedToYouItem[] = [];
@@ -213,16 +220,26 @@ export const BalancesTab: React.FC = () => {
       )}
 
       {/* Filter Bar */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs text-text-secondary">
           Showing {showSettled ? "all open & settled" : "open"} balances
         </span>
-        <button
-          onClick={() => setShowSettled((prev) => !prev)}
-          className={BTN_SECONDARY}
-        >
-          {showSettled ? "Hide Settled" : "Show Settled"}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={refreshSplits}
+            disabled={isRefreshing}
+            className={`${BTN_SECONDARY} inline-flex items-center gap-1.5`}
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${isRefreshing ? "animate-spin" : ""}`} />
+            Refresh
+          </button>
+          <button
+            onClick={() => setShowSettled((prev) => !prev)}
+            className={BTN_SECONDARY}
+          >
+            {showSettled ? "Hide Settled" : "Show Settled"}
+          </button>
+        </div>
       </div>
 
       {/* Main Split Sections */}
@@ -332,10 +349,36 @@ export const BalancesTab: React.FC = () => {
                       </p>
                     </div>
 
-                    <div className="flex items-center gap-3 shrink-0">
-                      <span className="font-mono text-sm font-semibold text-text-primary">
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="font-mono text-sm font-semibold text-text-primary mr-1">
                         {currency}{split.friendShare.toFixed(2)}
                       </span>
+                      {!isSettled && !friends.some((f) => f.email?.toLowerCase() === split.ownerEmail.toLowerCase()) && (
+                        <button
+                          onClick={async () => {
+                            const addKey = `add_${split.id}`;
+                            setBusyKey(addKey);
+                            try {
+                              const res = await fetch("/api/friends", {
+                                method: "POST",
+                                headers: getHeaders(),
+                                body: JSON.stringify({
+                                  name: split.ownerName || split.ownerEmail.split("@")[0] || "Friend",
+                                  email: split.ownerEmail,
+                                }),
+                              });
+                              if (res.ok) addFriendLocal(await res.json());
+                            } catch {} finally {
+                              setBusyKey(null);
+                            }
+                          }}
+                          disabled={busyKey === `add_${split.id}`}
+                          className={`${BTN_SECONDARY} inline-flex items-center gap-1`}
+                          title="Add sender to your Friends list"
+                        >
+                          <UserPlus className="h-3.5 w-3.5" />
+                        </button>
+                      )}
                       {!isSettled && (
                         <button
                           onClick={() => handleFriendPayAndLog(split)}
@@ -359,9 +402,6 @@ export const BalancesTab: React.FC = () => {
           )}
         </div>
       </div>
-
-      {/* Incoming Split & Friend Requests */}
-      <RequestsTab />
     </div>
   );
 };

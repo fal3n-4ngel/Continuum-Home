@@ -1,11 +1,12 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Users, Plus, Trash2, Loader2, Sparkles } from "lucide-react";
+import { Users, Plus, Trash2, Loader2, Sparkles, UserPlus, CheckCircle2, X } from "lucide-react";
 import { useFriendsStore } from "@/lib/stores/friends-store";
 import { useUiStore } from "@/lib/stores/ui-store";
 import { useAuthStore } from "@/lib/stores/auth-store";
 import { getAuthHeaders } from "@/lib/utils";
+import type { FriendRequest } from "@/types";
 
 const BENTO_CARD = "rounded-card border border-border-subtle bg-bg-card p-6 shadow-subtle";
 const LABEL_MONO = "font-mono text-[10px] font-semibold tracking-[0.06em] text-text-secondary uppercase";
@@ -23,12 +24,13 @@ export const FriendsDirectory: React.FC<FriendsDirectoryProps> = ({
 }) => {
   const { user } = useAuthStore();
   const { triggerConfirm } = useUiStore();
-  const { friends, setFriends, addFriendLocal, removeFriendLocal } = useFriendsStore();
+  const { friends, setFriends, addFriendLocal, removeFriendLocal, friendRequests, setFriendRequests } = useFriendsStore();
 
   const [friendName, setFriendName] = useState("");
   const [friendEmail, setFriendEmail] = useState("");
   const [isAddingFriend, setIsAddingFriend] = useState(false);
   const [friendError, setFriendError] = useState("");
+  const [busyReqId, setBusyReqId] = useState<string | null>(null);
 
   const getHeaders = () => getAuthHeaders(user?.idToken);
 
@@ -36,14 +38,38 @@ export const FriendsDirectory: React.FC<FriendsDirectoryProps> = ({
     if (!user) return;
     (async () => {
       try {
-        const res = await fetch("/api/friends", { headers: getAuthHeaders(user?.idToken) });
-        if (res.ok) {
-          const data = await res.json();
+        const [friendsRes, reqsRes] = await Promise.all([
+          fetch("/api/friends", { headers: getAuthHeaders(user?.idToken) }),
+          fetch("/api/friends/requests", { headers: getAuthHeaders(user?.idToken) }),
+        ]);
+        if (friendsRes.ok) {
+          const data = await friendsRes.json();
           if (Array.isArray(data)) setFriends(data);
+        }
+        if (reqsRes.ok) {
+          const reqData = await reqsRes.json();
+          if (Array.isArray(reqData.friendRequests)) setFriendRequests(reqData.friendRequests);
         }
       } catch {}
     })();
-  }, [user, setFriends]);
+  }, [user, setFriends, setFriendRequests]);
+
+  const handleFriendRequest = async (reqItem: FriendRequest, action: "accept" | "dismiss") => {
+    setBusyReqId(reqItem.id);
+    try {
+      const res = await fetch("/api/friends/requests", {
+        method: "POST",
+        headers: getHeaders(),
+        body: JSON.stringify({ requestId: reqItem.id, action }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to process request.");
+      setFriendRequests(friendRequests.filter((r) => r.id !== reqItem.id));
+      if (action === "accept" && data.friend) addFriendLocal(data.friend);
+    } catch {} finally {
+      setBusyReqId(null);
+    }
+  };
 
   const handleAddFriend = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -135,6 +161,48 @@ export const FriendsDirectory: React.FC<FriendsDirectoryProps> = ({
       </form>
 
       {friendError && <p className="mb-3 text-xs text-red-500">{friendError}</p>}
+
+      {friendRequests.length > 0 && (
+        <div className="mb-5 rounded-lg border border-indigo-500/25 bg-indigo-500/5 p-3.5">
+          <div className="mb-2.5 flex items-center gap-1.5">
+            <UserPlus className="h-3.5 w-3.5 text-indigo-400" />
+            <span className={LABEL_MONO}>Friend Requests ({friendRequests.length})</span>
+          </div>
+          <div className="flex flex-col gap-2">
+            {friendRequests.map((reqItem) => (
+              <div
+                key={reqItem.id}
+                className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between rounded-md border border-border-subtle bg-bg-card px-3 py-2"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium text-text-primary">
+                    {reqItem.fromName || reqItem.fromEmail}
+                  </p>
+                  <p className="truncate text-[11px] text-text-muted">{reqItem.fromEmail}</p>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    onClick={() => handleFriendRequest(reqItem, "accept")}
+                    disabled={busyReqId === reqItem.id}
+                    className={`${BTN_PRIMARY} !py-1 !px-3 !text-xs inline-flex items-center gap-1`}
+                  >
+                    {busyReqId === reqItem.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <CheckCircle2 className="h-3 w-3" />}
+                    Add Back
+                  </button>
+                  <button
+                    onClick={() => handleFriendRequest(reqItem, "dismiss")}
+                    disabled={busyReqId === reqItem.id}
+                    className="cursor-pointer rounded-md border border-border-subtle p-1.5 text-text-muted hover:text-text-primary"
+                    title="Dismiss"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {friends.length === 0 ? (
         <p className="py-4 text-center text-xs text-text-muted">

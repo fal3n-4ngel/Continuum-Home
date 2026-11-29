@@ -147,8 +147,8 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
     subscriptions, expenses, setExpenses, setIsAddingExpense, setSubscriptions, sharedSplits
   } = useExpensesStore();
   const { friends, friendRequests } = useFriendsStore();
-  const pendingRequestsCount =
-    sharedSplits.filter((s) => s.status === "open").length + friendRequests.length;
+  const openYouOweCount = sharedSplits.filter((s) => s.status === "open").length;
+  const friendRequestsCount = friendRequests.length;
   const [selectedFriendIds, setSelectedFriendIds] = React.useState<string[]>([]);
   const [splitMode, setSplitMode] = React.useState<"equal" | "full">("equal");
   const { user } = useAuthStore();
@@ -659,14 +659,19 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
             </button>
             <button onClick={() => setExpenseTab("balances")} className={`${tabPillClass(expenseTab === "balances")} inline-flex items-center gap-1.5`}>
               Balances
-              {pendingRequestsCount > 0 && (
+              {openYouOweCount > 0 && (
                 <span className="rounded-full bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-400">
-                  {pendingRequestsCount}
+                  {openYouOweCount}
                 </span>
               )}
             </button>
-            <button onClick={() => setExpenseTab("friends")} className={tabPillClass(expenseTab === "friends")}>
+            <button onClick={() => setExpenseTab("friends")} className={`${tabPillClass(expenseTab === "friends")} inline-flex items-center gap-1.5`}>
               Friends
+              {friendRequestsCount > 0 && (
+                <span className="rounded-full bg-indigo-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-indigo-400">
+                  {friendRequestsCount}
+                </span>
+              )}
             </button>
           </div>
 
