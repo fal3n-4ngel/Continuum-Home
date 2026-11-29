@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
       listSubscriptions(session),
       getPortfolio(session),
       getSettings(session),
-      listFriends(session),
+      listFriends(session).catch(() => []),
       adminListSharedSplits(session.uid).catch(() => []),
     ]);
 
