@@ -1,5 +1,5 @@
 import React from "react";
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil, Trash2, Users, CheckCircle2, Clock } from "lucide-react";
 import { Expense } from "@/types";
 
 interface ExpenseRowProps {
@@ -13,6 +13,14 @@ const LEDGER_TD = "border-b border-border-subtle px-3 py-3 align-middle text-[13
 
 export const ExpenseRow: React.FC<ExpenseRowProps> = ({ exp, currency, deleteExpense, onEditExpense }) => {
   const isIncome = exp.type === "income";
+  const splits = exp.splits || [];
+  const friendSplits = splits.filter((s) => Boolean(s.friendId || s.friendEmail));
+  const openFriendTotal = friendSplits
+    .filter((s) => (s.status || "open") === "open")
+    .reduce((sum, s) => sum + s.amount, 0);
+  const allFriendSplitsSettled = friendSplits.length > 0 && openFriendTotal === 0;
+  const netShare = exp.amount !== null && openFriendTotal > 0 ? Math.max(0, exp.amount - openFriendTotal) : null;
+
   return (
     <tr className="group transition-colors hover:bg-bg-secondary/60">
       <td className={`${LEDGER_TD} font-medium`}>
@@ -23,6 +31,16 @@ export const ExpenseRow: React.FC<ExpenseRowProps> = ({ exp, currency, deleteExp
               Income
             </span>
           )}
+          {openFriendTotal > 0 && (
+            <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 font-mono text-[9px] font-semibold uppercase text-amber-400">
+              <Users size={10} /> Owed {currency}{openFriendTotal.toLocaleString()}
+            </span>
+          )}
+          {allFriendSplitsSettled && (
+            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[9px] font-semibold uppercase text-emerald-400">
+              <CheckCircle2 size={10} /> Settled
+            </span>
+          )}
           {exp.tags && exp.tags.map((tag) => (
             <span key={tag} className="rounded-full border border-border-subtle bg-bg-secondary px-1.5 py-0.5 font-mono text-[9px] text-text-muted">
               #{tag}
@@ -30,16 +48,29 @@ export const ExpenseRow: React.FC<ExpenseRowProps> = ({ exp, currency, deleteExp
           ))}
         </div>
         {exp.notes && <p className="mt-0.5 text-[10px] text-text-muted">{exp.notes}</p>}
-        {exp.splits && exp.splits.length > 0 && (
-          <p className="mt-0.5 text-[10px] text-text-secondary">
-            Split ({exp.splits.length}):{" "}
-            {exp.splits
-              .map((s) => {
-                const statusTag = s.friendId || s.friendEmail ? (s.status === "settled" ? " ✓" : " • open") : "";
-                return `${s.label} ${currency}${s.amount}${statusTag}`;
-              })
-              .join(" · ")}
-          </p>
+        {splits.length > 0 && (
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            {splits.map((s, idx) => {
+              const isFriend = Boolean(s.friendId || s.friendEmail);
+              const isSettled = s.status === "settled";
+              return (
+                <span
+                  key={`${s.label}-${idx}`}
+                  className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-medium ${
+                    isFriend && isSettled
+                      ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-400 line-through opacity-80"
+                      : isFriend
+                      ? "border-amber-500/25 bg-amber-500/10 text-amber-300"
+                      : "border-border-subtle bg-bg-secondary text-text-secondary"
+                  }`}
+                >
+                  {isFriend && (isSettled ? <CheckCircle2 size={10} /> : <Clock size={10} />)}
+                  <span>{s.label}</span>
+                  <span className="font-mono opacity-90">{currency}{s.amount.toLocaleString()}</span>
+                </span>
+              );
+            })}
+          </div>
         )}
       </td>
       <td className={LEDGER_TD}>
@@ -51,7 +82,12 @@ export const ExpenseRow: React.FC<ExpenseRowProps> = ({ exp, currency, deleteExp
       </td>
       <td className={`${LEDGER_TD} text-[11px] text-text-secondary`}>{exp.date || "—"}</td>
       <td className={`${LEDGER_TD} text-right font-semibold ${isIncome ? "text-emerald-600" : ""}`}>
-        {isIncome ? "+" : ""}{currency}{(exp.amount || 0).toLocaleString()}
+        <div>{isIncome ? "+" : ""}{currency}{(exp.amount || 0).toLocaleString()}</div>
+        {netShare !== null && (
+          <div className="mt-0.5 font-mono text-[10px] font-normal text-text-muted">
+            Your share: {currency}{netShare.toLocaleString()}
+          </div>
+        )}
       </td>
       <td className={`${LEDGER_TD} text-right`}>
         <div className="flex items-center justify-end gap-1">
