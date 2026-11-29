@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
 import { ApiError, toErrorResponse } from "@/lib/utils";
-import { assertDocId, createFriend, listFriends } from "@/lib/firebase";
-import { adminDismissFriendRequest, adminGetFriendRequest, adminListFriendRequests } from "@/lib/firebase/firebase-admin";
+import { assertDocId } from "@/lib/firebase";
+import { adminListFriendRequests } from "@/lib/firebase/firebase-admin";
+import { respondFriendRequestForSession } from "@/lib/services/friends.service";
 
 export const dynamic = "force-dynamic";
 
@@ -35,25 +36,8 @@ export async function POST(req: NextRequest) {
     }
     assertDocId(requestId, "requestId");
 
-    if (action === "dismiss") {
-      await adminDismissFriendRequest(session.uid, requestId);
-      return NextResponse.json({ success: true });
-    }
-
-    const storedReq = await adminGetFriendRequest(session.uid, requestId);
-    if (!storedReq || !storedReq.fromEmail) {
-      throw new ApiError(404, "Friend request not found.");
-    }
-
-    const email = storedReq.fromEmail.trim().toLowerCase();
-    const name = storedReq.fromName?.trim() || email.split("@")[0] || "Friend";
-
-    const existing = await listFriends(session);
-    const alreadyAdded = existing.find((f) => f.email?.toLowerCase() === email);
-    const friend = alreadyAdded || (await createFriend(session, { name, email, isContinuumUser: true }));
-
-    await adminDismissFriendRequest(session.uid, requestId);
-    return NextResponse.json({ success: true, friend });
+    const result = await respondFriendRequestForSession(session, { requestId, action });
+    return NextResponse.json(result);
   } catch (error) {
     return toErrorResponse(error, "POST /api/friends/requests");
   }

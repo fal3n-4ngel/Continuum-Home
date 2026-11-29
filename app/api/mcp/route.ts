@@ -15,20 +15,16 @@ import {
   getPortfolio,
   getSettings,
   listFriends,
-  createFriend,
   deleteFriend,
 } from "@/lib/firebase";
 import {
-  adminDismissFriendRequest,
-  adminFindUsersByEmails,
-  adminGetFriendRequest,
   adminGetLatestReleaseNote,
   adminListFriendRequests,
   adminListSharedSplits,
-  adminSendFriendRequest,
   adminSettleFriendSplit,
   adminSyncExpenseSplits,
 } from "@/lib/firebase/firebase-admin";
+import { addFriendForSession, respondFriendRequestForSession } from "@/lib/services/friends.service";
 import { recordDomainEvent, DOMAIN_EVENTS } from "@/lib/domain-events";
 
 export const dynamic = "force-dynamic";
@@ -1021,23 +1017,10 @@ async function executeTool(session: any, name: string, args: Record<string, any>
       return { friends: await listFriends(session) };
     }
     case "add_friend": {
-      const name = String(args.name || "").trim();
-      if (!name) throw new Error("Friend 'name' is required.");
-      const email = typeof args.email === "string" && args.email.trim() ? args.email.trim().toLowerCase() : null;
-      const myEmail = (session.user?.email || session.email || "").trim().toLowerCase();
-      if (email && myEmail && email === myEmail) {
-        throw new Error("You cannot add yourself as a friend.");
-      }
-      let isContinuumUser = false;
-      if (email) {
-        const found = await adminFindUsersByEmails([email]);
-        isContinuumUser = found.has(email);
-      }
-      const created = await createFriend(session, { name, email, isContinuumUser });
-      if (email && isContinuumUser && myEmail) {
-        adminSendFriendRequest({ fromUid: session.uid, fromEmail: myEmail, toEmail: email }).catch(() => {});
-      }
-      return created;
+      return await addFriendForSession(session, {
+        name: String(args.name || ""),
+        email: typeof args.email === "string" ? args.email : null,
+      });
     }
     case "list_balances_and_requests": {
       const [expenses, sharedSplits, friendRequests] = await Promise.all([
@@ -1147,21 +1130,7 @@ async function executeTool(session: any, name: string, args: Record<string, any>
       const requestId = String(args.requestId || "").trim();
       const action = args.action === "accept" ? "accept" : args.action === "dismiss" ? "dismiss" : null;
       if (!requestId || !action) throw new Error("Fields 'requestId' and 'action' ('accept' | 'dismiss') are required.");
-      if (action === "dismiss") {
-        await adminDismissFriendRequest(session.uid, requestId);
-        return { success: true };
-      }
-      const storedReq = await adminGetFriendRequest(session.uid, requestId);
-      if (!storedReq || !storedReq.fromEmail) {
-        throw new Error("Friend request not found.");
-      }
-      const fromEmail = storedReq.fromEmail.trim().toLowerCase();
-      const fromName = storedReq.fromName?.trim() || fromEmail.split("@")[0] || "Friend";
-      const existing = await listFriends(session);
-      const already = existing.find((f) => f.email?.toLowerCase() === fromEmail);
-      const friend = already || (await createFriend(session, { name: fromName, email: fromEmail, isContinuumUser: true }));
-      await adminDismissFriendRequest(session.uid, requestId);
-      return { success: true, friend };
+      return await respondFriendRequestForSession(session, { requestId, action });
     }
     default:
       throw new Error(`Tool "${name}" not recognized.`);

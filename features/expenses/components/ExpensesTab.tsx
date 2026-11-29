@@ -5,6 +5,8 @@ import { Expense, Subscription } from "@/types";
 import { downloadCsv, getAuthHeaders, resolvePayCycle, toLocalDateStr } from "@/lib/utils";
 
 import { useExpensesStore } from "@/lib/stores/expenses-store";
+import { useFriendsStore } from "@/lib/stores/friends-store";
+import { FriendPicker } from "@/features/friends";
 import { useUiStore } from "@/lib/stores/ui-store";
 import { useAuthStore } from "@/lib/stores/auth-store";
 import { useTheme } from "@/lib/theme/use-theme";
@@ -142,8 +144,9 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
     ledgerMaxAmount, setLedgerMaxAmount, ledgerStartDate, setLedgerStartDate, ledgerEndDate, setLedgerEndDate,
     ledgerSortField, setLedgerSortField,
     ledgerSortDir, setLedgerSortDir, isFetchingExpenses, setIsFetchingExpenses, expensesLoaded, setExpensesLoaded, settingsLoaded,
-    subscriptions, expenses, setExpenses, setIsAddingExpense, setSubscriptions, friends, sharedSplits, friendRequests
+    subscriptions, expenses, setExpenses, setIsAddingExpense, setSubscriptions, sharedSplits
   } = useExpensesStore();
+  const { friends, friendRequests } = useFriendsStore();
   const pendingRequestsCount =
     sharedSplits.filter((s) => s.status === "open").length + friendRequests.length;
   const [selectedFriendIds, setSelectedFriendIds] = React.useState<string[]>([]);
@@ -1054,44 +1057,27 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
                   )}
 
                   {expenseType === "expense" && friends.length > 0 && (
-                    <div className="flex flex-col gap-1.5 rounded-lg border border-border-subtle bg-bg-primary/40 p-2.5">
-                      <div className="flex items-center justify-between">
-                        <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-text-muted">
-                          Split with Friends
-                        </span>
-                        {selectedFriendIds.length > 0 && (
-                          <button
-                            type="button"
-                            onClick={() => setSplitMode((m) => (m === "equal" ? "full" : "equal"))}
-                            className="cursor-pointer text-[10px] font-medium text-indigo-400 hover:underline"
-                          >
-                            {splitMode === "equal" ? "Split Equally (incl. you)" : "Paid 100% for them"}
-                          </button>
-                        )}
-                      </div>
-                      <div className="flex flex-wrap gap-1.5">
-                        {friends.map((f) => {
-                          const active = selectedFriendIds.includes(f.id);
-                          return (
+                    <div className="rounded-lg border border-border-subtle bg-bg-primary/40 p-2.5">
+                      <FriendPicker
+                        label="Split with Friends"
+                        isSelected={(f) => selectedFriendIds.includes(f.id)}
+                        onToggle={(f) =>
+                          setSelectedFriendIds((prev) =>
+                            prev.includes(f.id) ? prev.filter((id) => id !== f.id) : [...prev, f.id]
+                          )
+                        }
+                        headerAction={
+                          selectedFriendIds.length > 0 ? (
                             <button
-                              key={f.id}
                               type="button"
-                              onClick={() =>
-                                setSelectedFriendIds((prev) =>
-                                  active ? prev.filter((id) => id !== f.id) : [...prev, f.id]
-                                )
-                              }
-                              className={`cursor-pointer rounded-full border px-2 py-0.5 text-[11px] transition-colors ${
-                                active
-                                  ? "border-text-primary bg-text-primary text-bg-primary font-medium"
-                                  : "border-border-subtle bg-bg-card text-text-secondary hover:text-text-primary"
-                              }`}
+                              onClick={() => setSplitMode((m) => (m === "equal" ? "full" : "equal"))}
+                              className="cursor-pointer text-[10px] font-medium text-indigo-400 hover:underline"
                             >
-                              {f.name}
+                              {splitMode === "equal" ? "Split Equally (incl. you)" : "Paid 100% for them"}
                             </button>
-                          );
-                        })}
-                      </div>
+                          ) : null
+                        }
+                      />
                     </div>
                   )}
                   <button type="submit" disabled={isAddingExpense} className={`${BTN_PRIMARY} mt-1`}>{isAddingExpense ? "Logging..." : "Log Item"}</button>

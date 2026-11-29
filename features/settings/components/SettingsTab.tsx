@@ -6,6 +6,7 @@ import { Mail, Wallet, TrendingUp, RefreshCw, Coins, CalendarClock, Banknote, Tr
 import { useTheme, CardRadiusOption, CardShadowOption, HeadingFontOption } from "@/lib/theme/use-theme";
 import { ThemeDefinition } from "@/lib/theme/themes";
 import { AUTHOR } from "@/lib/utils";
+import { FriendsDirectory } from "@/features/friends";
 
 export interface EmailSubscriptions {
   expenses: boolean;
@@ -761,6 +762,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
 
       {activeSubTab === "account" && (
         <div className="flex flex-col gap-6 animate-[fadeIn_0.3s_ease_forwards]">
+          <FriendsDirectory title="Friends & Shared Contacts" />
           {isAdmin && onOpenAdmin && (
             <div className={`${BENTO_CARD} border-t-2 border-t-accent-blue`}>
               <div className={CARD_HEADER}>

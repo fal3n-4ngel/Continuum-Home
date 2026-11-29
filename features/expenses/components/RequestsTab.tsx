@@ -3,6 +3,7 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { Inbox, UserPlus, CheckCircle2, X, RefreshCw, Loader2, ArrowUpRight } from "lucide-react";
 import { useExpensesStore } from "@/lib/stores/expenses-store";
+import { useFriendsStore } from "@/lib/stores/friends-store";
 import { useUiStore } from "@/lib/stores/ui-store";
 import { useAuthStore } from "@/lib/stores/auth-store";
 import { getAuthHeaders } from "@/lib/utils";
@@ -17,14 +18,16 @@ export const RequestsTab: React.FC = () => {
   const { user } = useAuthStore();
   const { currency } = useUiStore();
   const {
-    friends,
-    setFriends,
     sharedSplits,
     setSharedSplits,
-    friendRequests,
-    setFriendRequests,
     setExpenses,
   } = useExpensesStore();
+  const {
+    friends,
+    addFriendLocal,
+    friendRequests,
+    setFriendRequests,
+  } = useFriendsStore();
 
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [busyKey, setBusyKey] = useState<string | null>(null);
@@ -74,10 +77,7 @@ export const RequestsTab: React.FC = () => {
 
       setFriendRequests(friendRequests.filter((r) => r.id !== reqItem.id));
       if (action === "accept" && data.friend) {
-        const exists = friends.some((f) => f.id === data.friend.id);
-        if (!exists) {
-          setFriends([...friends, data.friend].sort((a, b) => a.name.localeCompare(b.name)));
-        }
+        addFriendLocal(data.friend);
         setStatusMessage(`Added ${data.friend.name} to your friends.`);
       }
     } catch (err: any) {
@@ -148,7 +148,7 @@ export const RequestsTab: React.FC = () => {
       });
       const data = await res.json();
       if (res.ok) {
-        setFriends([...friends, data].sort((a, b) => a.name.localeCompare(b.name)));
+        addFriendLocal(data);
         setStatusMessage(`Added ${data.name} to your friends.`);
       }
     } catch {} finally {

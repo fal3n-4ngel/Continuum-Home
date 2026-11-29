@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
 import { ApiError, toErrorResponse } from "@/lib/utils";
-import { listFriends, createFriend } from "@/lib/firebase";
+import { listFriends } from "@/lib/firebase";
 import { FriendEntrySchema } from "@/lib/firebase/validators/friend.schema";
-import { adminFindUsersByEmails, adminSendFriendRequest } from "@/lib/firebase/firebase-admin";
+import { addFriendForSession } from "@/lib/services/friends.service";
 
 export const dynamic = "force-dynamic";
 
@@ -33,30 +33,10 @@ export async function POST(req: NextRequest) {
       throw new ApiError(400, parsed.error.issues[0]?.message || "Invalid friend payload");
     }
 
-    const email = parsed.data.email ? parsed.data.email.trim().toLowerCase() : null;
-    if (email && session.user.email && email === session.user.email.trim().toLowerCase()) {
-      throw new ApiError(400, "You cannot add yourself as a friend.");
-    }
-
-    let isContinuumUser = false;
-    if (email) {
-      const found = await adminFindUsersByEmails([email]);
-      isContinuumUser = found.has(email);
-    }
-
-    const created = await createFriend(session, {
+    const created = await addFriendForSession(session, {
       name: parsed.data.name,
-      email,
-      isContinuumUser,
+      email: parsed.data.email || null,
     });
-
-    if (email && isContinuumUser && session.user.email) {
-      adminSendFriendRequest({
-        fromUid: session.uid,
-        fromEmail: session.user.email,
-        toEmail: email,
-      }).catch(() => {});
-    }
 
     return NextResponse.json(created, { status: 201 });
   } catch (error) {
