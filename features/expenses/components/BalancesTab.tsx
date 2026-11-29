@@ -222,7 +222,7 @@ export const BalancesTab: React.FC = () => {
       {/* Filter Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs text-text-secondary">
-          Showing {showSettled ? "all open & settled" : "open"} balances
+          Showing {showSettled ? "all open & settled" : "open"} splits
         </span>
         <div className="flex items-center gap-2">
           <button

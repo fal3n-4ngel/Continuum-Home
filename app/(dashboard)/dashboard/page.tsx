@@ -492,7 +492,7 @@ export default function Dashboard() {
               <>
                 <ExpensesTab />
 
-                {expenseTab === "balances" && <BalancesTab />}
+                {expenseTab === "splits" && <BalancesTab />}
                 {expenseTab === "friends" && <FriendsDirectory />}
 
                 {expenseTab === "subscriptions" && (
