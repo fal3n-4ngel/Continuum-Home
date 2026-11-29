@@ -212,7 +212,7 @@ describe("OAuth Discovery & MCP Server Endpoints", () => {
       const listRes = await postMcp(listReq);
       expect(listRes.status).toBe(200);
       const json = await listRes.json();
-      expect(json.result.tools.length).toBe(18);
+      expect(json.result.tools.length).toBe(21);
 
       for (const tool of json.result.tools) {
         expect(tool.name).toBeTruthy();

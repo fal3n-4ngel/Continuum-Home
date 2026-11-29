@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/auth";
 import {
   listExpenses,
   createExpense,
+  updateExpense,
   archiveExpense,
   getExpense,
   listWatchlist,
@@ -15,8 +16,10 @@ import {
   getSettings,
   listFriends,
   createFriend,
+  deleteFriend,
 } from "@/lib/firebase";
 import {
+  adminDismissFriendRequest,
   adminFindUsersByEmails,
   adminGetLatestReleaseNote,
   adminListFriendRequests,
@@ -560,6 +563,80 @@ const TOOLS_MANIFEST = [
       ui: { visibility: ["model", "app"] },
     },
   },
+  {
+    name: "update_expense",
+    title: "Update Expense",
+    description: "Update an existing expense or its friend splits.",
+    inputSchema: {
+      type: "object",
+      required: ["id"],
+      properties: {
+        id: { type: "string", description: "Expense ID to update" },
+        title: { type: "string" },
+        amount: { type: "number" },
+        category: { type: "string" },
+        date: { type: "string" },
+        notes: { type: "string" },
+        splits: {
+          type: "array",
+          items: {
+            type: "object",
+            required: ["label", "amount"],
+            properties: {
+              label: { type: "string" },
+              amount: { type: "number" },
+              friendId: { type: "string" },
+              friendEmail: { type: "string" },
+              status: { type: "string", enum: ["open", "settled"] },
+            },
+          },
+        },
+      },
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+    securitySchemes: [{ type: "noauth" }, { type: "oauth2", scopes: ["read", "write"] }],
+    _meta: {
+      securitySchemes: [{ type: "noauth" }, { type: "oauth2", scopes: ["read", "write"] }],
+      ui: { visibility: ["model", "app"] },
+    },
+  },
+  {
+    name: "delete_friend",
+    title: "Delete Friend",
+    description: "Remove a friend from your saved friends list.",
+    inputSchema: {
+      type: "object",
+      required: ["id"],
+      properties: { id: { type: "string", description: "Friend ID to remove" } },
+    },
+    annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
+    securitySchemes: [{ type: "noauth" }, { type: "oauth2", scopes: ["read", "write"] }],
+    _meta: {
+      securitySchemes: [{ type: "noauth" }, { type: "oauth2", scopes: ["read", "write"] }],
+      ui: { visibility: ["model", "app"] },
+    },
+  },
+  {
+    name: "respond_friend_request",
+    title: "Respond to Friend Request",
+    description: "Accept (add back) or dismiss an incoming Continuum friend request.",
+    inputSchema: {
+      type: "object",
+      required: ["requestId", "action"],
+      properties: {
+        requestId: { type: "string", description: "Friend request ID from list_balances_and_requests" },
+        action: { type: "string", enum: ["accept", "dismiss"] },
+        fromEmail: { type: "string", description: "Sender email (required when action is accept)" },
+        fromName: { type: "string", description: "Optional sender display name" },
+      },
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+    securitySchemes: [{ type: "noauth" }, { type: "oauth2", scopes: ["read", "write"] }],
+    _meta: {
+      securitySchemes: [{ type: "noauth" }, { type: "oauth2", scopes: ["read", "write"] }],
+      ui: { visibility: ["model", "app"] },
+    },
+  },
 ];
 
 export async function GET(req: NextRequest) {
@@ -1027,6 +1104,69 @@ async function executeTool(session: any, name: string, args: Record<string, any>
     }
     case "get_latest_release_notes": {
       return { releaseNote: await adminGetLatestReleaseNote() };
+    }
+    case "update_expense": {
+      const id = String(args.id || "").trim();
+      if (!id) throw new Error("Expense 'id' is required.");
+      const existing = await getExpense(session, id);
+      const splits = Array.isArray(args.splits)
+        ? args.splits
+            .filter((s: any) => s && typeof s.label === "string" && Number.isFinite(Number(s.amount)))
+            .map((s: any) => ({
+              label: String(s.label).trim(),
+              amount: Number(s.amount),
+              ...(typeof s.friendId === "string" && s.friendId.trim() ? { friendId: s.friendId.trim() } : {}),
+              ...(typeof s.friendEmail === "string" && s.friendEmail.trim()
+                ? { friendEmail: s.friendEmail.trim().toLowerCase() }
+                : {}),
+              status: (s.status === "settled" ? "settled" : "open") as "open" | "settled",
+            }))
+        : undefined;
+      const patch: Record<string, unknown> = {};
+      if (args.title !== undefined) patch.title = String(args.title).trim();
+      if (args.amount !== undefined) patch.amount = Number(args.amount);
+      if (args.category !== undefined) patch.category = args.category ? String(args.category).trim() : null;
+      if (args.date !== undefined) patch.date = args.date ? String(args.date).trim() : null;
+      if (args.notes !== undefined) patch.notes = args.notes ? String(args.notes).trim() : null;
+      if (splits !== undefined) patch.splits = splits;
+      const result = await updateExpense(session, id, patch);
+      if (splits !== undefined || (existing?.splits && existing.splits.some((s) => s.friendEmail))) {
+        adminSyncExpenseSplits({
+          ownerUid: session.uid,
+          ownerEmail: session.user?.email || session.email || session.uid,
+          ownerName: null,
+          expenseId: id,
+          title: (patch.title as string) ?? existing?.title ?? "Shared Expense",
+          totalAmount: (patch.amount as number) ?? existing?.amount ?? 0,
+          category: (patch.category as string | null) ?? existing?.category ?? null,
+          date: (patch.date as string | null) ?? existing?.date ?? null,
+          splits: splits ?? existing?.splits ?? null,
+          previousSplits: existing?.splits ?? null,
+        }).catch(() => {});
+      }
+      return { success: true, ...result };
+    }
+    case "delete_friend": {
+      const id = String(args.id || "").trim();
+      if (!id) throw new Error("Friend 'id' is required.");
+      return { success: true, ...(await deleteFriend(session, id)) };
+    }
+    case "respond_friend_request": {
+      const requestId = String(args.requestId || "").trim();
+      const action = args.action === "accept" ? "accept" : args.action === "dismiss" ? "dismiss" : null;
+      if (!requestId || !action) throw new Error("Fields 'requestId' and 'action' ('accept' | 'dismiss') are required.");
+      if (action === "dismiss") {
+        await adminDismissFriendRequest(session.uid, requestId);
+        return { success: true };
+      }
+      const fromEmail = String(args.fromEmail || "").trim().toLowerCase();
+      if (!fromEmail) throw new Error("Field 'fromEmail' is required to accept a friend request.");
+      const fromName = typeof args.fromName === "string" && args.fromName.trim() ? args.fromName.trim() : fromEmail.split("@")[0] || "Friend";
+      const existing = await listFriends(session);
+      const already = existing.find((f) => f.email?.toLowerCase() === fromEmail);
+      const friend = already || (await createFriend(session, { name: fromName, email: fromEmail, isContinuumUser: true }));
+      await adminDismissFriendRequest(session.uid, requestId);
+      return { success: true, friend };
     }
     default:
       throw new Error(`Tool "${name}" not recognized.`);
