@@ -6,6 +6,7 @@ import { validateExpensePatch } from "@/lib/firebase";
 import { recordDomainEvent, DOMAIN_EVENTS } from "@/lib/domain-events";
 import { getRequestChannel } from "@/lib/utils";
 import { adminSyncExpenseSplits } from "@/lib/firebase/firebase-admin";
+import { resolveFriendSplitsForSession } from "@/lib/services/friends.service";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +27,9 @@ export async function PATCH(
 
     const existing = await getExpense(session, id);
     const patch = validateExpensePatch(body);
+    if (patch.splits !== undefined) {
+      patch.splits = await resolveFriendSplitsForSession(session, patch.splits);
+    }
     const result = await updateExpense(session, id, patch);
     const channel = getRequestChannel(req);
 

@@ -1,6 +1,7 @@
 import React from "react";
 import { Pencil, Trash2, Users, CheckCircle2, Clock } from "lucide-react";
 import { Expense } from "@/types";
+import { useFriendsStore } from "@/lib/stores/friends-store";
 
 interface ExpenseRowProps {
   exp: Expense;
@@ -12,6 +13,7 @@ interface ExpenseRowProps {
 const LEDGER_TD = "border-b border-border-subtle px-3 max-md:px-2 py-3 align-middle text-[13px] text-text-primary";
 
 export const ExpenseRow: React.FC<ExpenseRowProps> = ({ exp, currency, deleteExpense, onEditExpense }) => {
+  const { friends } = useFriendsStore();
   const isIncome = exp.type === "income";
   const isSettledSplitLog = Boolean(exp.tags?.includes("split-settled"));
   const displayTitle = isSettledSplitLog
@@ -23,7 +25,18 @@ export const ExpenseRow: React.FC<ExpenseRowProps> = ({ exp, currency, deleteExp
       : exp.notes;
   const visibleTags = (exp.tags || []).filter((t) => t !== "split-settled");
   const splits = exp.splits || [];
-  const friendSplits = splits.filter((s) => Boolean(s.friendId || s.friendEmail));
+  const isFriendSplitItem = (s: NonNullable<Expense["splits"]>[number]) => {
+    if (s.friendId || s.friendEmail) return true;
+    const labelLower = s.label.trim().toLowerCase();
+    return Boolean(
+      labelLower &&
+        friends.some((f) => {
+          const nameLower = f.name.trim().toLowerCase();
+          return nameLower === labelLower || nameLower.startsWith(`${labelLower} `) || labelLower.startsWith(`${nameLower} `);
+        })
+    );
+  };
+  const friendSplits = splits.filter(isFriendSplitItem);
   const openFriendTotal = friendSplits
     .filter((s) => (s.status || "open") === "open")
     .reduce((sum, s) => sum + s.amount, 0);
@@ -36,22 +49,22 @@ export const ExpenseRow: React.FC<ExpenseRowProps> = ({ exp, currency, deleteExp
         <div className="flex flex-wrap items-center gap-1.5">
           <span>{displayTitle}</span>
           {isIncome && (
-            <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase text-emerald-600">
+            <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase text-emerald-700 dark:text-emerald-400">
               Income
             </span>
           )}
           {openFriendTotal > 0 && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 font-mono text-[9px] font-semibold uppercase text-amber-400">
+            <span className="inline-flex items-center gap-1 rounded-full border border-amber-600/30 bg-amber-500/12 px-2 py-0.5 font-mono text-[9px] font-semibold uppercase text-amber-800 dark:border-amber-400/30 dark:bg-amber-500/10 dark:text-amber-300">
               <Users size={10} /> Owed {currency}{openFriendTotal.toLocaleString()}
             </span>
           )}
           {allFriendSplitsSettled && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[9px] font-semibold uppercase text-emerald-400">
+            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-600/30 bg-emerald-500/12 px-2 py-0.5 font-mono text-[9px] font-semibold uppercase text-emerald-800 dark:border-emerald-400/30 dark:bg-emerald-500/10 dark:text-emerald-300">
               <CheckCircle2 size={10} /> Settled
             </span>
           )}
           {isSettledSplitLog && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[9px] font-semibold uppercase text-emerald-400">
+            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-600/30 bg-emerald-500/12 px-2 py-0.5 font-mono text-[9px] font-semibold uppercase text-emerald-800 dark:border-emerald-400/30 dark:bg-emerald-500/10 dark:text-emerald-300">
               <CheckCircle2 size={10} /> Split Paid
             </span>
           )}
@@ -65,22 +78,25 @@ export const ExpenseRow: React.FC<ExpenseRowProps> = ({ exp, currency, deleteExp
         {splits.length > 0 && (
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
             {splits.map((s, idx) => {
-              const isFriend = Boolean(s.friendId || s.friendEmail);
+              const isFriend = isFriendSplitItem(s);
               const isSettled = s.status === "settled";
               return (
                 <span
                   key={`${s.label}-${idx}`}
                   className={`inline-flex max-w-full items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-medium whitespace-nowrap ${
                     isFriend && isSettled
-                      ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-400 line-through opacity-80"
-                      : isFriend
-                      ? "border-amber-500/25 bg-amber-500/10 text-amber-300"
-                      : "border-border-subtle bg-bg-secondary text-text-secondary"
+                      ? "border-emerald-600/25 bg-emerald-500/10 text-emerald-800 dark:border-emerald-400/25 dark:text-emerald-300 line-through opacity-80"
+                      : "border-border-subtle bg-bg-secondary text-text-primary"
                   }`}
                 >
-                  {isFriend && (isSettled ? <CheckCircle2 size={10} className="shrink-0" /> : <Clock size={10} className="shrink-0" />)}
+                  {isFriend &&
+                    (isSettled ? (
+                      <CheckCircle2 size={10} className="shrink-0 text-emerald-700 dark:text-emerald-400" />
+                    ) : (
+                      <Clock size={10} className="shrink-0 text-amber-700 dark:text-amber-400" />
+                    ))}
                   <span className="truncate max-w-[140px]">{s.label}</span>
-                  <span className="font-mono opacity-90 shrink-0">{currency}{s.amount.toLocaleString()}</span>
+                  <span className="font-mono text-text-secondary shrink-0">{currency}{s.amount.toLocaleString()}</span>
                 </span>
               );
             })}
