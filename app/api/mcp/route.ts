@@ -13,7 +13,18 @@ import {
   createSubscription,
   getPortfolio,
   getSettings,
+  listFriends,
+  createFriend,
 } from "@/lib/firebase";
+import {
+  adminFindUsersByEmails,
+  adminGetLatestReleaseNote,
+  adminListFriendRequests,
+  adminListSharedSplits,
+  adminSendFriendRequest,
+  adminSettleFriendSplit,
+  adminSyncExpenseSplits,
+} from "@/lib/firebase/firebase-admin";
 import { recordDomainEvent, DOMAIN_EVENTS } from "@/lib/domain-events";
 
 export const dynamic = "force-dynamic";
@@ -176,6 +187,21 @@ const TOOLS_MANIFEST = [
         category: { type: "string", description: "Category (e.g. Food, Groceries, Rent, Utilities, Transport)" },
         date: { type: "string", description: "Date of expense in YYYY-MM-DD format (defaults to today)" },
         notes: { type: "string", description: "Additional notes" },
+        splits: {
+          type: "array",
+          description: "Optional split participants (friends or categories)",
+          items: {
+            type: "object",
+            required: ["label", "amount"],
+            properties: {
+              label: { type: "string", description: "Friend name or split label" },
+              amount: { type: "number", description: "Share amount" },
+              friendId: { type: "string", description: "Optional saved friend ID" },
+              friendEmail: { type: "string", description: "Optional friend email for Continuum sync" },
+              status: { type: "string", enum: ["open", "settled"] },
+            },
+          },
+        },
       },
     },
     annotations: {
@@ -455,6 +481,85 @@ const TOOLS_MANIFEST = [
       },
     },
   },
+  {
+    name: "list_friends",
+    title: "List Friends",
+    description: "List saved friends and whether they are registered Continuum Home users.",
+    inputSchema: { type: "object", properties: {} },
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+    securitySchemes: [{ type: "noauth" }, { type: "oauth2", scopes: ["read", "write"] }],
+    _meta: {
+      securitySchemes: [{ type: "noauth" }, { type: "oauth2", scopes: ["read", "write"] }],
+      ui: { visibility: ["model", "app"] },
+    },
+  },
+  {
+    name: "add_friend",
+    title: "Add Friend",
+    description: "Add a friend by name and optional email (sends a Continuum friend request if registered).",
+    inputSchema: {
+      type: "object",
+      required: ["name"],
+      properties: {
+        name: { type: "string", description: "Friend's name" },
+        email: { type: "string", description: "Optional email address for Continuum sync" },
+      },
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+    securitySchemes: [{ type: "noauth" }, { type: "oauth2", scopes: ["read", "write"] }],
+    _meta: {
+      securitySchemes: [{ type: "noauth" }, { type: "oauth2", scopes: ["read", "write"] }],
+      ui: { visibility: ["model", "app"] },
+    },
+  },
+  {
+    name: "list_balances_and_requests",
+    title: "List Balances & Requests",
+    description: "List open balances (owed to you, you owe, net balance), incoming split requests, and friend requests.",
+    inputSchema: { type: "object", properties: {} },
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+    securitySchemes: [{ type: "noauth" }, { type: "oauth2", scopes: ["read", "write"] }],
+    _meta: {
+      securitySchemes: [{ type: "noauth" }, { type: "oauth2", scopes: ["read", "write"] }],
+      ui: { visibility: ["model", "app"] },
+    },
+  },
+  {
+    name: "settle_split",
+    title: "Settle Split",
+    description: "Settle a shared expense split (reduces owner's expense amount and optionally logs the share to the friend's ledger).",
+    inputSchema: {
+      type: "object",
+      required: ["mode", "expenseId"],
+      properties: {
+        mode: { type: "string", enum: ["owner", "friend"], description: "'owner' to mark a friend's split settled, 'friend' to pay & log a split shared with you" },
+        expenseId: { type: "string", description: "Expense ID of the shared log" },
+        friendEmail: { type: "string", description: "Required in owner mode if friendLabel is omitted" },
+        friendLabel: { type: "string", description: "Required in owner mode if friendEmail is omitted" },
+        ownerUid: { type: "string", description: "Required in friend mode (from list_balances_and_requests)" },
+        ownerEmail: { type: "string", description: "Owner email in friend mode" },
+        logExpenseForFriend: { type: "boolean", description: "Whether to log the paid share to your ledger in friend mode (default true)" },
+      },
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+    securitySchemes: [{ type: "noauth" }, { type: "oauth2", scopes: ["read", "write"] }],
+    _meta: {
+      securitySchemes: [{ type: "noauth" }, { type: "oauth2", scopes: ["read", "write"] }],
+      ui: { visibility: ["model", "app"] },
+    },
+  },
+  {
+    name: "get_latest_release_notes",
+    title: "Get Latest Release Notes",
+    description: "Fetch the latest published Continuum Home release notes.",
+    inputSchema: { type: "object", properties: {} },
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+    securitySchemes: [{ type: "noauth" }, { type: "oauth2", scopes: ["read", "write"] }],
+    _meta: {
+      securitySchemes: [{ type: "noauth" }, { type: "oauth2", scopes: ["read", "write"] }],
+      ui: { visibility: ["model", "app"] },
+    },
+  },
 ];
 
 export async function GET(req: NextRequest) {
@@ -571,6 +676,19 @@ async function executeTool(session: any, name: string, args: Record<string, any>
     }
     case "create_expense": {
       const resolvedDate = args.date || new Date().toISOString().slice(0, 10);
+      const splits = Array.isArray(args.splits)
+        ? args.splits
+            .filter((s: any) => s && typeof s.label === "string" && Number.isFinite(Number(s.amount)))
+            .map((s: any) => ({
+              label: String(s.label).trim(),
+              amount: Number(s.amount),
+              ...(typeof s.friendId === "string" && s.friendId.trim() ? { friendId: s.friendId.trim() } : {}),
+              ...(typeof s.friendEmail === "string" && s.friendEmail.trim()
+                ? { friendEmail: s.friendEmail.trim().toLowerCase() }
+                : {}),
+              status: (s.status === "settled" ? "settled" : "open") as "open" | "settled",
+            }))
+        : undefined;
       const result = await createExpense(session, {
         title: args.title,
         amount: Number(args.amount),
@@ -579,7 +697,21 @@ async function executeTool(session: any, name: string, args: Record<string, any>
         notes: args.notes,
         type: args.type === "income" ? "income" : "expense",
         tags: Array.isArray(args.tags) ? args.tags : undefined,
+        ...(splits && splits.length > 0 ? { splits } : {}),
       });
+      if (result?.id && splits && splits.some((s: any) => s.friendEmail)) {
+        adminSyncExpenseSplits({
+          ownerUid: session.uid,
+          ownerEmail: session.user?.email || session.email || session.uid,
+          ownerName: null,
+          expenseId: result.id,
+          title: args.title,
+          totalAmount: Number(args.amount),
+          category: args.category ?? null,
+          date: resolvedDate,
+          splits,
+        }).catch(() => {});
+      }
       if (result?.id) {
         recordDomainEvent({
           eventType: DOMAIN_EVENTS.EXPENSE_CREATED,
@@ -602,6 +734,20 @@ async function executeTool(session: any, name: string, args: Record<string, any>
     case "delete_expense": {
       const existing = await getExpense(session, args.id);
       await archiveExpense(session, args.id);
+      if (existing?.splits && existing.splits.some((s) => s.friendEmail)) {
+        adminSyncExpenseSplits({
+          ownerUid: session.uid,
+          ownerEmail: session.user?.email || session.email || session.uid,
+          ownerName: null,
+          expenseId: args.id,
+          title: existing.title,
+          totalAmount: existing.amount ?? 0,
+          category: existing.category ?? null,
+          date: existing.date ?? null,
+          splits: [],
+          previousSplits: existing.splits,
+        }).catch(() => {});
+      }
       recordDomainEvent({
         eventType: DOMAIN_EVENTS.EXPENSE_DELETED,
         userId: session.uid,
@@ -789,6 +935,98 @@ async function executeTool(session: any, name: string, args: Record<string, any>
     }
     case "get_settings": {
       return await getSettings(session);
+    }
+    case "list_friends": {
+      return { friends: await listFriends(session) };
+    }
+    case "add_friend": {
+      const name = String(args.name || "").trim();
+      if (!name) throw new Error("Friend 'name' is required.");
+      const email = typeof args.email === "string" && args.email.trim() ? args.email.trim().toLowerCase() : null;
+      const myEmail = (session.user?.email || session.email || "").trim().toLowerCase();
+      if (email && myEmail && email === myEmail) {
+        throw new Error("You cannot add yourself as a friend.");
+      }
+      let isContinuumUser = false;
+      if (email) {
+        const found = await adminFindUsersByEmails([email]);
+        isContinuumUser = found.has(email);
+      }
+      const created = await createFriend(session, { name, email, isContinuumUser });
+      if (email && isContinuumUser && myEmail) {
+        adminSendFriendRequest({ fromUid: session.uid, fromEmail: myEmail, toEmail: email }).catch(() => {});
+      }
+      return created;
+    }
+    case "list_balances_and_requests": {
+      const [expenses, sharedSplits, friendRequests] = await Promise.all([
+        listExpenses(session),
+        adminListSharedSplits(session.uid).catch(() => []),
+        adminListFriendRequests(session.uid).catch(() => []),
+      ]);
+      const openOwedItems: Array<{ expenseId: string; title: string; date: string | null; label: string; friendEmail: string | null; amount: number }> = [];
+      let owedToYou = 0;
+      for (const exp of expenses) {
+        for (const s of exp.splits || []) {
+          if ((s.friendId || s.friendEmail) && (s.status || "open") === "open") {
+            owedToYou += s.amount;
+            openOwedItems.push({
+              expenseId: exp.id,
+              title: exp.title,
+              date: exp.date,
+              label: s.label,
+              friendEmail: s.friendEmail || null,
+              amount: s.amount,
+            });
+          }
+        }
+      }
+      const youOwe = sharedSplits
+        .filter((s) => s.status === "open")
+        .reduce((sum, s) => sum + s.friendShare, 0);
+      return {
+        owedToYou,
+        youOwe,
+        netBalance: owedToYou - youOwe,
+        openOwedItems,
+        sharedSplits,
+        friendRequests,
+      };
+    }
+    case "settle_split": {
+      const mode = args.mode === "owner" ? "owner" : args.mode === "friend" ? "friend" : null;
+      if (!mode) throw new Error("Field 'mode' must be 'owner' or 'friend'.");
+      const expenseId = String(args.expenseId || "").trim();
+      if (!expenseId) throw new Error("Field 'expenseId' is required.");
+      const myEmail = (session.user?.email || session.email || "").trim().toLowerCase();
+
+      if (mode === "owner") {
+        const owned = await getExpense(session, expenseId);
+        if (!owned) throw new Error("Expense not found.");
+        return await adminSettleFriendSplit({
+          ownerUid: session.uid,
+          ownerEmail: myEmail || session.uid,
+          expenseId,
+          actor: "owner",
+          friendEmail: typeof args.friendEmail === "string" ? args.friendEmail.trim().toLowerCase() : null,
+          friendLabel: typeof args.friendLabel === "string" ? args.friendLabel.trim() : null,
+        });
+      }
+      const ownerUid = String(args.ownerUid || "").trim();
+      if (!ownerUid) throw new Error("Field 'ownerUid' is required in friend mode.");
+      if (!myEmail) throw new Error("Authenticated user email is required.");
+      return await adminSettleFriendSplit({
+        ownerUid,
+        ownerEmail: typeof args.ownerEmail === "string" && args.ownerEmail.trim() ? args.ownerEmail.trim() : ownerUid,
+        expenseId,
+        actor: "friend",
+        friendEmail: myEmail,
+        friendUid: session.uid,
+        logExpenseForFriend: typeof args.logExpenseForFriend === "boolean" ? args.logExpenseForFriend : true,
+      });
+    }
+    case "get_latest_release_notes": {
+      return { releaseNote: await adminGetLatestReleaseNote() };
     }
     default:
       throw new Error(`Tool "${name}" not recognized.`);
