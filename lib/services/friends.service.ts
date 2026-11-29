@@ -1,5 +1,6 @@
 import { Session } from "@/lib/auth";
 import { ApiError, cacheGet, cacheSet } from "@/lib/utils";
+import { DOMAIN_EVENTS, recordDomainEvent } from "@/lib/domain-events";
 import { createFriend, listExpenses, listFriends, updateFriend } from "@/lib/firebase";
 import {
   adminDismissFriendRequest,
@@ -51,6 +52,17 @@ export async function addFriendForSession(
     }).catch(() => {});
   }
 
+  recordDomainEvent({
+    eventType: DOMAIN_EVENTS.FRIEND_ADDED,
+    userId: session.uid,
+    entityId: created.id,
+    userEmail: session.user?.email || null,
+    payload: {
+      friendName: created.name,
+      isContinuumUser: created.isContinuumUser,
+    },
+  });
+
   return created;
 }
 
@@ -89,6 +101,18 @@ export async function respondFriendRequestForSession(
   }
 
   await adminDismissFriendRequest(session.uid, input.requestId);
+
+  recordDomainEvent({
+    eventType: DOMAIN_EVENTS.FRIEND_REQUEST_ACCEPTED,
+    userId: session.uid,
+    entityId: friend.id,
+    userEmail: session.user?.email || null,
+    payload: {
+      fromUid: storedReq.fromUid,
+      friendEmail: email,
+    },
+  });
+
   return { success: true, friend };
 }
 

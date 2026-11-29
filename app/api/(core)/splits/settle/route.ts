@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { ApiError, toErrorResponse } from "@/lib/utils";
 import { assertDocId, getExpense } from "@/lib/firebase";
 import { adminSettleFriendSplit } from "@/lib/firebase/firebase-admin";
+import { DOMAIN_EVENTS, recordDomainEvent } from "@/lib/domain-events";
 
 export const dynamic = "force-dynamic";
 
@@ -48,6 +49,15 @@ export async function POST(req: NextRequest) {
         friendEmail,
         friendLabel,
       });
+      if (!result.alreadySettled) {
+        recordDomainEvent({
+          eventType: DOMAIN_EVENTS.SPLIT_SETTLED,
+          userId: session.uid,
+          entityId: expenseId,
+          userEmail: session.user.email,
+          payload: { actor: "owner", settledShare: result.settledShare, updatedAmount: result.updatedAmount },
+        });
+      }
       return NextResponse.json({ success: true, ...result });
     }
 
@@ -74,6 +84,16 @@ export async function POST(req: NextRequest) {
       friendUid: session.uid,
       logExpenseForFriend,
     });
+
+    if (!result.alreadySettled) {
+      recordDomainEvent({
+        eventType: DOMAIN_EVENTS.SPLIT_SETTLED,
+        userId: session.uid,
+        entityId: expenseId,
+        userEmail: session.user.email,
+        payload: { actor: "friend", ownerUid, settledShare: result.settledShare, loggedExpenseId: result.loggedExpenseId },
+      });
+    }
 
     return NextResponse.json({ success: true, ...result });
   } catch (error) {

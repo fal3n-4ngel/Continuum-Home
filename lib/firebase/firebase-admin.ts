@@ -2,7 +2,8 @@ import { createHash } from "crypto";
 import { getApps, initializeApp, cert, type App } from "firebase-admin/app";
 import { getAuth, type Auth } from "firebase-admin/auth";
 import { getFirestore, FieldValue, type Firestore } from "firebase-admin/firestore";
-import { encrypt, decrypt, ApiError, env, cacheGet, cacheSet, cacheInvalidate, resolveEmailRecipient } from "@/lib/utils";
+import { encrypt, decrypt, ApiError, env, cacheGet, cacheSet, cacheInvalidate } from "@/lib/utils";
+import { sendResendEmail } from "@/lib/email/resend";
 import { sendWebPush, isPushConfigured, type PushNotificationPayload } from "@/lib/push/web-push";
 import {
   encryptAsset,
@@ -136,24 +137,57 @@ export async function adminListExpenses(uid: string): Promise<ExpenseRecord[]> {
   });
 }
 
+const EMAIL_LOOKUP_CACHE_TTL = 10 * 60 * 1000;
+
+function emailLookupCacheKey(email: string): string {
+  const hash = createHash("sha256").update(email.trim().toLowerCase()).digest("hex").slice(0, 24);
+  return `auth:email_lookup:${getFirebaseProjectId() || "default"}:${hash}`;
+}
+
 export async function adminFindUsersByEmails(emails: string[]): Promise<Map<string, AdminUser>> {
   const result = new Map<string, AdminUser>();
   const unique = Array.from(new Set(emails.map((e) => e.trim().toLowerCase()).filter(Boolean)));
   if (unique.length === 0) return result;
 
+  const missing: string[] = [];
+  await Promise.all(
+    unique.map(async (email) => {
+      const cached = await cacheGet<{ found: boolean; user?: AdminUser }>(emailLookupCacheKey(email));
+      if (cached) {
+        if (cached.found && cached.user) {
+          result.set(email, cached.user);
+        }
+      } else {
+        missing.push(email);
+      }
+    })
+  );
+
+  if (missing.length === 0) return result;
+
   const auth = getAdminAuth();
-  for (let i = 0; i < unique.length; i += 100) {
-    const chunk = unique.slice(i, i + 100);
+  for (let i = 0; i < missing.length; i += 100) {
+    const chunk = missing.slice(i, i + 100);
     try {
       const res = await auth.getUsers(chunk.map((email) => ({ email })));
+      const foundInChunk = new Set<string>();
       for (const u of res.users) {
         if (u.email) {
-          result.set(u.email.toLowerCase(), {
+          const normalized = u.email.toLowerCase();
+          const adminUser: AdminUser = {
             uid: u.uid,
             email: u.email,
             displayName: u.displayName || null,
             photoURL: u.photoURL || null,
-          });
+          };
+          result.set(normalized, adminUser);
+          foundInChunk.add(normalized);
+          cacheSet(emailLookupCacheKey(normalized), { found: true, user: adminUser }, EMAIL_LOOKUP_CACHE_TTL).catch(() => {});
+        }
+      }
+      for (const email of chunk) {
+        if (!foundInChunk.has(email)) {
+          cacheSet(emailLookupCacheKey(email), { found: false }, EMAIL_LOOKUP_CACHE_TTL).catch(() => {});
         }
       }
     } catch (err) {
@@ -791,7 +825,6 @@ async function sendFriendNotificationEmail(opts: {
 }): Promise<void> {
   if (!env.RESEND_API_KEY || !opts.toEmail) return;
   try {
-    const { to, subjectPrefix } = resolveEmailRecipient(opts.toEmail);
     const appUrl = (env.APP_URL || "https://continuum-home.vercel.app").replace(/\/+$/, "");
     const ctaUrl = `${appUrl}${opts.ctaPath || "/dashboard?tab=expenses"}`;
     const html = `
@@ -801,19 +834,14 @@ async function sendFriendNotificationEmail(opts: {
         <a href="${ctaUrl}" style="display: inline-block; background: #18191d; color: #ffffff; text-decoration: none; padding: 10px 18px; border-radius: 6px; font-size: 13px; font-weight: 600;">${opts.ctaText}</a>
       </div>
     `;
-    await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${env.RESEND_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from: env.CRON_SENDER_EMAIL,
-        to: [to],
-        subject: `${subjectPrefix}${opts.subject}`,
-        html,
-      }),
+    const res = await sendResendEmail({
+      to: opts.toEmail,
+      subject: opts.subject,
+      html,
     });
+    if (!res.ok && res.error) {
+      console.warn("Friend notification email failed:", res.error);
+    }
   } catch (err) {
     console.warn("Friend notification email failed:", err);
   }

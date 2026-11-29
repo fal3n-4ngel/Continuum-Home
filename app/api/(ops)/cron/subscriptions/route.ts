@@ -19,7 +19,8 @@ import { reportCronFailures, type CronUserResult } from "@/lib/cron";
 import { withCron } from "@/lib/utils/route-handlers";
 import { buildUnsubscribeUrl, buildGuestUnsubscribeUrl } from "@/lib/auth";
 import { buildSubscriptionsEmail, buildFamilyMemberSubscriptionEmail } from "@/emails/templates/subscriptions";
-import { env, resolveEmailRecipient } from "@/lib/utils";
+import { env } from "@/lib/utils";
+import { sendResendEmail } from "@/lib/email/resend";
 
 export const dynamic = "force-dynamic";
 
@@ -95,28 +96,22 @@ async function sendFamilyMemberReminders(
         unsubscribeUrl,
       });
 
-      const { to: recipient, subjectPrefix } = resolveEmailRecipient(normalizedEmail);
       const headers: Record<string, string> = {};
       if (unsubscribeUrl) {
         headers["List-Unsubscribe"] = `<${unsubscribeUrl}>`;
         headers["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click";
       }
 
-      const res = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${resendApiKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          from: env.CRON_SENDER_EMAIL,
-          to: [recipient],
-          subject: `${subjectPrefix}${subject}`,
-          html,
-          ...(Object.keys(headers).length > 0 ? { headers } : {}),
-        }),
+      const emailRes = await sendResendEmail({
+        to: normalizedEmail,
+        subject,
+        html,
+        headers,
+        apiKey: resendApiKey,
       });
 
-      if (!res.ok) {
-        const errText = await res.text();
-        console.error(`Failed to send family reminder to ${normalizedEmail} for ${sub.id}: ${errText}`);
+      if (!emailRes.ok) {
+        console.error(`Failed to send family reminder to ${normalizedEmail} for ${sub.id}: ${emailRes.error}`);
         continue;
       }
 
@@ -217,25 +212,19 @@ async function processUser(user: AdminUser, resendApiKey: string, force: boolean
     unsubscribeUrl,
   });
 
-  const { to: recipient, subjectPrefix } = resolveEmailRecipient(user.email);
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${resendApiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      from: env.CRON_SENDER_EMAIL,
-      to: [recipient],
-      subject: `${subjectPrefix}${subject}`,
-      html,
-      headers: {
-        "List-Unsubscribe": `<${unsubscribeUrl}>`,
-        "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-      },
-    }),
+  const emailRes = await sendResendEmail({
+    to: user.email,
+    subject,
+    html,
+    apiKey: resendApiKey,
+    headers: {
+      "List-Unsubscribe": `<${unsubscribeUrl}>`,
+      "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+    },
   });
 
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`Resend API failed: ${errText}`);
+  if (!emailRes.ok) {
+    throw new Error(`Resend API failed: ${emailRes.error}`);
   }
 
   await markCronAsSentToday("subscriptions", user.uid, todayDateStr);
