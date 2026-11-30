@@ -12,6 +12,9 @@ const STATUS_LABELS: Record<number, string> = {
   502: "Bad Gateway",
 };
 
+const ALERT_DEDUP_WINDOW_MS = 60_000;
+const recentAlertTimestamps = new Map<string, number>();
+
 export function notifyError(options: ErrorNoticeOptions): void;
 export function notifyError(context: string, error: unknown, status?: number): void;
 export function notifyError(
@@ -24,6 +27,8 @@ export function notifyError(
   let context = "";
   let error: unknown;
   let status = 500;
+  let userId: string | null | undefined;
+  let userEmail: string | null | undefined;
   let extraFields: Record<string, string> | undefined;
   let isCritical = false;
 
@@ -31,6 +36,8 @@ export function notifyError(
     context = contextOrOpts.context;
     error = contextOrOpts.error;
     status = contextOrOpts.status ?? 500;
+    userId = contextOrOpts.userId;
+    userEmail = contextOrOpts.userEmail;
     extraFields = contextOrOpts.extraFields;
     isCritical = contextOrOpts.isCritical ?? (status >= 500);
   } else {
@@ -45,12 +52,32 @@ export function notifyError(
   const errorMessage = error instanceof Error ? error.message : String(error);
   const stack = error instanceof Error ? error.stack : "";
 
+  if (!process.env.VITEST) {
+    const dedupKey = `${context}:${status}:${isCritical ? "crit" : "warn"}:${userId || ""}:${errorMessage.slice(0, 80)}`;
+    const now = Date.now();
+    const lastSent = recentAlertTimestamps.get(dedupKey) || 0;
+    if (now - lastSent < ALERT_DEDUP_WINDOW_MS) return;
+    recentAlertTimestamps.set(dedupKey, now);
+    if (recentAlertTimestamps.size > 200) {
+      const oldest = recentAlertTimestamps.keys().next().value;
+      if (oldest) recentAlertTimestamps.delete(oldest);
+    }
+  }
+
   const fields: DiscordEmbedField[] = [
     { name: "Context", value: context || "Global Catch", inline: true },
     { name: "Status", value: `${status} (${STATUS_LABELS[status] || "Error"})`, inline: true },
     { name: "Environment", value: env.ENVIRONMENT, inline: true },
-    { name: "Message", value: errorMessage },
   ];
+
+  if (userId) {
+    fields.push({ name: "User ID", value: userId, inline: true });
+  }
+  if (userEmail) {
+    fields.push({ name: "User Email", value: userEmail, inline: true });
+  }
+
+  fields.push({ name: "Message", value: errorMessage });
 
   if (extraFields) {
     for (const [k, v] of Object.entries(extraFields)) {
@@ -58,14 +85,16 @@ export function notifyError(
     }
   }
 
-  if (stack && status >= 500) {
+  if (stack && isCritical && status >= 500) {
     fields.push({ name: "Stack Trace", value: codeBlock(stack) });
   }
+
+  const titlePrefix = isCritical ? "🚨 System Alert" : "⚠️ System Warning";
 
   dispatchBackground(async () => {
     await postDiscordEmbed(
       {
-        title: `🚨 System Alert: ${context}`,
+        title: `${titlePrefix}: ${context}`,
         color: isCritical ? ALERT_COLORS.RED : ALERT_COLORS.ORANGE,
         fields,
         footer: { text: "Continuum System • Universal Error Catching Wrapper" },

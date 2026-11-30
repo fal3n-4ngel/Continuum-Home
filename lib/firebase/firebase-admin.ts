@@ -4,6 +4,7 @@ import { getAuth, type Auth } from "firebase-admin/auth";
 import { getFirestore, FieldValue, type Firestore } from "firebase-admin/firestore";
 import { encrypt, decrypt, ApiError, env, cacheGet, cacheSet, cacheInvalidate } from "@/lib/utils";
 import { sendResendEmail } from "@/lib/email/resend";
+import { notifyError } from "@/lib/utils/error-notifier";
 import { buildUnsubscribeUrl, buildGuestUnsubscribeUrl } from "@/lib/auth";
 import { buildFriendNotificationEmail, buildSplitCreatedEmail } from "@/emails/templates/friends";
 import { sendWebPush, isPushConfigured, type PushNotificationPayload } from "@/lib/push/web-push";
@@ -904,9 +905,25 @@ async function sendSplitCreatedNotificationEmail(opts: {
     });
     if (!res.ok && res.error) {
       console.warn("Split notification email failed:", res.error);
+      notifyError({
+        context: "Split Notification Email",
+        error: new Error(res.error),
+        status: 502,
+        isCritical: false,
+        userId: opts.continuumUid || null,
+        extraFields: { Recipient: opts.toEmail },
+      });
     }
   } catch (err) {
     console.warn("Split notification email failed:", err);
+    notifyError({
+      context: "Split Notification Email",
+      error: err,
+      status: 502,
+      isCritical: false,
+      userId: opts.continuumUid || null,
+      extraFields: { Recipient: opts.toEmail },
+    });
   }
 }
 
@@ -964,9 +981,25 @@ async function sendFriendNotificationEmail(opts: {
     });
     if (!res.ok && res.error) {
       console.warn("Friend notification email failed:", res.error);
+      notifyError({
+        context: "Friend Notification Email",
+        error: new Error(res.error),
+        status: 502,
+        isCritical: false,
+        userId: opts.toUid || null,
+        extraFields: { Recipient: opts.toEmail },
+      });
     }
   } catch (err) {
     console.warn("Friend notification email failed:", err);
+    notifyError({
+      context: "Friend Notification Email",
+      error: err,
+      status: 502,
+      isCritical: false,
+      userId: opts.toUid || null,
+      extraFields: { Recipient: opts.toEmail },
+    });
   }
 }
 

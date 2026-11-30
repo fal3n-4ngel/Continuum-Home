@@ -26,6 +26,8 @@ import {
 } from "@/lib/firebase/firebase-admin";
 import { addFriendForSession, resolveFriendSplitsForSession, respondFriendRequestForSession } from "@/lib/services/friends.service";
 import { recordDomainEvent, DOMAIN_EVENTS } from "@/lib/domain-events";
+import { notifyError } from "@/lib/utils/error-notifier";
+import { ApiError } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -1391,6 +1393,13 @@ export async function POST(req: NextRequest) {
           },
         };
       } catch (err: any) {
+        notifyError({
+          context: `MCP Tool: ${toolName}`,
+          error: err,
+          status: err instanceof ApiError ? err.status : 500,
+          userId: session.uid,
+          userEmail: session.user?.email || session.email || null,
+        });
         return {
           jsonrpc: "2.0",
           id,
