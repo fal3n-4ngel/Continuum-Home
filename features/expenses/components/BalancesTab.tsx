@@ -22,6 +22,20 @@ interface OwedToYouItem {
   splitIndex: number;
 }
 
+function getCategoryPillClass(category?: string | null): string {
+  const c = (category || "").trim().toLowerCase();
+  if (c.includes("food") || c.includes("drink") || c.includes("grocer")) {
+    return "border-accent-terracotta/25 bg-accent-terracotta/8 text-accent-terracotta dark:border-amber-400/20 dark:bg-amber-400/10 dark:text-amber-200";
+  }
+  if (c.includes("entertain") || c.includes("movie") || c.includes("sub")) {
+    return "border-accent-blue/30 bg-accent-blue/12 text-slate-700 dark:border-sky-400/25 dark:bg-sky-400/10 dark:text-sky-200";
+  }
+  if (c.includes("transport") || c.includes("travel") || c.includes("fuel")) {
+    return "border-accent-yellow/30 bg-accent-yellow/10 text-amber-800 dark:border-amber-400/25 dark:bg-amber-400/10 dark:text-amber-200";
+  }
+  return "border-border-subtle bg-bg-card text-text-secondary";
+}
+
 function findMatchingSavedFriend(
   friends: Friend[],
   split: ExpenseSplit
@@ -288,12 +302,15 @@ export const BalancesTab: React.FC = () => {
       {/* Main Split Sections */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Owed to You */}
-        <div className={BENTO_CARD}>
+        <div className={`${BENTO_CARD} border-t-2 border-t-emerald-600/60 dark:border-t-emerald-400/50`}>
           <div className="mb-4 flex items-center justify-between border-b border-border-subtle pb-3">
             <div className="flex items-center gap-2">
+              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500/12 text-emerald-700 dark:text-emerald-400">
+                <ArrowDownLeft className="h-3 w-3" />
+              </span>
               <span className={LABEL_MONO}>Owed to You</span>
             </div>
-            <span className="rounded border border-border-subtle bg-bg-surface-subtle px-2 py-0.5 font-mono text-[10px] font-semibold text-text-secondary">
+            <span className="rounded border border-emerald-600/20 bg-emerald-500/8 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-800 dark:border-emerald-400/25 dark:text-emerald-300">
               {owedItems.length} item{owedItems.length === 1 ? "" : "s"}
             </span>
           </div>
@@ -316,7 +333,11 @@ export const BalancesTab: React.FC = () => {
                 return (
                   <div
                     key={key}
-                    className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-lg border border-border-subtle bg-bg-surface-subtle/50 px-3.5 py-3 transition-colors hover:border-border-hover hover:bg-bg-surface-subtle"
+                    className={`flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-lg border border-border-subtle border-l-2 px-3.5 py-3 transition-colors ${
+                      isSettled
+                        ? "border-l-border-subtle bg-bg-surface-subtle/30 opacity-75"
+                        : "border-l-emerald-600/50 bg-bg-surface-subtle/50 hover:border-border-hover hover:border-l-emerald-600 hover:bg-bg-surface-subtle dark:border-l-emerald-400/45 dark:hover:border-l-emerald-400"
+                    }`}
                   >
                     <div className="flex min-w-0 flex-1 items-center gap-3">
                       {matchedFriend?.photoURL ? (
@@ -327,7 +348,7 @@ export const BalancesTab: React.FC = () => {
                           className="h-8 w-8 shrink-0 rounded-full border border-border-subtle object-cover"
                         />
                       ) : (
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border-subtle bg-bg-card font-mono text-[11px] font-semibold text-text-primary">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-emerald-600/20 bg-emerald-500/8 font-mono text-[11px] font-semibold text-emerald-800 dark:border-emerald-400/20 dark:text-emerald-300">
                           {initial}
                         </div>
                       )}
@@ -335,7 +356,7 @@ export const BalancesTab: React.FC = () => {
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="truncate text-[13px] font-semibold text-text-primary">{displayName}</span>
                           {categoryLabel && (
-                            <span className="rounded border border-border-subtle bg-bg-card px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-text-secondary">
+                            <span className={`rounded border px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider ${getCategoryPillClass(categoryLabel)}`}>
                               {categoryLabel}
                             </span>
                           )}
@@ -353,7 +374,7 @@ export const BalancesTab: React.FC = () => {
 
                     <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0 pl-11 sm:pl-0">
                       <div className="text-left sm:text-right">
-                        <div className="font-mono text-sm font-bold text-text-primary">
+                        <div className={`font-mono text-sm font-bold ${isSettled ? "text-text-muted line-through" : "text-emerald-800 dark:text-emerald-300"}`}>
                           {currency}{item.split.amount.toFixed(2)}
                         </div>
                         {typeof item.expense.amount === "number" && item.expense.amount > item.split.amount && (
@@ -366,12 +387,12 @@ export const BalancesTab: React.FC = () => {
                         <button
                           onClick={() => handleOwnerSettle(item)}
                           disabled={busyKey === key}
-                          className={`${BTN_SECONDARY} inline-flex items-center gap-1.5 hover:border-accent-terracotta hover:text-accent-terracotta`}
+                          className={`${BTN_SECONDARY} inline-flex items-center gap-1.5 hover:border-emerald-600/45 hover:bg-emerald-500/8 hover:text-emerald-800 dark:hover:border-emerald-400/45 dark:hover:text-emerald-300`}
                         >
                           {busyKey === key ? (
                             <Loader2 className="h-3.5 w-3.5 animate-spin" />
                           ) : (
-                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700/80 dark:text-emerald-400/80" />
                           )}
                           Mark Settled
                         </button>
@@ -385,9 +406,14 @@ export const BalancesTab: React.FC = () => {
         </div>
 
         {/* You Owe */}
-        <div className={BENTO_CARD}>
+        <div className={`${BENTO_CARD} border-t-2 border-t-accent-yellow/70`}>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-3">
-            <span className={LABEL_MONO}>You Owe</span>
+            <div className="flex items-center gap-2">
+              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-amber-500/12 text-amber-700 dark:text-amber-400">
+                <ArrowUpRight className="h-3 w-3" />
+              </span>
+              <span className={LABEL_MONO}>You Owe</span>
+            </div>
             <label className="flex items-center gap-1.5 text-[11px] text-text-secondary cursor-pointer select-none">
               <input
                 type="checkbox"
@@ -415,17 +441,21 @@ export const BalancesTab: React.FC = () => {
                 return (
                   <div
                     key={split.id}
-                    className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-lg border border-border-subtle bg-bg-surface-subtle/50 px-3.5 py-3 transition-colors hover:border-border-hover hover:bg-bg-surface-subtle"
+                    className={`flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-lg border border-border-subtle border-l-2 px-3.5 py-3 transition-colors ${
+                      isSettled
+                        ? "border-l-border-subtle bg-bg-surface-subtle/30 opacity-75"
+                        : "border-l-accent-yellow/70 bg-bg-surface-subtle/50 hover:border-border-hover hover:border-l-accent-yellow hover:bg-bg-surface-subtle"
+                    }`}
                   >
                     <div className="flex min-w-0 flex-1 items-center gap-3">
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border-subtle bg-bg-card font-mono text-[11px] font-semibold text-text-primary">
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-accent-yellow/25 bg-accent-yellow/10 font-mono text-[11px] font-semibold text-amber-800 dark:text-amber-300">
                         {initial}
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="truncate text-[13px] font-semibold text-text-primary">{split.title}</span>
                           {split.category && (
-                            <span className="rounded border border-border-subtle bg-bg-card px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-text-secondary">
+                            <span className={`rounded border px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider ${getCategoryPillClass(split.category)}`}>
                               {split.category}
                             </span>
                           )}
@@ -443,7 +473,7 @@ export const BalancesTab: React.FC = () => {
 
                     <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0 pl-11 sm:pl-0">
                       <div className="text-left sm:text-right mr-1">
-                        <div className="font-mono text-sm font-bold text-text-primary">
+                        <div className={`font-mono text-sm font-bold ${isSettled ? "text-text-muted line-through" : "text-amber-800 dark:text-amber-300"}`}>
                           {currency}{split.friendShare.toFixed(2)}
                         </div>
                         {typeof split.totalAmount === "number" && split.totalAmount > split.friendShare && (
