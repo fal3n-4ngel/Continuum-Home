@@ -12,7 +12,6 @@ import {
   RefreshCw,
   AlertTriangle,
   TerminalSquare,
-  Database,
   Radio,
   Sparkles,
   Bot,
@@ -39,7 +38,6 @@ export function AdminTab({ user }: AdminTabProps) {
 
   const [cronRunning, setCronRunning] = useState<string | null>(null);
   const [flushLoading, setFlushLoading] = useState(false);
-  const [pruneLoading, setPruneLoading] = useState(false);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [migrationLoading, setMigrationLoading] = useState(false);
   const [confirmModal, setConfirmModal] = useState<{ id: string; title: string } | null>(null);
@@ -138,57 +136,6 @@ Thank you for being part of our journey!`);
       setStatusMessage({ text: "Network error occurred while pinging Discord.", type: "error" });
     } finally {
       setDiscordSending(false);
-    }
-  };
-
-  const handlePruneLegacy = async () => {
-    setPruneLoading(true);
-    setStatusMessage(null);
-    try {
-      const res = await fetch("/api/admin/cleanup-legacy", {
-        method: "POST",
-        headers: getHeaders(),
-      });
-      const data = await res.json();
-      if (res.ok) {
-        setStatusMessage({
-          text: data.message || `Pruned ${data.deletedCount} legacy document(s) successfully.`,
-          type: "success",
-        });
-      } else {
-        setStatusMessage({ text: data.error || "Failed to prune legacy collections.", type: "error" });
-      }
-    } catch (err) {
-      console.error(err);
-      setStatusMessage({ text: "Network error occurred.", type: "error" });
-    } finally {
-      setPruneLoading(false);
-    }
-  };
-
-  const handleMigrateArchitecture = async () => {
-    setMigrationLoading(true);
-    setStatusMessage(null);
-    try {
-      const res = await fetch("/api/admin/migrate-schema", {
-        method: "POST",
-        headers: getHeaders(),
-        body: JSON.stringify({ dryRun: false }),
-      });
-      const data = await res.json();
-      if (res.ok && data.success) {
-        setStatusMessage({
-          text: `Migrated ${data.summary.expensesMigrated} expenses, ${data.summary.subscriptionsMigrated} subs, ${data.summary.portfoliosMigrated} portfolios, ${data.summary.settingsMigrated} settings to path-scoped subcollections.`,
-          type: "success",
-        });
-      } else {
-        setStatusMessage({ text: data.error || "Failed to execute schema migration.", type: "error" });
-      }
-    } catch (err) {
-      console.error(err);
-      setStatusMessage({ text: "Network error occurred.", type: "error" });
-    } finally {
-      setMigrationLoading(false);
     }
   };
 
@@ -988,26 +935,6 @@ Thank you for being part of our journey!`);
               >
                 <Shield className="h-3.5 w-3.5" />
                 <span>{migrationLoading ? "Encrypting…" : "Encrypt All Users' Data"}</span>
-              </button>
-
-              <button
-                type="button"
-                disabled={migrationLoading}
-                onClick={handleMigrateArchitecture}
-                className={`${BTN_SECONDARY} inline-flex items-center gap-1.5`}
-              >
-                <Database className="h-3.5 w-3.5" />
-                <span>{migrationLoading ? "Migrating…" : "Migrate Schema"}</span>
-              </button>
-
-              <button
-                type="button"
-                disabled={pruneLoading}
-                onClick={handlePruneLegacy}
-                className="cursor-pointer inline-flex items-center gap-1.5 rounded-button border border-rose-500/30 bg-rose-500/8 px-3.5 py-2 text-xs font-medium text-rose-700 dark:text-rose-400 hover:bg-rose-600 hover:text-white transition-colors disabled:opacity-50"
-              >
-                <Database className="h-3.5 w-3.5" />
-                <span>{pruneLoading ? "Pruning…" : "Prune Legacy Collections"}</span>
               </button>
             </div>
           </div>
