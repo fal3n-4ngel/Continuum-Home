@@ -1514,6 +1514,23 @@ export async function adminPurgeUserData(uid: string): Promise<void> {
     legacyWatchlistSnap.docs.forEach((doc) => wb.delete(doc.ref));
     await wb.commit();
   }
+
+  const projectId = getFirebaseProjectId();
+  await Promise.all([
+    cacheInvalidate(sharedSplitsCacheKey(uid)).catch(() => {}),
+    cacheInvalidate(friendRequestsCacheKey(uid)).catch(() => {}),
+    ...(projectId
+      ? [
+          cacheInvalidate(`settings:${projectId}:${uid}`).catch(() => {}),
+          cacheInvalidate(`expenses:v2:${projectId}:${uid}`).catch(() => {}),
+          cacheInvalidate(`subscriptions:${projectId}:${uid}`).catch(() => {}),
+          cacheInvalidate(`shared_subscriptions:${projectId}:${uid}`).catch(() => {}),
+          cacheInvalidate(`friends:${projectId}:${uid}`).catch(() => {}),
+          cacheInvalidate(`portfolio:${projectId}:${uid}`).catch(() => {}),
+          cacheInvalidate(`watchlist:${projectId}:${uid}`).catch(() => {}),
+        ]
+      : []),
+  ]);
 }
 
 export async function adminGetUserCount(): Promise<number> {
