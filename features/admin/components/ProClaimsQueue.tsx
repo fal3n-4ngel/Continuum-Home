@@ -25,7 +25,7 @@ interface ProClaimsQueueProps {
   handleProAction: (id: string, action: "approve" | "deny") => void;
   proUsers: ProUserRecord[];
   proUsersLoading: boolean;
-  fetchProUsers: () => void;
+  fetchProUsers: (forceRefresh?: boolean) => void;
   handleGrantPro: (emailOrUid: string) => Promise<{ success: boolean; error?: string }>;
   handleRevokePro: (uid: string) => Promise<void>;
 }
@@ -183,7 +183,7 @@ export const ProClaimsQueue: React.FC<ProClaimsQueueProps> = ({
           <button
             type="button"
             onClick={() => {
-              fetchProUsers();
+              fetchProUsers(true);
               fetchProClaims(proClaimsFilter);
             }}
             disabled={proUsersLoading || proClaimsLoading}

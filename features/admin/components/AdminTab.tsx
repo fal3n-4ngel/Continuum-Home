@@ -235,10 +235,11 @@ Thank you for being part of our journey!`);
     }
   };
 
-  const fetchProUsers = async () => {
+  const fetchProUsers = async (forceRefresh = false) => {
     setProUsersLoading(true);
     try {
-      const res = await fetch("/api/admin/pro-users", { headers: getHeaders() });
+      const url = forceRefresh ? "/api/admin/pro-users?refresh=true" : "/api/admin/pro-users";
+      const res = await fetch(url, { headers: getHeaders() });
       if (res.ok) {
         const data = await res.json();
         setProUsers(data.proUsers || []);

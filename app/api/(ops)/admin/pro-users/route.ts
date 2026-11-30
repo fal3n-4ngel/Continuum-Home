@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
-import { ApiError, toErrorResponse, cacheInvalidate, env } from "@/lib/utils";
+import { ApiError, toErrorResponse, cacheGet, cacheSet, cacheInvalidate, env } from "@/lib/utils";
 import { getAdminDb, getAdminAuth } from "@/lib/firebase/firebase-admin";
 import { postDiscordEmbed, ALERT_COLORS } from "@/lib/alerts";
 
 export const dynamic = "force-dynamic";
+
+const PRO_USERS_CACHE_KEY = "admin:pro-users:v1";
+const PRO_USERS_CACHE_TTL = 6 * 3_600_000;
 
 const ADMIN_EMAIL = process.env.NEXT_PUBLIC_ADMIN_EMAIL || "adiad.dev@gmail.com";
 
@@ -35,6 +38,18 @@ export interface ProUserRecord {
 export async function GET(req: NextRequest) {
   try {
     await assertAdmin(req);
+    const forceRefresh = req.nextUrl.searchParams.get("refresh") === "true";
+    if (!forceRefresh) {
+      const cached = await cacheGet<ProUserRecord[]>(PRO_USERS_CACHE_KEY);
+      if (cached) {
+        return NextResponse.json({
+          proUsers: cached,
+          totalCount: cached.length,
+          cached: true,
+        });
+      }
+    }
+
     const auth = getAdminAuth();
     const db = getAdminDb();
 
@@ -110,10 +125,12 @@ export async function GET(req: NextRequest) {
     );
 
     const proUsers = userChecks.filter((u): u is ProUserRecord => u !== null);
+    await cacheSet(PRO_USERS_CACHE_KEY, proUsers, PRO_USERS_CACHE_TTL).catch(() => {});
 
     return NextResponse.json({
       proUsers,
       totalCount: proUsers.length,
+      cached: false,
     });
   } catch (error) {
     return toErrorResponse(error, "GET /api/admin/pro-users");
@@ -199,6 +216,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Invalidate Redis cache
+    await cacheInvalidate(PRO_USERS_CACHE_KEY).catch(() => {});
     try {
       const rawConfig = env.FIREBASE_CONFIG;
       if (rawConfig) {
