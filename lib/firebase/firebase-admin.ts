@@ -1470,6 +1470,13 @@ export async function adminSaveDailyRecommendation(
 
 export async function adminPurgeUserData(uid: string): Promise<void> {
   const db = getAdminDb();
+  const auth = getAdminAuth();
+
+  let userEmail: string | null = null;
+  try {
+    const userRecord = await auth.getUser(uid);
+    if (userRecord.email) userEmail = userRecord.email.trim().toLowerCase();
+  } catch {}
 
   const expensesSnap = await db.collection("expenses").where("userId", "==", uid).get();
   const expensesBatch = db.batch();
@@ -1515,8 +1522,12 @@ export async function adminPurgeUserData(uid: string): Promise<void> {
     await wb.commit();
   }
 
+  await db.recursiveDelete(db.collection("users").doc(uid)).catch(() => {});
+  await auth.deleteUser(uid).catch(() => {});
+
   const projectId = getFirebaseProjectId();
   await Promise.all([
+    ...(userEmail ? [cacheInvalidate(emailLookupCacheKey(userEmail)).catch(() => {})] : []),
     cacheInvalidate(sharedSplitsCacheKey(uid)).catch(() => {}),
     cacheInvalidate(friendRequestsCacheKey(uid)).catch(() => {}),
     ...(projectId
