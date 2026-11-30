@@ -185,7 +185,7 @@ export const FriendsDirectory: React.FC<FriendsDirectoryProps> = ({
             return (
               <div
                 key={friend.id}
-                className="flex items-center justify-between gap-2.5 rounded-lg border border-border-subtle bg-bg-primary/40 px-3 py-2"
+                className="flex items-center justify-between gap-2.5 rounded-lg border border-border-subtle bg-bg-surface-subtle/50 px-3 py-2.5 transition-colors hover:border-border-hover hover:bg-bg-surface-subtle"
               >
                 <div className="flex min-w-0 flex-1 items-center gap-2.5">
                   {friend.photoURL ? (

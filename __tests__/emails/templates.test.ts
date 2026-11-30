@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { buildExpensesEmail, expensesPeriodTitle } from "@/emails/templates/expenses";
 import { buildSubscriptionsEmail, buildFamilyMemberSubscriptionEmail } from "@/emails/templates/subscriptions";
 import { buildAnnouncementEmail } from "@/emails/templates/announcement";
+import { buildFriendNotificationEmail, buildSplitCreatedEmail } from "@/emails/templates/friends";
 import { samplePortfolio, sampleExpenses, sampleSubscriptions } from "@/emails/samples";
 import { buildPortfolioEmail } from "@/emails/templates/portfolio";
 
@@ -120,6 +121,65 @@ describe("subscriptions email template", () => {
     expect(html).toContain("free, encrypted personal finance dashboard");
     expect(html).toContain("Unsubscribe from these reminders");
     expect(html).not.toContain("Visible in Your Continuum App");
+  });
+});
+
+describe("friends and split email templates", () => {
+  it("renders friend notification email using Continuum layout and escapes HTML", () => {
+    const { subject, html } = buildFriendNotificationEmail({
+      subject: "Akshay sent you a friend request",
+      badgeLabel: "Friend Request",
+      heading: "New Friend Request",
+      subtitle: "Akshay wants to connect with you.",
+      cardLabel: "From",
+      cardTitle: "Akshay <script>",
+      cardSubtitle: "akshay@example.com",
+      ctaLabel: "View Friend Request",
+      note: "Sent via Continuum Home",
+      appUrl: APP,
+      unsubscribeUrl: UNSUB,
+    });
+    expect(subject).toBe("Akshay sent you a friend request");
+    expect(html).toContain("Continuum");
+    expect(html).toContain("bento-card");
+    expect(html).toContain("Akshay &lt;script&gt;");
+    expect(html).not.toContain("<script>");
+    expect(html).toContain("Unsubscribe from expense & split alerts");
+  });
+
+  it("renders split created email for Continuum and non-Continuum friends", () => {
+    const continuumEmail = buildSplitCreatedEmail({
+      expenseTitle: "Momos",
+      totalAmount: 330,
+      friendShare: 165,
+      category: "Food",
+      date: "2026-11-28",
+      ownerName: "Adi",
+      ownerEmail: "adi@example.com",
+      friendName: "Akshay",
+      isContinuumUser: true,
+      appUrl: APP,
+      unsubscribeUrl: UNSUB,
+    });
+    expect(continuumEmail.subject).toContain("Momos");
+    expect(continuumEmail.html).toContain("New Split");
+    expect(continuumEmail.html).toContain("Visible in Your Continuum App");
+    expect(continuumEmail.html).toContain("View in Splits & Settle");
+
+    const guestEmail = buildSplitCreatedEmail({
+      expenseTitle: "Momos",
+      totalAmount: 330,
+      friendShare: 165,
+      ownerName: "Adi",
+      ownerEmail: "adi@example.com",
+      friendName: "Akshay",
+      isContinuumUser: false,
+      appUrl: APP,
+      unsubscribeUrl: UNSUB,
+    });
+    expect(guestEmail.html).toContain("Shared Expense");
+    expect(guestEmail.html).toContain("Learn About Continuum Home");
+    expect(guestEmail.html).not.toContain("Visible in Your Continuum App");
   });
 });
 
