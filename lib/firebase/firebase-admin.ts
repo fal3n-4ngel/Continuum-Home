@@ -264,6 +264,10 @@ export async function adminListSharedSubscriptions(uid: string): Promise<SharedS
 export async function adminDismissSharedSubscription(uid: string, id: string): Promise<void> {
   const db = getAdminDb();
   await db.collection("users").doc(uid).collection("shared_subscriptions").doc(id).delete();
+  const projectId = getFirebaseProjectId();
+  if (projectId) {
+    await cacheInvalidate(`shared_subscriptions:${projectId}:${uid}`).catch(() => {});
+  }
 }
 
 export async function adminSendPushToUser(
@@ -380,6 +384,13 @@ export async function adminSyncSharedSubscription(
 
   if (removedCount > 0 || targetByUid.size > 0 || syncIndexSnap.exists) {
     await batch.commit();
+    const projectId = getFirebaseProjectId();
+    if (projectId) {
+      const affectedUids = Array.from(new Set([...previousUids, ...Array.from(targetByUid.keys())]));
+      await Promise.all(
+        affectedUids.map((u) => cacheInvalidate(`shared_subscriptions:${projectId}:${u}`).catch(() => {}))
+      );
+    }
   }
 
   for (const [memberUid, payload] of newlyAddedEntries) {
@@ -451,6 +462,10 @@ export async function adminSetFamilyMemberPaidStatus(opts: {
       .doc(sourceKey)
       .set({ paidForCycle, updatedAt: Date.now() }, { merge: true })
       .catch(() => {});
+    const projectId = getFirebaseProjectId();
+    if (projectId) {
+      await cacheInvalidate(`shared_subscriptions:${projectId}:${memberUser.uid}`).catch(() => {});
+    }
   }
 
   if (opts.paid) {
