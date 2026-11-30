@@ -3,9 +3,10 @@ import { FirebaseUser, AniListUser, TraktUser } from "@/types";
 import { isSafeImageUrl } from "@/lib/utils";
 import { AUTHOR, SITE_NAME } from "@/lib/utils";
 import { LogoMark } from "@/components/Logo";
-import { Sun, Moon } from "lucide-react";
+import { Sun, Moon, Calendar } from "lucide-react";
 import { useTheme } from "@/lib/theme/use-theme";
 import { clearClientAuthSession } from "@/lib/auth/session-cookie";
+import { CalendarSyncModal } from "@/components/modals/CalendarSyncModal";
 
 interface SidebarProps {
   activeTab: string;
@@ -85,6 +86,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenQuickAdd,
 }) => {
   const { theme, toggleTheme } = useTheme();
+  const [showCalendarModal, setShowCalendarModal] = React.useState(false);
 
   return (
     <aside className="fixed top-0 bottom-0 left-0 z-[100] flex w-[250px] flex-col justify-between border-r border-border-subtle bg-bg-sidebar px-4 py-6 max-md:hidden min-[769px]:max-[1100px]:w-[210px]">
@@ -329,6 +331,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
               Connect Letterboxd
             </button>
           )}
+
+          <button type="button" onClick={() => setShowCalendarModal(true)} className={navLinkClass(false)}>
+            <Calendar className="h-[13px] w-[13px] shrink-0 text-accent-terracotta" />
+            Connect Calendar
+          </button>
         </div>
       </div>
 
@@ -427,6 +434,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
         )}
       </div>
+      <CalendarSyncModal isOpen={showCalendarModal} onClose={() => setShowCalendarModal(false)} />
     </aside>
   );
 };
