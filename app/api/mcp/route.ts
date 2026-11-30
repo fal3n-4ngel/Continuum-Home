@@ -70,6 +70,95 @@ function normalizeMcpTags(raw: unknown): string[] | undefined {
   return tags;
 }
 
+async function resolveWatchlistMetadata(
+  title: string,
+  type: string,
+  coverImage: string | null,
+  year: number | null
+): Promise<{ coverImage: string | null; year: number | null }> {
+  if ((coverImage && year !== null) || !title.trim()) {
+    return { coverImage, year };
+  }
+  let resolvedCover = coverImage;
+  let resolvedYear = year;
+
+  try {
+    if (type === "book") {
+      const url = new URL("https://openlibrary.org/search.json");
+      url.searchParams.set("q", title.trim());
+      url.searchParams.set("limit", "1");
+      const res = await fetch(url.toString(), { signal: AbortSignal.timeout(3000) });
+      if (res.ok) {
+        const data = await res.json();
+        const doc = data?.docs?.[0];
+        if (!resolvedCover && doc?.cover_i && Number.isInteger(doc.cover_i)) {
+          resolvedCover = `https://covers.openlibrary.org/b/id/${doc.cover_i}-M.jpg`;
+        }
+        if (resolvedYear === null && Number.isInteger(doc?.first_publish_year)) {
+          resolvedYear = doc.first_publish_year;
+        }
+      }
+    } else if (type === "anime") {
+      const res = await fetch("https://graphql.anilist.co", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          query: `query ($search: String) { Media(search: $search, type: ANIME) { seasonYear coverImage { large } } }`,
+          variables: { search: title.trim() },
+        }),
+        signal: AbortSignal.timeout(3000),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const media = data?.data?.Media;
+        if (!resolvedCover && typeof media?.coverImage?.large === "string") {
+          resolvedCover = media.coverImage.large;
+        }
+        if (resolvedYear === null && Number.isInteger(media?.seasonYear)) {
+          resolvedYear = media.seasonYear;
+        }
+      }
+    } else {
+      const omdbKey = process.env.OMDB_API_KEY;
+      if (omdbKey) {
+        const url = new URL("https://www.omdbapi.com/");
+        url.searchParams.set("t", title.trim());
+        url.searchParams.set("type", type === "show" ? "series" : "movie");
+        if (resolvedYear !== null) url.searchParams.set("y", String(resolvedYear));
+        url.searchParams.set("apikey", omdbKey);
+        const res = await fetch(url.toString(), { signal: AbortSignal.timeout(3000) });
+        if (res.ok) {
+          const data = await res.json();
+          if (!resolvedCover && data?.Poster && data.Poster !== "N/A") {
+            resolvedCover = data.Poster;
+          }
+          if (resolvedYear === null && typeof data?.Year === "string") {
+            const match = data.Year.match(/\d{4}/);
+            if (match) resolvedYear = Number(match[0]);
+          }
+        }
+      }
+      if ((!resolvedCover || resolvedYear === null) && type === "show") {
+        const url = new URL("https://api.tvmaze.com/singlesearch/shows");
+        url.searchParams.set("q", title.trim());
+        const res = await fetch(url.toString(), { signal: AbortSignal.timeout(3000) });
+        if (res.ok) {
+          const data = await res.json();
+          if (!resolvedCover && data?.image?.medium) {
+            resolvedCover = data.image.medium;
+          }
+          if (resolvedYear === null && typeof data?.premiered === "string") {
+            const match = data.premiered.match(/\d{4}/);
+            if (match) resolvedYear = Number(match[0]);
+          }
+        }
+      }
+    }
+  } catch {}
+
+  return { coverImage: resolvedCover, year: resolvedYear };
+}
+
 function getOrigin(req: Request): string {
   const host = req.headers.get("x-forwarded-host") || req.headers.get("host");
   const proto = req.headers.get("x-forwarded-proto") || "https";
@@ -339,6 +428,11 @@ const TOOLS_MANIFEST = [
         },
         rating: { type: "number", description: "User rating from 1 to 10" },
         notes: { type: "string", description: "Notes or thoughts" },
+        coverImage: { type: "string", description: "Poster or cover image URL (https://...)" },
+        releaseYear: { type: "integer", description: "Release or publication year (e.g. 2024)" },
+        year: { type: "integer", description: "Alias for releaseYear" },
+        progress: { type: "number", description: "Episodes, chapters, or pages completed" },
+        totalEpisodes: { type: "integer", description: "Total episodes or chapters if known" },
       },
     },
     annotations: {
@@ -357,12 +451,13 @@ const TOOLS_MANIFEST = [
   {
     name: "update_watchlist_item",
     title: "Update Watchlist Item",
-    description: "Update the status, rating, or notes for a watchlist item.",
+    description: "Update the status, rating, cover image, release year, progress, or notes for a watchlist item.",
     inputSchema: {
       type: "object",
       required: ["id"],
       properties: {
         id: { type: "string", description: "Unique item ID" },
+        title: { type: "string", description: "Updated title" },
         status: {
           type: "string",
           enum: ["Planned", "In Progress", "Completed", "Dropped"],
@@ -370,6 +465,11 @@ const TOOLS_MANIFEST = [
         },
         rating: { type: "number", description: "Updated rating (1-10)" },
         notes: { type: "string", description: "Updated notes" },
+        coverImage: { type: "string", description: "Updated poster or cover image URL (https://...)" },
+        releaseYear: { type: "integer", description: "Updated release or publication year (e.g. 2024)" },
+        year: { type: "integer", description: "Alias for releaseYear" },
+        progress: { type: "number", description: "Updated episodes, chapters, or pages completed" },
+        totalEpisodes: { type: "integer", description: "Updated total episodes or chapters" },
       },
     },
     annotations: {
@@ -895,6 +995,16 @@ async function executeTool(session: any, name: string, args: Record<string, any>
       return paginate(items, args);
     }
     case "add_watchlist_item": {
+      const rawYear = args.releaseYear !== undefined ? args.releaseYear : args.year;
+      const parsedYear = rawYear != null && Number.isFinite(Number(rawYear)) ? Math.trunc(Number(rawYear)) : null;
+      const rawCover = typeof args.coverImage === "string" ? args.coverImage.trim() : "";
+      const initialCover = /^https?:\/\//i.test(rawCover) ? rawCover : null;
+      const enriched = await resolveWatchlistMetadata(
+        String(args.title || ""),
+        String(args.type || "movie"),
+        initialCover,
+        parsedYear
+      );
       const itemData = {
         title: args.title,
         type: args.type,
@@ -902,8 +1012,8 @@ async function executeTool(session: any, name: string, args: Record<string, any>
         rating: args.rating != null ? Number(args.rating) : null,
         progress: Number(args.progress || 0),
         totalEpisodes: args.totalEpisodes != null ? Number(args.totalEpisodes) : null,
-        coverImage: args.coverImage || null,
-        year: args.year != null ? Number(args.year) : null,
+        coverImage: enriched.coverImage,
+        year: enriched.year,
       };
       const result = await addWatchlistItem(session, itemData);
       if (result?.id) {
@@ -926,9 +1036,27 @@ async function executeTool(session: any, name: string, args: Record<string, any>
     }
     case "update_watchlist_item": {
       const updates: any = {};
+      if (args.title !== undefined && String(args.title).trim()) updates.title = String(args.title).trim();
       if (args.status) updates.status = normalizeWatchStatus(args.status);
       if (args.rating != null) updates.rating = Number(args.rating);
       if (args.progress != null) updates.progress = Number(args.progress);
+      if (args.totalEpisodes !== undefined) {
+        updates.totalEpisodes = args.totalEpisodes != null ? Number(args.totalEpisodes) : null;
+      }
+      if (args.notes !== undefined) {
+        updates.notes = args.notes ? String(args.notes).trim() : null;
+      }
+      if (args.coverImage !== undefined) {
+        if (args.coverImage === null || args.coverImage === "") {
+          updates.coverImage = null;
+        } else if (typeof args.coverImage === "string" && /^https?:\/\//i.test(args.coverImage.trim())) {
+          updates.coverImage = args.coverImage.trim();
+        }
+      }
+      const rawYear = args.releaseYear !== undefined ? args.releaseYear : args.year;
+      if (rawYear !== undefined) {
+        updates.year = rawYear != null && Number.isFinite(Number(rawYear)) ? Math.trunc(Number(rawYear)) : null;
+      }
       const result = await updateWatchlistItem(session, args.id, updates);
       recordDomainEvent({
         eventType: DOMAIN_EVENTS.WATCHLIST_UPDATED,
