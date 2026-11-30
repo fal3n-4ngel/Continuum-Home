@@ -1,9 +1,11 @@
 import React from "react";
+import { Calendar } from "lucide-react";
 import { FamilyMember, SharedSubscription, Subscription } from "@/types";
 import { FriendPicker } from "@/features/friends";
 import { getOwnerSubscriptionCost, getSubLogoUrl } from "@/lib/finance";
 import { isValidEmail } from "@/lib/firebase/validate";
 import { useExpensesStore } from "@/lib/stores/expenses-store";
+import { CalendarSyncModal } from "@/components/modals/CalendarSyncModal";
 
 const DEFAULT_SUB_CATEGORIES = [
   "Subscriptions",
@@ -299,6 +301,7 @@ export const SubscriptionsTab: React.FC<SubscriptionsTabProps> = ({
   isFetchingSubscriptions,
 }) => {
   const [now] = React.useState(() => Date.now());
+  const [showCalModal, setShowCalModal] = React.useState(false);
   const [loggedSharedIds, setLoggedSharedIds] = React.useState<Record<string, boolean>>({});
   const [loggingSharedId, setLoggingSharedId] = React.useState<string | null>(null);
   const [subSearch, setSubSearch] = React.useState("");
@@ -443,16 +446,26 @@ export const SubscriptionsTab: React.FC<SubscriptionsTabProps> = ({
       <div className={BENTO_CARD}>
         <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
           <span className={LABEL_MONO}>Add Recurring Rule / Subscription</span>
-          {syncDueSubscriptions && (
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={syncDueSubscriptions}
-              disabled={isSyncingSubscriptions}
-              className="cursor-pointer rounded-md border border-border-subtle bg-bg-secondary px-3 py-1 text-[11px] font-semibold text-text-primary transition-colors hover:bg-bg-primary disabled:opacity-50"
+              onClick={() => setShowCalModal(true)}
+              className="cursor-pointer inline-flex items-center gap-1.5 rounded-button border border-border-subtle bg-bg-card px-3 py-1 text-[11px] font-medium text-text-primary transition-colors hover:border-border-hover hover:bg-bg-surface-subtle"
             >
-              {isSyncingSubscriptions ? "Syncing..." : "Auto-Post Due Now"}
+              <Calendar className="h-3.5 w-3.5 text-accent-terracotta" />
+              <span>Calendar Sync</span>
             </button>
-          )}
+            {syncDueSubscriptions && (
+              <button
+                type="button"
+                onClick={syncDueSubscriptions}
+                disabled={isSyncingSubscriptions}
+                className="cursor-pointer rounded-button border border-border-subtle bg-bg-secondary px-3 py-1 text-[11px] font-semibold text-text-primary transition-colors hover:bg-bg-primary disabled:opacity-50"
+              >
+                {isSyncingSubscriptions ? "Syncing..." : "Auto-Post Due Now"}
+              </button>
+            )}
+          </div>
         </div>
         <form onSubmit={addSubscription} className="grid grid-cols-2 gap-[9px] md:grid-cols-[1fr_70px_1fr_1fr_1fr_auto] items-end">
           <div className="col-span-2 md:col-span-1 flex flex-col gap-1.5">
@@ -1073,6 +1086,8 @@ export const SubscriptionsTab: React.FC<SubscriptionsTabProps> = ({
           );
         })()}
       </div>
+
+      <CalendarSyncModal isOpen={showCalModal} onClose={() => setShowCalModal(false)} />
     </div>
   );
 };

@@ -200,6 +200,68 @@ export async function adminFindUsersByEmails(emails: string[]): Promise<Map<stri
   return result;
 }
 
+export async function adminGetCalendarTokenVersion(uid: string): Promise<number> {
+  const projectId = getFirebaseProjectId();
+  if (projectId) {
+    const cachedSettings = await cacheGet<{ calendarTokenVersion?: number }>(`settings:${projectId}:${uid}`);
+    if (cachedSettings && typeof cachedSettings.calendarTokenVersion === "number") {
+      return cachedSettings.calendarTokenVersion;
+    }
+  }
+  const db = getAdminDb();
+  let doc = await db.collection("users").doc(uid).collection("settings").doc("preferences").get();
+  if (!doc.exists) {
+    doc = await db.collection("settings").doc(uid).get();
+  }
+  const version = doc.exists ? Number(doc.data()?.calendarTokenVersion) : 1;
+  return Number.isFinite(version) && version >= 1 ? version : 1;
+}
+
+export async function adminRegenerateCalendarToken(uid: string): Promise<number> {
+  const current = await adminGetCalendarTokenVersion(uid);
+  const next = current + 1;
+  const db = getAdminDb();
+  await db
+    .collection("users")
+    .doc(uid)
+    .collection("settings")
+    .doc("preferences")
+    .set({ calendarTokenVersion: next, updatedAt: Date.now() }, { merge: true });
+  const projectId = getFirebaseProjectId();
+  if (projectId) {
+    await cacheInvalidate(`settings:${projectId}:${uid}`).catch(() => {});
+  }
+  return next;
+}
+
+export async function adminListSubscriptionsCached(uid: string): Promise<SubscriptionRecord[]> {
+  const projectId = getFirebaseProjectId();
+  const cacheKey = projectId ? `subscriptions:${projectId}:${uid}` : null;
+  if (cacheKey) {
+    const cached = await cacheGet<SubscriptionRecord[]>(cacheKey);
+    if (cached) return cached;
+  }
+  const records = await adminListSubscriptions(uid);
+  if (cacheKey) {
+    await cacheSet(cacheKey, records, ADMIN_SUBCOLLECTION_CACHE_TTL).catch(() => {});
+  }
+  return records;
+}
+
+export async function adminListSharedSubscriptionsCached(uid: string): Promise<SharedSubscription[]> {
+  const projectId = getFirebaseProjectId();
+  const cacheKey = projectId ? `shared_subscriptions:${projectId}:${uid}` : null;
+  if (cacheKey) {
+    const cached = await cacheGet<SharedSubscription[]>(cacheKey);
+    if (cached) return cached;
+  }
+  const records = await adminListSharedSubscriptions(uid);
+  if (cacheKey) {
+    await cacheSet(cacheKey, records, ADMIN_SUBCOLLECTION_CACHE_TTL).catch(() => {});
+  }
+  return records;
+}
+
 export async function adminListSharedSubscriptions(uid: string): Promise<SharedSubscription[]> {
   const db = getAdminDb();
   const snap = await db.collection("users").doc(uid).collection("shared_subscriptions").get();
@@ -1408,6 +1470,13 @@ export async function adminSaveDailyRecommendation(
 
 export async function adminPurgeUserData(uid: string): Promise<void> {
   const db = getAdminDb();
+  const auth = getAdminAuth();
+
+  let userEmail: string | null = null;
+  try {
+    const userRecord = await auth.getUser(uid);
+    if (userRecord.email) userEmail = userRecord.email.trim().toLowerCase();
+  } catch {}
 
   const expensesSnap = await db.collection("expenses").where("userId", "==", uid).get();
   const expensesBatch = db.batch();
@@ -1452,6 +1521,27 @@ export async function adminPurgeUserData(uid: string): Promise<void> {
     legacyWatchlistSnap.docs.forEach((doc) => wb.delete(doc.ref));
     await wb.commit();
   }
+
+  await db.recursiveDelete(db.collection("users").doc(uid)).catch(() => {});
+  await auth.deleteUser(uid).catch(() => {});
+
+  const projectId = getFirebaseProjectId();
+  await Promise.all([
+    ...(userEmail ? [cacheInvalidate(emailLookupCacheKey(userEmail)).catch(() => {})] : []),
+    cacheInvalidate(sharedSplitsCacheKey(uid)).catch(() => {}),
+    cacheInvalidate(friendRequestsCacheKey(uid)).catch(() => {}),
+    ...(projectId
+      ? [
+          cacheInvalidate(`settings:${projectId}:${uid}`).catch(() => {}),
+          cacheInvalidate(`expenses:v2:${projectId}:${uid}`).catch(() => {}),
+          cacheInvalidate(`subscriptions:${projectId}:${uid}`).catch(() => {}),
+          cacheInvalidate(`shared_subscriptions:${projectId}:${uid}`).catch(() => {}),
+          cacheInvalidate(`friends:${projectId}:${uid}`).catch(() => {}),
+          cacheInvalidate(`portfolio:${projectId}:${uid}`).catch(() => {}),
+          cacheInvalidate(`watchlist:${projectId}:${uid}`).catch(() => {}),
+        ]
+      : []),
+  ]);
 }
 
 export async function adminGetUserCount(): Promise<number> {
