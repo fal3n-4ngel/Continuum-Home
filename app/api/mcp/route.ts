@@ -339,6 +339,11 @@ const TOOLS_MANIFEST = [
         },
         rating: { type: "number", description: "User rating from 1 to 10" },
         notes: { type: "string", description: "Notes or thoughts" },
+        coverImage: { type: "string", description: "Poster or cover image URL (https://...)" },
+        releaseYear: { type: "integer", description: "Release or publication year (e.g. 2024)" },
+        year: { type: "integer", description: "Alias for releaseYear" },
+        progress: { type: "number", description: "Episodes, chapters, or pages completed" },
+        totalEpisodes: { type: "integer", description: "Total episodes or chapters if known" },
       },
     },
     annotations: {
@@ -357,12 +362,13 @@ const TOOLS_MANIFEST = [
   {
     name: "update_watchlist_item",
     title: "Update Watchlist Item",
-    description: "Update the status, rating, or notes for a watchlist item.",
+    description: "Update the status, rating, cover image, release year, progress, or notes for a watchlist item.",
     inputSchema: {
       type: "object",
       required: ["id"],
       properties: {
         id: { type: "string", description: "Unique item ID" },
+        title: { type: "string", description: "Updated title" },
         status: {
           type: "string",
           enum: ["Planned", "In Progress", "Completed", "Dropped"],
@@ -370,6 +376,11 @@ const TOOLS_MANIFEST = [
         },
         rating: { type: "number", description: "Updated rating (1-10)" },
         notes: { type: "string", description: "Updated notes" },
+        coverImage: { type: "string", description: "Updated poster or cover image URL (https://...)" },
+        releaseYear: { type: "integer", description: "Updated release or publication year (e.g. 2024)" },
+        year: { type: "integer", description: "Alias for releaseYear" },
+        progress: { type: "number", description: "Updated episodes, chapters, or pages completed" },
+        totalEpisodes: { type: "integer", description: "Updated total episodes or chapters" },
       },
     },
     annotations: {
@@ -895,6 +906,10 @@ async function executeTool(session: any, name: string, args: Record<string, any>
       return paginate(items, args);
     }
     case "add_watchlist_item": {
+      const rawYear = args.releaseYear !== undefined ? args.releaseYear : args.year;
+      const parsedYear = rawYear != null && Number.isFinite(Number(rawYear)) ? Math.trunc(Number(rawYear)) : null;
+      const rawCover = typeof args.coverImage === "string" ? args.coverImage.trim() : "";
+      const coverImage = /^https?:\/\//i.test(rawCover) ? rawCover : null;
       const itemData = {
         title: args.title,
         type: args.type,
@@ -902,8 +917,8 @@ async function executeTool(session: any, name: string, args: Record<string, any>
         rating: args.rating != null ? Number(args.rating) : null,
         progress: Number(args.progress || 0),
         totalEpisodes: args.totalEpisodes != null ? Number(args.totalEpisodes) : null,
-        coverImage: args.coverImage || null,
-        year: args.year != null ? Number(args.year) : null,
+        coverImage,
+        year: parsedYear,
       };
       const result = await addWatchlistItem(session, itemData);
       if (result?.id) {
@@ -926,9 +941,27 @@ async function executeTool(session: any, name: string, args: Record<string, any>
     }
     case "update_watchlist_item": {
       const updates: any = {};
+      if (args.title !== undefined && String(args.title).trim()) updates.title = String(args.title).trim();
       if (args.status) updates.status = normalizeWatchStatus(args.status);
       if (args.rating != null) updates.rating = Number(args.rating);
       if (args.progress != null) updates.progress = Number(args.progress);
+      if (args.totalEpisodes !== undefined) {
+        updates.totalEpisodes = args.totalEpisodes != null ? Number(args.totalEpisodes) : null;
+      }
+      if (args.notes !== undefined) {
+        updates.notes = args.notes ? String(args.notes).trim() : null;
+      }
+      if (args.coverImage !== undefined) {
+        if (args.coverImage === null || args.coverImage === "") {
+          updates.coverImage = null;
+        } else if (typeof args.coverImage === "string" && /^https?:\/\//i.test(args.coverImage.trim())) {
+          updates.coverImage = args.coverImage.trim();
+        }
+      }
+      const rawYear = args.releaseYear !== undefined ? args.releaseYear : args.year;
+      if (rawYear !== undefined) {
+        updates.year = rawYear != null && Number.isFinite(Number(rawYear)) ? Math.trunc(Number(rawYear)) : null;
+      }
       const result = await updateWatchlistItem(session, args.id, updates);
       recordDomainEvent({
         eventType: DOMAIN_EVENTS.WATCHLIST_UPDATED,
