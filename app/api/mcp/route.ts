@@ -26,6 +26,8 @@ import {
 } from "@/lib/firebase/firebase-admin";
 import { addFriendForSession, resolveFriendSplitsForSession, respondFriendRequestForSession } from "@/lib/services/friends.service";
 import { recordDomainEvent, DOMAIN_EVENTS } from "@/lib/domain-events";
+import { notifyError } from "@/lib/utils/error-notifier";
+import { ApiError } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -48,6 +50,24 @@ function normalizeMcpSplits(raw: unknown) {
         : {}),
       status: (s.status === "settled" ? "settled" : "open") as "open" | "settled",
     }));
+}
+
+function normalizeMcpTags(raw: unknown): string[] | undefined {
+  if (raw === null) return [];
+  if (!Array.isArray(raw)) return undefined;
+  const seen = new Set<string>();
+  const tags: string[] = [];
+  for (const item of raw) {
+    if (typeof item !== "string") continue;
+    const trimmed = item.trim().slice(0, 40);
+    if (!trimmed) continue;
+    const key = trimmed.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    tags.push(trimmed);
+    if (tags.length >= 20) break;
+  }
+  return tags;
 }
 
 function getOrigin(req: Request): string {
@@ -202,6 +222,12 @@ const TOOLS_MANIFEST = [
         category: { type: "string", description: "Category (e.g. Food, Groceries, Rent, Utilities, Transport)" },
         date: { type: "string", description: "Date of expense in YYYY-MM-DD format (defaults to today)" },
         notes: { type: "string", description: "Additional notes" },
+        type: { type: "string", enum: ["expense", "income"], description: "Entry type (defaults to expense)" },
+        tags: {
+          type: "array",
+          description: "Optional tags for categorizing or filtering (e.g. ['weekend', 'trip'])",
+          items: { type: "string" },
+        },
         splits: {
           type: "array",
           description: "Optional split participants (friends or categories). Saved friends are automatically matched by name/email.",
@@ -589,6 +615,11 @@ const TOOLS_MANIFEST = [
         category: { type: "string" },
         date: { type: "string" },
         notes: { type: "string" },
+        tags: {
+          type: "array",
+          description: "Updated tags list (pass [] to clear tags)",
+          items: { type: "string" },
+        },
         splits: {
           type: "array",
           items: {
@@ -773,7 +804,7 @@ async function executeTool(session: any, name: string, args: Record<string, any>
         date: resolvedDate,
         notes: args.notes,
         type: args.type === "income" ? "income" : "expense",
-        tags: Array.isArray(args.tags) ? args.tags : undefined,
+        tags: normalizeMcpTags(args.tags),
         ...(splits && splits.length > 0 ? { splits } : {}),
       });
       if (result?.id && splits && splits.some((s: any) => s.friendEmail)) {
@@ -1123,6 +1154,8 @@ async function executeTool(session: any, name: string, args: Record<string, any>
       if (args.category !== undefined) patch.category = args.category ? String(args.category).trim() : null;
       if (args.date !== undefined) patch.date = args.date ? String(args.date).trim() : null;
       if (args.notes !== undefined) patch.notes = args.notes ? String(args.notes).trim() : null;
+      const normalizedTags = normalizeMcpTags(args.tags);
+      if (normalizedTags !== undefined) patch.tags = normalizedTags;
       if (splits !== undefined) patch.splits = splits;
       const result = await updateExpense(session, id, patch);
       recordDomainEvent({
@@ -1360,6 +1393,13 @@ export async function POST(req: NextRequest) {
           },
         };
       } catch (err: any) {
+        notifyError({
+          context: `MCP Tool: ${toolName}`,
+          error: err,
+          status: err instanceof ApiError ? err.status : 500,
+          userId: session.uid,
+          userEmail: session.user?.email || session.email || null,
+        });
         return {
           jsonrpc: "2.0",
           id,

@@ -66,11 +66,18 @@ export function withUser(
 ): Handler {
   return withErrors(label, async (req, ctx) => {
     const session = await requireUser(req);
-    const res = await handler(req, session, ctx);
-    if (isLegacyCustomGptRequest(req) && !req.nextUrl.pathname.startsWith("/api/mcp")) {
-      return attachLegacyGptDeprecation(res);
+    try {
+      const res = await handler(req, session, ctx);
+      if (isLegacyCustomGptRequest(req) && !req.nextUrl.pathname.startsWith("/api/mcp")) {
+        return attachLegacyGptDeprecation(res);
+      }
+      return res;
+    } catch (error) {
+      return toErrorResponse(error, label, {
+        userId: session.uid,
+        userEmail: session.user?.email ?? null,
+      });
     }
-    return res;
   });
 }
 

@@ -33,6 +33,8 @@ export interface ErrorNoticeOptions {
   context: string;
   error: unknown;
   status?: number;
+  userId?: string | null;
+  userEmail?: string | null;
   extraFields?: Record<string, string>;
   isCritical?: boolean;
 }

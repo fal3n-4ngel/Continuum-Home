@@ -6,10 +6,12 @@ import { DomainEvent } from "./types";
 const DEFAULT_MONOLITH_API_URL = "https://monolith-postbacks.adithyakrishnan.com";
 const MAX_BODY_BYTES = 16_000;
 const TIMEOUT_MS = 10_000;
+const RETRY_DELAY_MS = process.env.VITEST ? 15 : 750;
 const MAX_QUEUED_EVENTS = 50;
 const ALERT_THROTTLE_MS = 15 * 60 * 1000;
 
 let mutedUntil = 0;
+let lastWarnSentAt = 0;
 let lastAlertSentAt = 0;
 const recentEvents = new Map<string, number>();
 const DUP_WINDOW_MS = 500;
@@ -41,22 +43,106 @@ function queueFailedEvent(event: DomainEvent): void {
   }
 }
 
-function triggerPostbackAlert(endpoint: string, eventType: string, reason: string, status: number): void {
+function triggerColdStartWarn(
+  endpoint: string,
+  event: DomainEvent,
+  reason: string,
+  status: number
+): void {
+  const now = Date.now();
+  if (now - lastWarnSentAt < ALERT_THROTTLE_MS) return;
+  lastWarnSentAt = now;
+
+  notifyError({
+    context: "Monolith Domain Event Postback (Cold Start)",
+    error: new Error(`Initial postback attempt failed, retrying: ${reason}`),
+    status,
+    isCritical: false,
+    userId: event.userId,
+    userEmail: event.userEmail ?? null,
+    extraFields: {
+      Endpoint: endpoint,
+      "Failed Event": event.eventType,
+      Attempt: "1/2 (Retrying)",
+    },
+  });
+}
+
+function triggerPostbackAlert(
+  endpoint: string,
+  event: DomainEvent,
+  reason: string,
+  status: number
+): void {
   const now = Date.now();
   if (now - lastAlertSentAt < ALERT_THROTTLE_MS) return;
   lastAlertSentAt = now;
 
   notifyError({
     context: "Monolith Domain Event Postback",
-    error: new Error(`Domain event postback failed: ${reason}`),
+    error: new Error(`Domain event postback failed after retry: ${reason}`),
     status,
     isCritical: true,
+    userId: event.userId,
+    userEmail: event.userEmail ?? null,
     extraFields: {
       Endpoint: endpoint,
-      "Failed Event": eventType,
+      "Failed Event": event.eventType,
+      Attempt: "2/2 (Failed)",
       "Queued Events": String(pendingEvents.length + 1),
     },
   });
+}
+
+type AttemptOutcome =
+  | { kind: "ok" }
+  | { kind: "drop" }
+  | { kind: "rate_limited"; retryAfter: number }
+  | { kind: "retryable"; reason: string; status: number };
+
+async function sendSingleAttempt(
+  endpoint: string,
+  auth: Record<string, string>,
+  body: string,
+  eventType: string,
+  verbose: boolean
+): Promise<AttemptOutcome> {
+  try {
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...auth },
+      body,
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+
+    if (!response) {
+      return { kind: "retryable", reason: "Empty response", status: 503 };
+    }
+
+    if (response.status === 429) {
+      const retryAfter = Number(response.headers?.get("Retry-After")) || 60;
+      return { kind: "rate_limited", retryAfter };
+    }
+
+    if (response.status === 400) {
+      console.warn(`[DomainEvent] Rejected "${eventType}" — not in monolith allowlist`);
+      return { kind: "drop" };
+    }
+
+    if (!response.ok) {
+      return {
+        kind: "retryable",
+        reason: `HTTP ${response.status} ${response.statusText}`,
+        status: response.status,
+      };
+    }
+
+    if (verbose) console.log(`[DomainEvent] ${response.status} — ${eventType}`);
+    return { kind: "ok" };
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : String(error);
+    return { kind: "retryable", reason: msg, status: 503 };
+  }
 }
 
 async function dispatchPostback(event: DomainEvent): Promise<boolean> {
@@ -94,41 +180,34 @@ async function dispatchPostback(event: DomainEvent): Promise<boolean> {
     return false;
   }
 
-  try {
-    const response = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", ...auth },
-      body,
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
-
-    if (response.status === 429) {
-      const retryAfter = Number(response.headers.get("Retry-After")) || 60;
-      mutedUntil = Date.now() + retryAfter * 1000;
-      if (verbose) console.warn(`[DomainEvent] Rate limited; muted for ${retryAfter}s`);
-      return false;
-    }
-
-    if (response.status === 400) {
-      console.warn(`[DomainEvent] Rejected "${event.eventType}" — not in monolith allowlist`);
-      return false;
-    }
-
-    if (!response.ok) {
-      triggerPostbackAlert(endpoint, event.eventType, `HTTP ${response.status} ${response.statusText}`, response.status);
-      queueFailedEvent(event);
-      return false;
-    }
-
-    if (verbose) console.log(`[DomainEvent] ${response.status} — ${event.eventType}`);
-    return true;
-  } catch (error) {
-    const msg = error instanceof Error ? error.message : String(error);
-    if (verbose) console.warn("[DomainEvent] Delivery failed:", msg);
-    triggerPostbackAlert(endpoint, event.eventType, msg, 503);
-    queueFailedEvent(event);
+  const first = await sendSingleAttempt(endpoint, auth, body, event.eventType, verbose);
+  if (first.kind === "ok") return true;
+  if (first.kind === "drop") return false;
+  if (first.kind === "rate_limited") {
+    mutedUntil = Date.now() + first.retryAfter * 1000;
+    if (verbose) console.warn(`[DomainEvent] Rate limited; muted for ${first.retryAfter}s`);
     return false;
   }
+
+  // First attempt failed with transient/cold-start error: emit non-critical warning and retry once
+  if (verbose) console.warn("[DomainEvent] Cold-start / transient attempt failed, retrying:", first.reason);
+  triggerColdStartWarn(endpoint, event, first.reason, first.status);
+
+  await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
+
+  const second = await sendSingleAttempt(endpoint, auth, body, event.eventType, verbose);
+  if (second.kind === "ok") return true;
+  if (second.kind === "drop") return false;
+  if (second.kind === "rate_limited") {
+    mutedUntil = Date.now() + second.retryAfter * 1000;
+    if (verbose) console.warn(`[DomainEvent] Rate limited; muted for ${second.retryAfter}s`);
+    return false;
+  }
+
+  if (verbose) console.warn("[DomainEvent] Delivery failed after retry:", second.reason);
+  triggerPostbackAlert(endpoint, event, second.reason, second.status);
+  queueFailedEvent(event);
+  return false;
 }
 
 export async function flushPendingDomainEvents(): Promise<{ flushed: number; remaining: number }> {
@@ -154,6 +233,7 @@ export function getPendingDomainEventsCount(): number {
 
 export function resetDomainEventStateForTesting(): void {
   pendingEvents.length = 0;
+  lastWarnSentAt = 0;
   lastAlertSentAt = 0;
   mutedUntil = 0;
   recentEvents.clear();

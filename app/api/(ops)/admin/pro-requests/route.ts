@@ -107,6 +107,7 @@ export async function POST(req: NextRequest) {
         }
       }
 
+      await cacheInvalidate("admin:pro-users:v1").catch(() => {});
       try {
         const rawConfig = env.FIREBASE_CONFIG;
         if (rawConfig) {

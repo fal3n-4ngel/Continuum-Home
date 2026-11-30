@@ -36,7 +36,7 @@ describe("Domain Events Client Resilience & Retry Queue", () => {
     }
   });
 
-  it("queues events and triggers Discord error alert when postback returns 503", async () => {
+  it("emits cold-start warn on first failure, retries, and escalates to critical alert if retry fails", async () => {
     globalThis.fetch = vi.fn().mockResolvedValue({
       ok: false,
       status: 503,
@@ -50,15 +50,56 @@ describe("Domain Events Client Resilience & Retry Queue", () => {
       payload: { amount: 50 },
     });
 
-    await new Promise((r) => setTimeout(r, 20));
+    await new Promise((r) => setTimeout(r, 50));
 
     expect(getPendingDomainEventsCount()).toBe(1);
-    expect(errorNotifier.notifyError).toHaveBeenCalledTimes(1);
-    expect(errorNotifier.notifyError).toHaveBeenCalledWith(
+    expect(errorNotifier.notifyError).toHaveBeenCalledTimes(2);
+    expect(errorNotifier.notifyError).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        context: "Monolith Domain Event Postback (Cold Start)",
+        status: 503,
+        isCritical: false,
+        userId: "user-123",
+      })
+    );
+    expect(errorNotifier.notifyError).toHaveBeenNthCalledWith(
+      2,
       expect.objectContaining({
         context: "Monolith Domain Event Postback",
         status: 503,
         isCritical: true,
+        userId: "user-123",
+      })
+    );
+  });
+
+  it("only emits cold-start warning when retry succeeds after initial timeout", async () => {
+    globalThis.fetch = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("The operation was aborted due to timeout"))
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        statusText: "OK",
+      } as Response);
+
+    recordDomainEvent({
+      eventType: DOMAIN_EVENTS.EXPENSE_CREATED,
+      userId: "user-cold",
+      entityId: "exp-cold-1",
+    });
+
+    await new Promise((r) => setTimeout(r, 50));
+
+    expect(getPendingDomainEventsCount()).toBe(0);
+    expect(errorNotifier.notifyError).toHaveBeenCalledTimes(1);
+    expect(errorNotifier.notifyError).toHaveBeenCalledWith(
+      expect.objectContaining({
+        context: "Monolith Domain Event Postback (Cold Start)",
+        status: 503,
+        isCritical: false,
+        userId: "user-cold",
       })
     );
   });
@@ -75,21 +116,21 @@ describe("Domain Events Client Resilience & Retry Queue", () => {
       userId: "user-123",
       entityId: "exp-10",
     });
-    await new Promise((r) => setTimeout(r, 20));
+    await new Promise((r) => setTimeout(r, 50));
 
     recordDomainEvent({
       eventType: DOMAIN_EVENTS.EXPENSE_UPDATED,
       userId: "user-123",
       entityId: "exp-11",
     });
-    await new Promise((r) => setTimeout(r, 20));
+    await new Promise((r) => setTimeout(r, 50));
 
     expect(getPendingDomainEventsCount()).toBe(2);
-    expect(errorNotifier.notifyError).toHaveBeenCalledTimes(1);
+    expect(errorNotifier.notifyError).toHaveBeenCalledTimes(2);
   });
 
   it("flushes pending events successfully when postback service recovers", async () => {
-    globalThis.fetch = vi.fn().mockResolvedValueOnce({
+    globalThis.fetch = vi.fn().mockResolvedValue({
       ok: false,
       status: 503,
       statusText: "Service Unavailable",
@@ -100,7 +141,7 @@ describe("Domain Events Client Resilience & Retry Queue", () => {
       userId: "user-123",
       entityId: "exp-20",
     });
-    await new Promise((r) => setTimeout(r, 20));
+    await new Promise((r) => setTimeout(r, 50));
 
     expect(getPendingDomainEventsCount()).toBe(1);
 

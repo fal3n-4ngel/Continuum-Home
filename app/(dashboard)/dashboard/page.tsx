@@ -597,6 +597,7 @@ export default function Dashboard() {
                     isEnrichingPosters={media.isEnrichingPosters}
                     onItemClick={(item) => setSelectedMediaItem(item)}
                     idToken={user?.idToken}
+                    aiOptOut={settings.aiOptOut}
                     openDataCorrection={() => setIsDataCorrectionOpen(true)}
                   />
                 )}
@@ -619,6 +620,7 @@ export default function Dashboard() {
                     isEnrichingBookCovers={media.isEnrichingBookCovers}
                     onItemClick={setSelectedMediaItem}
                     idToken={user?.idToken}
+                    aiOptOut={settings.aiOptOut}
                     openGoodreadsModal={() => media.setShowGoodreadsModal(true)}
                   />
                 )}

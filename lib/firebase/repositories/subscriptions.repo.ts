@@ -167,9 +167,17 @@ export async function getSubscription(session: Session, id: string): Promise<Sub
   }
 }
 
+export function sharedSubscriptionCacheKey(session: Session): string {
+  return `shared_subscriptions:${session.config.projectId}:${session.uid}`;
+}
+
 export async function listSharedSubscriptions(session: Session): Promise<SharedSubscription[]> {
+  const cacheKey = sharedSubscriptionCacheKey(session);
+  const cached = await cacheGet<SharedSubscription[]>(cacheKey);
+  if (cached) return cached;
+
   const rows = await listSubcollectionDocs(session, "shared_subscriptions");
-  return rows
+  const records = rows
     .map(({ id, data }) => ({
       id,
       sourceKey: String(data.sourceKey || id),
@@ -187,6 +195,8 @@ export async function listSharedSubscriptions(session: Session): Promise<SharedS
       updatedAt: typeof data.updatedAt === "number" ? data.updatedAt : 0,
     }))
     .sort((a, b) => a.nextBillingDate.localeCompare(b.nextBillingDate));
+  await cacheSet(cacheKey, records, SUBSCRIPTION_CACHE_TTL);
+  return records;
 }
 
 export async function dismissSharedSubscription(session: Session, id: string) {
@@ -194,5 +204,6 @@ export async function dismissSharedSubscription(session: Session, id: string) {
   await fsFetch(session, `${userPath(session, "shared_subscriptions", id)}?currentDocument.exists=true`, {
     method: "DELETE",
   });
+  await cacheInvalidate(sharedSubscriptionCacheKey(session));
   return { id };
 }

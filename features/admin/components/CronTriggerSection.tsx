@@ -1,5 +1,5 @@
 import React from "react";
-import { Mail, AlertTriangle, Bell, BarChart2, Sparkles, Users, Eye, X } from "lucide-react";
+import { Mail, Bell, BarChart2, Sparkles, Users, Eye, X, Play } from "lucide-react";
 
 interface CronTriggerSectionProps {
   previewLoading: boolean;
@@ -8,6 +8,72 @@ interface CronTriggerSectionProps {
   handleProductionCronClick: (id: string, title: string) => void;
   viewEmailPreview?: (id: string) => Promise<{ subject: string; html: string } | null>;
 }
+
+const CRON_TASKS = [
+  {
+    id: "subscriptions",
+    previewId: "subscriptions",
+    title: "Subscription Warnings",
+    desc: "Alerts users of subscriptions renewing in 2–3 days.",
+    icon: <Bell className="h-3.5 w-3.5 text-amber-700 dark:text-amber-400" />,
+    hasPreview: true,
+    hasCron: true,
+  },
+  {
+    id: "subscriptions_family",
+    previewId: "subscriptions_family",
+    title: "Family Plan Reminder (User)",
+    desc: "Payment reminder sent to Continuum family members.",
+    icon: <Users className="h-3.5 w-3.5 text-text-secondary" />,
+    hasPreview: true,
+    hasCron: false,
+  },
+  {
+    id: "subscriptions_family_guest",
+    previewId: "subscriptions_family_guest",
+    title: "Family Plan Reminder (Guest)",
+    desc: "Payment reminder sent to non-Continuum family members.",
+    icon: <Users className="h-3.5 w-3.5 text-text-secondary" />,
+    hasPreview: true,
+    hasCron: false,
+  },
+  {
+    id: "expenses_weekly",
+    previewId: "expenses_weekly",
+    title: "Weekly Expense Summary",
+    desc: "7-day category summary and burn rate digest.",
+    icon: <BarChart2 className="h-3.5 w-3.5 text-accent-terracotta" />,
+    hasPreview: true,
+    hasCron: true,
+  },
+  {
+    id: "expenses_monthly",
+    previewId: "expenses_monthly",
+    title: "Monthly Expense Summary",
+    desc: "30-day top outflows and category breakdown.",
+    icon: <BarChart2 className="h-3.5 w-3.5 text-accent-terracotta" />,
+    hasPreview: true,
+    hasCron: true,
+  },
+  {
+    id: "portfolio",
+    previewId: "portfolio",
+    title: "Daily Portfolio Wrap",
+    desc: "Stock valuations and daily close Net P&L email.",
+    icon: <Mail className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />,
+    hasPreview: true,
+    hasCron: true,
+  },
+  {
+    id: "recommendations",
+    previewId: null,
+    title: "Daily AI Recommendations",
+    desc: "Refreshes watchlist suggestions for active users.",
+    icon: <Sparkles className="h-3.5 w-3.5 text-text-secondary" />,
+    hasPreview: false,
+    hasCron: true,
+  },
+];
 
 export const CronTriggerSection: React.FC<CronTriggerSectionProps> = ({
   previewLoading,
@@ -26,127 +92,62 @@ export const CronTriggerSection: React.FC<CronTriggerSectionProps> = ({
     setViewingId(null);
     if (data) setModalPreview(data);
   };
+
   return (
-    <div className="flex flex-col gap-4 rounded-none border-2 border-border-subtle bg-bg-card p-6 shadow-subtle">
-      <h3 className="font-serif text-base font-medium italic text-text-primary flex items-center gap-2 border-b-2 border-border-subtle pb-3">
-        <Mail className="h-4 w-4" /> Trigger Automated Crons
-      </h3>
-      <p className="text-[12.5px] leading-relaxed text-text-secondary">
-        Manually trigger automated tasks. This fires notifications and emails to registered cloud users.
-      </p>
-
-      <div className="flex flex-col gap-3.5 mt-2">
+    <div className="rounded-card border border-border-subtle bg-bg-card shadow-subtle overflow-hidden">
+      <div className="flex items-center justify-between border-b border-border-subtle px-5 py-3.5">
         <div className="flex items-center gap-2">
-          <div className="flex-1 border-t-2 border-border-subtle" />
-          <span className="font-mono text-[8.5px] font-bold text-rose-500 dark:text-rose-400 tracking-widest flex items-center gap-1.5 uppercase">
-            <AlertTriangle className="h-3 w-3 text-rose-500 dark:text-rose-400" /> Production Crons
-          </span>
-          <div className="flex-1 border-t-2 border-border-subtle" />
+          <Mail className="h-4 w-4 text-text-secondary" />
+          <h3 className="font-serif text-base font-medium italic text-text-primary">Automated Crons &amp; Email Previews</h3>
         </div>
+        <span className="font-mono text-[10px] uppercase tracking-wider text-text-muted">Manual Dispatch</span>
+      </div>
 
-        {[
-          {
-            id: "subscriptions",
-            previewId: "subscriptions",
-            title: "Subscription Warnings",
-            desc: "Alerts users of subscriptions renewing in 2-3 days.",
-            icon: <Bell className="h-4 w-4 text-text-secondary" />,
-            hasPreview: true,
-            hasCron: true,
-          },
-          {
-            id: "subscriptions_family",
-            previewId: "subscriptions_family",
-            title: "Family Plan Reminder (Continuum User)",
-            desc: "Payment reminder sent to family members with a Continuum account.",
-            icon: <Users className="h-4 w-4 text-text-secondary" />,
-            hasPreview: true,
-            hasCron: false,
-          },
-          {
-            id: "subscriptions_family_guest",
-            previewId: "subscriptions_family_guest",
-            title: "Family Plan Reminder (Guest)",
-            desc: "Payment reminder sent to non-Continuum family members.",
-            icon: <Users className="h-4 w-4 text-text-secondary" />,
-            hasPreview: true,
-            hasCron: false,
-          },
-          {
-            id: "expenses_weekly",
-            previewId: "expenses_weekly",
-            title: "Weekly Expense Summary",
-            desc: "Dispatches 7-day category summary and burn rate.",
-            icon: <BarChart2 className="h-4 w-4 text-text-secondary" />,
-            hasPreview: true,
-            hasCron: true,
-          },
-          {
-            id: "expenses_monthly",
-            previewId: "expenses_monthly",
-            title: "Monthly Expense Summary",
-            desc: "Dispatches 30-day top outflows and category charts.",
-            icon: <BarChart2 className="h-4 w-4 text-text-secondary" />,
-            hasPreview: true,
-            hasCron: true,
-          },
-          {
-            id: "portfolio",
-            previewId: "portfolio",
-            title: "Daily Portfolio Wrap",
-            desc: "Calculates stock valuations and emails daily close Net P&L.",
-            icon: <Mail className="h-4 w-4 text-text-secondary" />,
-            hasPreview: true,
-            hasCron: true,
-          },
-          {
-            id: "recommendations",
-            previewId: null,
-            title: "Daily AI Recommendations",
-            desc: "Refreshes system suggestions for watchlist additions.",
-            icon: <Sparkles className="h-4 w-4 text-text-secondary" />,
-            hasPreview: false,
-            hasCron: true,
-          },
-        ].map((task) => (
+      <div className="divide-y divide-border-subtle">
+        {CRON_TASKS.map((task) => (
           <div
             key={task.id}
-            className="rounded-none border-2 border-border-subtle bg-bg-primary/20 p-3.5 hover:bg-bg-primary/40 hover:border-text-primary/30 transition-colors flex justify-between items-center gap-4"
+            className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-3 hover:bg-bg-surface-subtle/50 transition-colors"
           >
             <div className="min-w-0">
-              <h4 className="text-[13px] font-bold text-text-primary flex items-center gap-2">
-                {task.icon} {task.title}
-              </h4>
-              <p className="text-[11px] text-text-secondary mt-0.5 leading-relaxed">{task.desc}</p>
+              <div className="flex items-center gap-2">
+                {task.icon}
+                <h4 className="text-[13px] font-semibold text-text-primary">{task.title}</h4>
+              </div>
+              <p className="text-[11px] text-text-secondary mt-0.5">{task.desc}</p>
             </div>
-            <div className="shrink-0 flex items-center gap-2">
+
+            <div className="shrink-0 flex items-center gap-2 self-end sm:self-center">
               {task.hasPreview && viewEmailPreview && (
                 <button
+                  type="button"
                   disabled={viewingId !== null}
                   onClick={() => handleView(task.previewId!)}
-                  className="cursor-pointer inline-flex items-center gap-1 rounded-none border border-border-subtle bg-bg-card text-[10.5px] font-semibold text-text-primary px-2.5 py-1.5 transition-all hover:bg-bg-primary hover:border-text-primary disabled:opacity-50 disabled:cursor-not-allowed"
-                  title="Render email preview in browser"
+                  className="cursor-pointer inline-flex items-center gap-1 rounded-button border border-border-subtle bg-bg-card px-2.5 py-1 text-[11px] font-medium text-text-primary hover:border-border-hover hover:bg-bg-surface-subtle transition-colors disabled:opacity-50"
                 >
                   <Eye className="h-3 w-3" />
-                  {viewingId === task.previewId ? "..." : "View"}
+                  <span>{viewingId === task.previewId ? "…" : "Preview"}</span>
                 </button>
               )}
               {task.hasPreview && (
                 <button
+                  type="button"
                   disabled={previewLoading || cronRunning !== null}
                   onClick={() => sendPreviewEmail(task.previewId!)}
-                  className="cursor-pointer rounded-none border border-border-subtle bg-bg-card text-[10.5px] font-semibold text-text-primary px-2.5 py-1.5 transition-all hover:bg-bg-primary hover:border-text-primary disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="cursor-pointer rounded-button border border-border-subtle bg-bg-card px-2.5 py-1 text-[11px] font-medium text-text-primary hover:border-border-hover hover:bg-bg-surface-subtle transition-colors disabled:opacity-50"
                 >
-                  {previewLoading ? "..." : "Send Test"}
+                  {previewLoading ? "…" : "Send Test"}
                 </button>
               )}
               {task.hasCron && (
                 <button
+                  type="button"
                   disabled={cronRunning !== null}
                   onClick={() => handleProductionCronClick(task.id, task.title)}
-                  className="cursor-pointer rounded-none border border-rose-500/40 bg-rose-500/10 text-[10.5px] font-semibold text-rose-600 dark:text-rose-400 px-2.5 py-1.5 transition-all hover:bg-rose-600 hover:text-white dark:hover:bg-rose-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="cursor-pointer inline-flex items-center gap-1 rounded-button border border-rose-500/30 bg-rose-500/8 px-2.5 py-1 text-[11px] font-semibold text-rose-700 dark:text-rose-400 hover:bg-rose-600 hover:text-white transition-colors disabled:opacity-50"
                 >
-                  {cronRunning === task.id ? "Running..." : "Run"}
+                  <Play className="h-2.5 w-2.5" />
+                  <span>{cronRunning === task.id ? "Running…" : "Run"}</span>
                 </button>
               )}
             </div>
@@ -155,17 +156,23 @@ export const CronTriggerSection: React.FC<CronTriggerSectionProps> = ({
       </div>
 
       {modalPreview && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
-          <div className="flex h-[85vh] w-full max-w-3xl flex-col border-2 border-border-subtle bg-bg-card shadow-2xl">
-            <div className="flex items-center justify-between border-b-2 border-border-subtle px-4 py-3">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+          onClick={() => setModalPreview(null)}
+        >
+          <div
+            className="flex h-[85vh] w-full max-w-3xl flex-col rounded-card border border-border-subtle bg-bg-card shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-border-subtle px-4 py-3">
               <div className="min-w-0">
-                <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-text-muted">Email Preview</span>
+                <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-text-muted">Email Preview</span>
                 <p className="truncate text-xs font-semibold text-text-primary">{modalPreview.subject}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setModalPreview(null)}
-                className="cursor-pointer border border-border-subtle bg-bg-primary p-1.5 text-text-secondary hover:text-text-primary"
+                className="cursor-pointer rounded-button border border-border-subtle bg-bg-surface-subtle p-1.5 text-text-secondary hover:text-text-primary"
                 aria-label="Close email preview"
               >
                 <X className="h-4 w-4" />

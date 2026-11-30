@@ -39,6 +39,7 @@ interface WatchlistTabProps {
   isEnrichingPosters?: boolean;
   onItemClick: (item: WatchlistItem) => void;
   idToken?: string;
+  aiOptOut?: boolean;
   openDataCorrection?: () => void;
 }
 
@@ -96,6 +97,7 @@ export const WatchlistTab: React.FC<WatchlistTabProps> = ({
   isEnrichingPosters = false,
   onItemClick,
   idToken,
+  aiOptOut,
   openDataCorrection,
 }) => {
   const exportLetterboxdCSV = () => {
@@ -253,12 +255,20 @@ export const WatchlistTab: React.FC<WatchlistTabProps> = ({
   const [rec, setRec] = React.useState<AIRecommendation | null>(null);
   const [recLoading, setRecLoading] = React.useState(false);
   const [recError, setRecError] = React.useState<string | null>(null);
+  const [recOptedOut, setRecOptedOut] = React.useState(Boolean(aiOptOut));
   const [isLogged, setIsLogged] = React.useState(false);
   const [ratingInput, setRatingInput] = React.useState<string>("8");
   const [showRatingSelector, setShowRatingSelector] = React.useState(false);
   const [logActionLoading, setLogActionLoading] = React.useState(false);
 
   React.useEffect(() => {
+    if (aiOptOut) {
+      setRecOptedOut(true);
+      setRecLoading(false);
+      setRec(null);
+      return;
+    }
+    setRecOptedOut(false);
     if (!idToken) return;
 
     setRec(null);
@@ -278,6 +288,11 @@ export const WatchlistTab: React.FC<WatchlistTabProps> = ({
         return res.json();
       })
       .then((data) => {
+        if (data.aiOptOut) {
+          setRecOptedOut(true);
+          setRec(null);
+          return;
+        }
         const recommendation = data.recommendation || null;
         if (recommendation) {
           setRec(recommendation);
@@ -291,7 +306,7 @@ export const WatchlistTab: React.FC<WatchlistTabProps> = ({
       .finally(() => {
         setRecLoading(false);
       });
-  }, [activeCategoryTab, idToken]);
+  }, [activeCategoryTab, idToken, aiOptOut]);
 
   const logRecommendation = async (status: "completed" | "dropped") => {
     if (!rec) return;
@@ -557,7 +572,19 @@ export const WatchlistTab: React.FC<WatchlistTabProps> = ({
             Get 1 personalized suggestion for today based on your {activeCategoryTab === "movie" ? "movies" : activeCategoryTab === "show" ? "shows" : "anime"} watch history.
           </p>
 
-          {recLoading ? (
+          {recOptedOut || aiOptOut ? (
+            <div className="rounded-lg border border-border-subtle bg-bg-surface-subtle/50 px-3.5 py-3 flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-text-primary">AI Recommendations Opted Out</p>
+                <p className="text-[11px] text-text-muted mt-0.5">
+                  AI features are disabled in Settings. Re-enable them anytime to get daily picks.
+                </p>
+              </div>
+              <span className="shrink-0 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-800 dark:text-emerald-300">
+                Opted Out
+              </span>
+            </div>
+          ) : recLoading ? (
             <div className="flex flex-col items-center justify-center py-5 gap-1.5">
               <div className="h-4.5 w-4.5 animate-spin rounded-full border-2 border-text-primary border-t-transparent" />
               <span className="text-[10.5px] text-text-secondary font-mono animate-pulse">Consulting AI...</span>

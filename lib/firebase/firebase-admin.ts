@@ -4,6 +4,9 @@ import { getAuth, type Auth } from "firebase-admin/auth";
 import { getFirestore, FieldValue, type Firestore } from "firebase-admin/firestore";
 import { encrypt, decrypt, ApiError, env, cacheGet, cacheSet, cacheInvalidate } from "@/lib/utils";
 import { sendResendEmail } from "@/lib/email/resend";
+import { notifyError } from "@/lib/utils/error-notifier";
+import { buildUnsubscribeUrl, buildGuestUnsubscribeUrl } from "@/lib/auth";
+import { buildFriendNotificationEmail, buildSplitCreatedEmail } from "@/emails/templates/friends";
 import { sendWebPush, isPushConfigured, type PushNotificationPayload } from "@/lib/push/web-push";
 import {
   encryptAsset,
@@ -261,6 +264,10 @@ export async function adminListSharedSubscriptions(uid: string): Promise<SharedS
 export async function adminDismissSharedSubscription(uid: string, id: string): Promise<void> {
   const db = getAdminDb();
   await db.collection("users").doc(uid).collection("shared_subscriptions").doc(id).delete();
+  const projectId = getFirebaseProjectId();
+  if (projectId) {
+    await cacheInvalidate(`shared_subscriptions:${projectId}:${uid}`).catch(() => {});
+  }
 }
 
 export async function adminSendPushToUser(
@@ -377,6 +384,13 @@ export async function adminSyncSharedSubscription(
 
   if (removedCount > 0 || targetByUid.size > 0 || syncIndexSnap.exists) {
     await batch.commit();
+    const projectId = getFirebaseProjectId();
+    if (projectId) {
+      const affectedUids = Array.from(new Set([...previousUids, ...Array.from(targetByUid.keys())]));
+      await Promise.all(
+        affectedUids.map((u) => cacheInvalidate(`shared_subscriptions:${projectId}:${u}`).catch(() => {}))
+      );
+    }
   }
 
   for (const [memberUid, payload] of newlyAddedEntries) {
@@ -448,6 +462,10 @@ export async function adminSetFamilyMemberPaidStatus(opts: {
       .doc(sourceKey)
       .set({ paidForCycle, updatedAt: Date.now() }, { merge: true })
       .catch(() => {});
+    const projectId = getFirebaseProjectId();
+    if (projectId) {
+      await cacheInvalidate(`shared_subscriptions:${projectId}:${memberUser.uid}`).catch(() => {});
+    }
   }
 
   if (opts.paid) {
@@ -554,59 +572,90 @@ export async function adminSyncExpenseSplits(opts: {
   if (allEmails.length === 0) return;
 
   const continuumUsers = await adminFindUsersByEmails(allEmails);
-  if (continuumUsers.size === 0) return;
-
   const db = getAdminDb();
   const docId = `${opts.ownerUid}_${opts.expenseId}`;
   const now = Date.now();
 
-  const removedEmails = Array.from(prevEmails).filter((e) => !currentEmails.has(e));
-  for (const email of removedEmails) {
-    const user = continuumUsers.get(email);
-    if (!user) continue;
-    await db.collection("users").doc(user.uid).collection("shared_splits").doc(docId).delete().catch(() => {});
-    await cacheInvalidate(sharedSplitsCacheKey(user.uid)).catch(() => {});
+  if (continuumUsers.size > 0) {
+    const removedEmails = Array.from(prevEmails).filter((e) => !currentEmails.has(e));
+    for (const email of removedEmails) {
+      const user = continuumUsers.get(email);
+      if (!user) continue;
+      await db.collection("users").doc(user.uid).collection("shared_splits").doc(docId).delete().catch(() => {});
+      await cacheInvalidate(sharedSplitsCacheKey(user.uid)).catch(() => {});
+    }
+  }
+
+  let resolvedOwnerName = opts.ownerName || null;
+  const hasAnyNewSplit = currentFriendSplits.some((split) => {
+    const email = split.friendEmail!.trim().toLowerCase();
+    return email !== opts.ownerEmail.trim().toLowerCase() && !prevEmails.has(email) && (split.status || "open") === "open";
+  });
+
+  if (hasAnyNewSplit && !resolvedOwnerName) {
+    try {
+      const ownerRecord = await getAdminAuth().getUser(opts.ownerUid);
+      if (ownerRecord.displayName) resolvedOwnerName = ownerRecord.displayName;
+    } catch {}
   }
 
   for (const split of currentFriendSplits) {
     const email = split.friendEmail!.trim().toLowerCase();
+    if (!email || email === opts.ownerEmail.trim().toLowerCase()) continue;
     const user = continuumUsers.get(email);
-    if (!user) continue;
 
     const isNewSplit = !prevEmails.has(email) && (split.status || "open") === "open";
-    await db
-      .collection("users")
-      .doc(user.uid)
-      .collection("shared_splits")
-      .doc(docId)
-      .set(
-        {
-          ownerUid: opts.ownerUid,
-          ownerEmail: opts.ownerEmail,
-          ownerName: opts.ownerName || null,
-          expenseId: opts.expenseId,
-          title: opts.title,
-          totalAmount: opts.totalAmount,
-          friendShare: split.amount,
-          category: opts.category || null,
-          date: opts.date || null,
-          status: split.status === "settled" ? "settled" : "open",
-          settledAt: split.settledAt ?? null,
-          settledBy: split.settledBy ?? null,
-          createdAt: now,
-          updatedAt: now,
-        },
-        { merge: true }
-      )
-      .catch(() => {});
-    await cacheInvalidate(sharedSplitsCacheKey(user.uid)).catch(() => {});
 
-    if (isNewSplit) {
-      adminSendPushToUser(user.uid, {
-        title: `${opts.ownerName || opts.ownerEmail} split an expense`,
-        body: `${opts.title} — Your share: ₹${split.amount.toFixed(2)}`,
-        url: "/dashboard?tab=expenses",
-        tag: `split-${opts.expenseId}`,
+    if (user) {
+      await db
+        .collection("users")
+        .doc(user.uid)
+        .collection("shared_splits")
+        .doc(docId)
+        .set(
+          {
+            ownerUid: opts.ownerUid,
+            ownerEmail: opts.ownerEmail,
+            ownerName: resolvedOwnerName,
+            expenseId: opts.expenseId,
+            title: opts.title,
+            totalAmount: opts.totalAmount,
+            friendShare: split.amount,
+            category: opts.category || null,
+            date: opts.date || null,
+            status: split.status === "settled" ? "settled" : "open",
+            settledAt: split.settledAt ?? null,
+            settledBy: split.settledBy ?? null,
+            createdAt: now,
+            updatedAt: now,
+          },
+          { merge: true }
+        )
+        .catch(() => {});
+      await cacheInvalidate(sharedSplitsCacheKey(user.uid)).catch(() => {});
+
+      if (isNewSplit) {
+        adminSendPushToUser(user.uid, {
+          title: `${resolvedOwnerName || opts.ownerEmail} split an expense`,
+          body: `${opts.title} — Your share: ₹${split.amount.toFixed(2)}`,
+          url: "/dashboard?tab=expenses",
+          tag: `split-${opts.expenseId}`,
+        }).catch(() => {});
+      }
+    }
+
+    if (isNewSplit && env.RESEND_API_KEY) {
+      sendSplitCreatedNotificationEmail({
+        toEmail: email,
+        friendName: split.label,
+        continuumUid: user?.uid || null,
+        expenseTitle: opts.title,
+        totalAmount: opts.totalAmount,
+        friendShare: split.amount,
+        category: opts.category || null,
+        date: opts.date || null,
+        ownerName: resolvedOwnerName,
+        ownerEmail: opts.ownerEmail,
       }).catch(() => {});
     }
   }
@@ -815,35 +864,157 @@ export async function adminSettleFriendSplit(opts: {
   };
 }
 
-async function sendFriendNotificationEmail(opts: {
+async function sendSplitCreatedNotificationEmail(opts: {
   toEmail: string;
-  subject: string;
-  heading: string;
-  body: string;
-  ctaText: string;
-  ctaPath?: string;
+  friendName?: string | null;
+  continuumUid?: string | null;
+  expenseTitle: string;
+  totalAmount: number;
+  friendShare: number;
+  category?: string | null;
+  date?: string | null;
+  ownerName?: string | null;
+  ownerEmail: string;
 }): Promise<void> {
   if (!env.RESEND_API_KEY || !opts.toEmail) return;
   try {
+    const isContinuumUser = Boolean(opts.continuumUid);
+    if (opts.continuumUid) {
+      const prefs = await adminGetEmailSubscriptions(opts.continuumUid);
+      if (!prefs.expenses) return;
+    } else {
+      const guestOptedOut = await adminIsGuestEmailUnsubscribed(opts.toEmail);
+      if (guestOptedOut) return;
+    }
+
+    const unsubscribeUrl = opts.continuumUid
+      ? buildUnsubscribeUrl(opts.continuumUid, "expenses")
+      : buildGuestUnsubscribeUrl(opts.toEmail);
     const appUrl = (env.APP_URL || "https://continuum-home.vercel.app").replace(/\/+$/, "");
-    const ctaUrl = `${appUrl}${opts.ctaPath || "/dashboard?tab=expenses"}`;
-    const html = `
-      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; color: #18191d;">
-        <h2 style="margin: 0 0 12px; font-size: 18px;">${opts.heading}</h2>
-        <p style="margin: 0 0 20px; font-size: 14px; line-height: 1.5; color: #4b5563;">${opts.body}</p>
-        <a href="${ctaUrl}" style="display: inline-block; background: #18191d; color: #ffffff; text-decoration: none; padding: 10px 18px; border-radius: 6px; font-size: 13px; font-weight: 600;">${opts.ctaText}</a>
-      </div>
-    `;
+
+    const { subject, html } = buildSplitCreatedEmail({
+      expenseTitle: opts.expenseTitle,
+      totalAmount: opts.totalAmount,
+      friendShare: opts.friendShare,
+      category: opts.category,
+      date: opts.date,
+      ownerName: opts.ownerName,
+      ownerEmail: opts.ownerEmail,
+      friendName: opts.friendName,
+      isContinuumUser,
+      appUrl,
+      unsubscribeUrl,
+    });
+
+    const headers: Record<string, string> = {};
+    if (unsubscribeUrl) {
+      headers["List-Unsubscribe"] = `<${unsubscribeUrl}>`;
+      headers["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click";
+    }
+
     const res = await sendResendEmail({
       to: opts.toEmail,
-      subject: opts.subject,
+      subject,
       html,
+      headers,
+    });
+    if (!res.ok && res.error) {
+      console.warn("Split notification email failed:", res.error);
+      notifyError({
+        context: "Split Notification Email",
+        error: new Error(res.error),
+        status: 502,
+        isCritical: false,
+        userId: opts.continuumUid || null,
+        extraFields: { Recipient: opts.toEmail },
+      });
+    }
+  } catch (err) {
+    console.warn("Split notification email failed:", err);
+    notifyError({
+      context: "Split Notification Email",
+      error: err,
+      status: 502,
+      isCritical: false,
+      userId: opts.continuumUid || null,
+      extraFields: { Recipient: opts.toEmail },
+    });
+  }
+}
+
+async function sendFriendNotificationEmail(opts: {
+  toEmail: string;
+  toUid?: string | null;
+  subject: string;
+  badgeLabel: string;
+  accentColor?: string;
+  heading: string;
+  subtitle: string;
+  cardLabel: string;
+  cardTitle: string;
+  cardSubtitle?: string | null;
+  ctaLabel: string;
+  ctaPath?: string;
+  note: string;
+}): Promise<void> {
+  if (!env.RESEND_API_KEY || !opts.toEmail) return;
+  try {
+    if (opts.toUid) {
+      const prefs = await adminGetEmailSubscriptions(opts.toUid);
+      if (!prefs.expenses) return;
+    }
+    const appUrl = (env.APP_URL || "https://continuum-home.vercel.app").replace(/\/+$/, "");
+    const unsubscribeUrl = opts.toUid ? buildUnsubscribeUrl(opts.toUid, "expenses") : undefined;
+
+    const { subject, html } = buildFriendNotificationEmail({
+      subject: opts.subject,
+      badgeLabel: opts.badgeLabel,
+      accentColor: opts.accentColor,
+      heading: opts.heading,
+      subtitle: opts.subtitle,
+      cardLabel: opts.cardLabel,
+      cardTitle: opts.cardTitle,
+      cardSubtitle: opts.cardSubtitle,
+      ctaLabel: opts.ctaLabel,
+      ctaPath: opts.ctaPath,
+      note: opts.note,
+      appUrl,
+      unsubscribeUrl,
+    });
+
+    const headers: Record<string, string> = {};
+    if (unsubscribeUrl) {
+      headers["List-Unsubscribe"] = `<${unsubscribeUrl}>`;
+      headers["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click";
+    }
+
+    const res = await sendResendEmail({
+      to: opts.toEmail,
+      subject,
+      html,
+      headers,
     });
     if (!res.ok && res.error) {
       console.warn("Friend notification email failed:", res.error);
+      notifyError({
+        context: "Friend Notification Email",
+        error: new Error(res.error),
+        status: 502,
+        isCritical: false,
+        userId: opts.toUid || null,
+        extraFields: { Recipient: opts.toEmail },
+      });
     }
   } catch (err) {
     console.warn("Friend notification email failed:", err);
+    notifyError({
+      context: "Friend Notification Email",
+      error: err,
+      status: 502,
+      isCritical: false,
+      userId: opts.toUid || null,
+      extraFields: { Recipient: opts.toEmail },
+    });
   }
 }
 
@@ -899,10 +1070,16 @@ export async function adminSendFriendRequest(opts: {
 
   sendFriendNotificationEmail({
     toEmail: targetUser.email,
+    toUid: targetUser.uid,
     subject: `${displaySender} sent you a friend request`,
-    heading: "New Friend Request on Continuum Home",
-    body: `<strong>${displaySender}</strong> (${opts.fromEmail}) added you as a friend so you can split expenses and share family plans together.`,
-    ctaText: "View Friend Request",
+    badgeLabel: "Friend Request",
+    heading: "New Friend Request",
+    subtitle: `${displaySender} wants to connect with you on Continuum Home so you can split expenses and share family plans together.`,
+    cardLabel: "From",
+    cardTitle: displaySender,
+    cardSubtitle: opts.fromEmail,
+    ctaLabel: "View Friend Request",
+    note: `Friend request sent by ${opts.fromEmail} via Continuum Home.`,
   }).catch(() => {});
 }
 
@@ -1002,10 +1179,17 @@ export async function adminMarkFriendConnected(
     if (ownerRecord.email) {
       sendFriendNotificationEmail({
         toEmail: ownerRecord.email,
+        toUid: ownerUid,
         subject: `${accepterDisplay} accepted your friend request`,
+        badgeLabel: "Connected",
+        accentColor: "#16a34a",
         heading: "Friend Request Accepted",
-        body: `<strong>${accepterDisplay}</strong> (${normalized}) accepted your friend request on Continuum Home. You are now connected for split logs and shared plans.`,
-        ctaText: "Open Friends",
+        subtitle: `${accepterDisplay} accepted your friend request on Continuum Home. You are now connected for split logs and shared plans.`,
+        cardLabel: "Now Connected",
+        cardTitle: accepterDisplay,
+        cardSubtitle: normalized,
+        ctaLabel: "Open Friends",
+        note: `Connection confirmed on Continuum Home.`,
       }).catch(() => {});
     }
   } catch {}
