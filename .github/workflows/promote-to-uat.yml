@@ -3,7 +3,7 @@ name: Promote PR to UAT
 on:
   pull_request_target:
     branches: [main]
-    types: [labeled, synchronize, reopened]
+    types: [labeled, synchronize, reopened, closed]
 
 permissions:
   contents: write
@@ -92,4 +92,66 @@ jobs:
               repo: context.repo.repo,
               issue_number: context.issue.number,
               body,
+            });
+
+  reset-uat:
+    name: Reset staging/uat to main on PR close/merge
+    runs-on: ubuntu-latest
+    if: >
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.action == 'closed' &&
+      contains(github.event.pull_request.labels.*.name, 'uat')
+
+    steps:
+      - name: Verify maintainer permission
+        id: authz
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { data } = await github.rest.repos.getCollaboratorPermissionLevel({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              username: context.actor,
+            });
+            const allowed = new Set(["admin", "maintain"]);
+            if (!allowed.has(data.permission)) {
+              core.setFailed(
+                `Actor @${context.actor} has '${data.permission}' permission; only repository maintainers/admins can reset staging/uat.`
+              );
+            }
+
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Reset staging/uat to origin/main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout -B staging/uat origin/main
+          git push --force origin staging/uat
+
+      - name: Remove uat label and comment on PR
+        uses: actions/github-script@v7
+        with:
+          script: |
+            try {
+              await github.rest.issues.removeLabel({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                name: 'uat',
+              });
+            } catch {}
+
+            const actionWord = context.payload.pull_request?.merged ? 'merged' : 'closed';
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: `🔄 Reset \`staging/uat\` back to \`main\` after PR was ${actionWord} (by @${context.actor}).`,
             });
