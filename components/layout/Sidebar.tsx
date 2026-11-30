@@ -87,13 +87,32 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const { theme, toggleTheme } = useTheme();
   const [showCalendarModal, setShowCalendarModal] = React.useState(false);
+  const [shortcutLabel, setShortcutLabel] = React.useState("⌘K");
+  const [isUatEnv, setIsUatEnv] = React.useState(false);
+
+  React.useEffect(() => {
+    if (typeof navigator !== "undefined" && !/mac/i.test(navigator.platform)) {
+      setShortcutLabel("Ctrl+K");
+    }
+    if (
+      process.env.NEXT_PUBLIC_ENVIRONMENT === "uat" ||
+      (typeof window !== "undefined" && window.location.hostname.toLowerCase().includes("uat"))
+    ) {
+      setIsUatEnv(true);
+    }
+  }, []);
 
   return (
     <aside className="fixed top-0 bottom-0 left-0 z-[100] flex w-[250px] flex-col justify-between border-r border-border-subtle bg-bg-sidebar px-4 py-6 max-md:hidden min-[769px]:max-[1100px]:w-[210px]">
       <div className="mb-4 flex items-center gap-2.5 px-2">
-        <LogoMark size={22} className="text-text-primary" />
-        <div>
-          <span className="text-xl font-medium tracking-tight text-text-primary">{SITE_NAME}</span>
+        <LogoMark size={22} className="text-text-primary shrink-0" />
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="text-xl font-medium tracking-tight text-text-primary truncate">{SITE_NAME}</span>
+          {isUatEnv && (
+            <span className="shrink-0 rounded-full border border-accent-yellow/35 bg-accent-yellow/12 px-1.5 py-0.2 font-mono text-[9px] font-semibold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+              UAT
+            </span>
+          )}
         </div>
       </div>
 
@@ -104,7 +123,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           className="mb-4 flex w-full cursor-pointer items-center justify-between rounded-sm border border-border-subtle bg-bg-primary px-3 py-1.5 text-xs text-text-secondary transition-all duration-100 hover:border-border-hover hover:text-text-primary active:scale-[0.98]"
         >
           <span>Quick Log</span>
-          <kbd className="rounded border border-border-subtle bg-bg-card px-1.5 py-0.5 font-mono text-[10px] text-text-muted">⌘K</kbd>
+          <kbd className="rounded border border-border-subtle bg-bg-card px-1.5 py-0.5 font-mono text-[10px] text-text-muted">{shortcutLabel}</kbd>
         </button>
       )}
 
