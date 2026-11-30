@@ -7,9 +7,9 @@ import {
   listSubscriptions,
   getPortfolio,
   getSettings,
-  updateSettings,
   listFriends,
 } from "@/lib/firebase";
+import { ensureUserSettings } from "@/lib/services/settings.service";
 import { adminListSharedSplits, adminListFriendRequests } from "@/lib/firebase/firebase-admin";
 
 export const dynamic = "force-dynamic";
@@ -29,22 +29,7 @@ export async function GET(req: NextRequest) {
       adminListFriendRequests(session.uid).catch(() => []),
     ]);
 
-    let settings = existingSettings;
-    if (!settings) {
-      const initialSettings = {
-        timeFilter: "all" as const,
-        salaryDay: 1,
-        monthlySalary: 0,
-        additionalIncome: 0,
-        currency: "₹",
-        reconciliations: {},
-        salaryLog: {},
-        aiOptOut: false,
-        emailSubscriptions: { expenses: true, portfolio: false, subscriptions: true },
-      };
-      await updateSettings(session, initialSettings);
-      settings = await getSettings(session);
-    }
+    const settings = await ensureUserSettings(session, existingSettings);
 
     return NextResponse.json({
       expenses,

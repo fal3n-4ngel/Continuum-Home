@@ -2,12 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
 import { ApiError, toErrorResponse } from "@/lib/utils";
 import { getSettings, updateSettings } from "@/lib/firebase";
+import { ensureUserSettings } from "@/lib/services/settings.service";
 import { validateSettingsPatch } from "@/lib/firebase";
 import { adminPurgeUserData } from "@/lib/firebase/firebase-admin";
 import { recordDomainEvent } from "@/lib/domain-events/client";
 import { DOMAIN_EVENTS } from "@/lib/domain-events/types";
 
-import { notifyNewUserRegistration, notifyUserDeletion } from "@/lib/alerts";
+import { notifyUserDeletion } from "@/lib/alerts";
 import { env } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -15,42 +16,7 @@ export const dynamic = "force-dynamic";
 export async function GET(req: NextRequest) {
   try {
     const session = await requireUser(req);
-    let settings = await getSettings(session);
-
-    if (!settings) {
-      const initialSettings = {
-        timeFilter: "all" as const,
-        salaryDay: 1,
-        monthlySalary: 0,
-        additionalIncome: 0,
-        currency: "₹",
-        reconciliations: {},
-        salaryLog: {},
-        aiOptOut: false,
-        emailSubscriptions: { expenses: true, portfolio: false, subscriptions: true },
-      };
-
-      await updateSettings(session, initialSettings);
-      settings = await getSettings(session);
-
-      recordDomainEvent({
-        eventType: DOMAIN_EVENTS.USER_CREATED,
-        userId: session.uid,
-        entityId: session.uid,
-        userEmail: session.user.email,
-        payload: {
-          displayName: session.user.displayName,
-          email: session.user.email,
-          createdAt: Date.now(),
-        },
-      });
-
-      notifyNewUserRegistration({
-        uid: session.uid,
-        email: session.user.email,
-        displayName: session.user.displayName,
-      });
-    }
+    const settings = await ensureUserSettings(session);
 
     return NextResponse.json(settings || { timeFilter: "all", salaryDay: 1 });
   } catch (error) {
