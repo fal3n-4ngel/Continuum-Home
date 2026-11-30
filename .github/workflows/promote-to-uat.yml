@@ -1,0 +1,95 @@
+name: Promote PR to UAT
+
+on:
+  pull_request_target:
+    branches: [main]
+    types: [labeled, synchronize, reopened]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: promote-to-uat
+  cancel-in-progress: true
+
+jobs:
+  promote-uat:
+    name: Sync staging/uat from uat-labeled PR
+    runs-on: ubuntu-latest
+    if: >
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (
+        (github.event.action == 'labeled' && github.event.label.name == 'uat') ||
+        (github.event.action != 'labeled' && contains(github.event.pull_request.labels.*.name, 'uat'))
+      )
+
+    steps:
+      - name: Verify maintainer permission
+        id: authz
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { data } = await github.rest.repos.getCollaboratorPermissionLevel({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              username: context.actor,
+            });
+            const allowed = new Set(["admin", "maintain"]);
+            if (!allowed.has(data.permission)) {
+              core.setFailed(
+                `Actor @${context.actor} has '${data.permission}' permission; only repository maintainers/admins can promote to staging/uat.`
+              );
+            }
+            core.info(`Authorized @${context.actor} (${data.permission})`);
+
+      - name: Checkout base branch
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Reset staging/uat to main + merge PR head
+        id: merge
+        env:
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git fetch origin main
+          git fetch origin "${PR_HEAD_SHA}"
+
+          git checkout -B staging/uat origin/main
+          if ! git merge --no-ff "${PR_HEAD_SHA}" -m "chore(uat): sync PR #${PR_NUMBER} (${PR_REF}) to staging/uat"; then
+            echo "conflict=true" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+
+          git push --force origin staging/uat
+          SHORT_SHA=$(git rev-parse --short "${PR_HEAD_SHA}")
+          echo "short_sha=${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+          echo "conflict=false" >> "$GITHUB_OUTPUT"
+
+      - name: Comment on PR
+        if: always() && steps.authz.outcome == 'success'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const conflict = '${{ steps.merge.outputs.conflict }}' === 'true';
+            const prRef = context.payload.pull_request?.head?.ref || 'branch';
+            const headSha = context.payload.pull_request?.head?.sha || '';
+            const shortSha = '${{ steps.merge.outputs.short_sha }}' || headSha.slice(0, 7);
+            const body = conflict
+              ? `⚠️ Could not promote \`${prRef}\` to \`staging/uat\` due to merge conflicts with \`main\`. Please rebase or merge \`main\` into this branch first.`
+              : `🚀 Promoted commit \`${shortSha}\` from \`${prRef}\` to \`staging/uat\` (triggered by @${context.actor}). Vercel will now deploy the UAT environment.`;
+
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body,
+            });
