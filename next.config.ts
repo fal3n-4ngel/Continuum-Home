@@ -32,6 +32,14 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   devIndicators: false,
+  env: {
+    NEXT_PUBLIC_IS_UAT:
+      process.env.USE_UAT_CONFIG === "true" ||
+      process.env.APP_ENV === "uat" ||
+      process.env.VERCEL_ENV === "preview"
+        ? "true"
+        : "false",
+  },
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "img.logo.dev" },
