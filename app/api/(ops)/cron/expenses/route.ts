@@ -25,13 +25,14 @@ async function processUser(user: AdminUser, period: "weekly" | "monthly", daysLi
   if (!emailPrefs.expenses) {
     return { sent: false, reason: "user unsubscribed from expense summary emails" };
   }
-  const allExpenses = await adminListExpenses(user.uid);
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const cutoffDate = new Date();
   cutoffDate.setDate(today.getDate() - daysLimit);
   const cutoffStr = cutoffDate.toISOString().slice(0, 10);
+
+  const allExpenses = await adminListExpenses(user.uid, cutoffStr);
 
   const periodExpenses = allExpenses.filter((e) => e.date && e.date >= cutoffStr && e.amount !== null);
   if (periodExpenses.length === 0) {

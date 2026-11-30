@@ -106,11 +106,13 @@ export async function listAllUsers(): Promise<AdminUser[]> {
   return activeUsers;
 }
 
-export async function adminListExpenses(uid: string): Promise<ExpenseRecord[]> {
+export async function adminListExpenses(uid: string, sinceDate?: string): Promise<ExpenseRecord[]> {
   const db = getAdminDb();
-  let snap = await db.collection("users").doc(uid).collection("expenses").get();
+  const baseRef = db.collection("users").doc(uid).collection("expenses");
+  let snap = sinceDate ? await baseRef.where("date", ">=", sinceDate).get() : await baseRef.get();
   if (snap.empty) {
-    snap = await db.collection("expenses").where("userId", "==", uid).get();
+    const legacyBase = db.collection("expenses").where("userId", "==", uid);
+    snap = sinceDate ? await legacyBase.where("date", ">=", sinceDate).get() : await legacyBase.get();
   }
   return snap.docs.map((doc) => {
     const data = doc.data();

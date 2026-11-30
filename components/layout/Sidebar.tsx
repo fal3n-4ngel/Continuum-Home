@@ -108,7 +108,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </button>
       )}
 
-      <div className="flex flex-1 flex-col gap-1 overflow-y-auto">
+      <div className="flex flex-1 min-h-0 flex-col gap-1 overflow-y-auto no-scrollbar">
         <nav aria-label="Main Navigation" className="flex flex-col gap-1">
           <button
             type="button"
@@ -332,9 +332,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </button>
           )}
 
-          <button type="button" onClick={() => setShowCalendarModal(true)} className={navLinkClass(false)}>
-            <Calendar className="h-[13px] w-[13px] shrink-0 text-accent-terracotta" />
-            Connect Calendar
+          <button
+            type="button"
+            onClick={() => setShowCalendarModal(true)}
+            className="mb-1 flex w-full cursor-pointer items-center gap-2 rounded-lg px-3.5 py-1.5 text-left text-[13px] font-medium text-text-secondary transition-all duration-150 hover:bg-bg-primary hover:text-text-primary active:scale-[0.98]"
+          >
+            <span className="flex h-[18px] w-[18px] shrink-0 items-center justify-center">
+              <Calendar className="h-[14px] w-[14px] text-accent-terracotta" />
+            </span>
+            <span>Connect Calendar</span>
           </button>
         </div>
       </div>
@@ -361,19 +367,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </button>
         )}
 
-        {isProUser && (
-          <div className="mb-2 flex items-center gap-3 rounded-lg px-3.5 py-2.5">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0 text-text-muted">
-              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-            </svg>
-            <span className="inline-flex shrink-0 items-center rounded-full border border-border-subtle bg-bg-secondary px-1.5 py-[1px] font-mono text-[9px] font-semibold text-text-muted tracking-wider uppercase">
-              PRO
-            </span>
-          </div>
-        )}
-
         {user && (
-          <div className="mt-4 flex items-center gap-2.5 border-t border-border-subtle px-3.5 py-3">
+          <div className="mt-2 flex items-center gap-2.5 border-t border-border-subtle px-3.5 py-3">
             {isSafeImageUrl(user.photoURL) ? (
               <img src={user.photoURL} alt="profile" className="h-8 w-8 rounded-full object-cover" referrerPolicy="no-referrer" />
             ) : (
@@ -382,7 +377,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </div>
             )}
             <div className="min-w-0 flex-1">
-              <p className="overflow-hidden text-ellipsis whitespace-nowrap text-xs font-semibold text-text-primary">{user.displayName || "User"}</p>
+              <div className="flex items-center gap-1.5">
+                <p className="overflow-hidden text-ellipsis whitespace-nowrap text-xs font-semibold text-text-primary">{user.displayName || "User"}</p>
+                {isProUser && (
+                  <span className="inline-flex shrink-0 items-center rounded-full border border-accent-yellow/30 bg-accent-yellow/10 px-1.5 py-[1px] font-mono text-[8px] font-semibold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+                    PRO
+                  </span>
+                )}
+              </div>
               <p className="overflow-hidden text-ellipsis whitespace-nowrap text-[10px] text-text-muted">{user.email}</p>
             </div>
             <button

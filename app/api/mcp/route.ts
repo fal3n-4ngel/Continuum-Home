@@ -70,6 +70,95 @@ function normalizeMcpTags(raw: unknown): string[] | undefined {
   return tags;
 }
 
+async function resolveWatchlistMetadata(
+  title: string,
+  type: string,
+  coverImage: string | null,
+  year: number | null
+): Promise<{ coverImage: string | null; year: number | null }> {
+  if ((coverImage && year !== null) || !title.trim()) {
+    return { coverImage, year };
+  }
+  let resolvedCover = coverImage;
+  let resolvedYear = year;
+
+  try {
+    if (type === "book") {
+      const url = new URL("https://openlibrary.org/search.json");
+      url.searchParams.set("q", title.trim());
+      url.searchParams.set("limit", "1");
+      const res = await fetch(url.toString(), { signal: AbortSignal.timeout(3000) });
+      if (res.ok) {
+        const data = await res.json();
+        const doc = data?.docs?.[0];
+        if (!resolvedCover && doc?.cover_i && Number.isInteger(doc.cover_i)) {
+          resolvedCover = `https://covers.openlibrary.org/b/id/${doc.cover_i}-M.jpg`;
+        }
+        if (resolvedYear === null && Number.isInteger(doc?.first_publish_year)) {
+          resolvedYear = doc.first_publish_year;
+        }
+      }
+    } else if (type === "anime") {
+      const res = await fetch("https://graphql.anilist.co", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          query: `query ($search: String) { Media(search: $search, type: ANIME) { seasonYear coverImage { large } } }`,
+          variables: { search: title.trim() },
+        }),
+        signal: AbortSignal.timeout(3000),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const media = data?.data?.Media;
+        if (!resolvedCover && typeof media?.coverImage?.large === "string") {
+          resolvedCover = media.coverImage.large;
+        }
+        if (resolvedYear === null && Number.isInteger(media?.seasonYear)) {
+          resolvedYear = media.seasonYear;
+        }
+      }
+    } else {
+      const omdbKey = process.env.OMDB_API_KEY;
+      if (omdbKey) {
+        const url = new URL("https://www.omdbapi.com/");
+        url.searchParams.set("t", title.trim());
+        url.searchParams.set("type", type === "show" ? "series" : "movie");
+        if (resolvedYear !== null) url.searchParams.set("y", String(resolvedYear));
+        url.searchParams.set("apikey", omdbKey);
+        const res = await fetch(url.toString(), { signal: AbortSignal.timeout(3000) });
+        if (res.ok) {
+          const data = await res.json();
+          if (!resolvedCover && data?.Poster && data.Poster !== "N/A") {
+            resolvedCover = data.Poster;
+          }
+          if (resolvedYear === null && typeof data?.Year === "string") {
+            const match = data.Year.match(/\d{4}/);
+            if (match) resolvedYear = Number(match[0]);
+          }
+        }
+      }
+      if ((!resolvedCover || resolvedYear === null) && type === "show") {
+        const url = new URL("https://api.tvmaze.com/singlesearch/shows");
+        url.searchParams.set("q", title.trim());
+        const res = await fetch(url.toString(), { signal: AbortSignal.timeout(3000) });
+        if (res.ok) {
+          const data = await res.json();
+          if (!resolvedCover && data?.image?.medium) {
+            resolvedCover = data.image.medium;
+          }
+          if (resolvedYear === null && typeof data?.premiered === "string") {
+            const match = data.premiered.match(/\d{4}/);
+            if (match) resolvedYear = Number(match[0]);
+          }
+        }
+      }
+    }
+  } catch {}
+
+  return { coverImage: resolvedCover, year: resolvedYear };
+}
+
 function getOrigin(req: Request): string {
   const host = req.headers.get("x-forwarded-host") || req.headers.get("host");
   const proto = req.headers.get("x-forwarded-proto") || "https";
@@ -909,7 +998,13 @@ async function executeTool(session: any, name: string, args: Record<string, any>
       const rawYear = args.releaseYear !== undefined ? args.releaseYear : args.year;
       const parsedYear = rawYear != null && Number.isFinite(Number(rawYear)) ? Math.trunc(Number(rawYear)) : null;
       const rawCover = typeof args.coverImage === "string" ? args.coverImage.trim() : "";
-      const coverImage = /^https?:\/\//i.test(rawCover) ? rawCover : null;
+      const initialCover = /^https?:\/\//i.test(rawCover) ? rawCover : null;
+      const enriched = await resolveWatchlistMetadata(
+        String(args.title || ""),
+        String(args.type || "movie"),
+        initialCover,
+        parsedYear
+      );
       const itemData = {
         title: args.title,
         type: args.type,
@@ -917,8 +1012,8 @@ async function executeTool(session: any, name: string, args: Record<string, any>
         rating: args.rating != null ? Number(args.rating) : null,
         progress: Number(args.progress || 0),
         totalEpisodes: args.totalEpisodes != null ? Number(args.totalEpisodes) : null,
-        coverImage,
-        year: parsedYear,
+        coverImage: enriched.coverImage,
+        year: enriched.year,
       };
       const result = await addWatchlistItem(session, itemData);
       if (result?.id) {
