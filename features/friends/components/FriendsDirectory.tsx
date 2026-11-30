@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { Users, Plus, Trash2, Loader2, Sparkles, UserPlus, CheckCircle2, X, RefreshCw, Clock } from "lucide-react";
+import { Users, Plus, Trash2, Pencil, Loader2, Sparkles, UserPlus, CheckCircle2, X, RefreshCw, Clock, Check } from "lucide-react";
 import { useFriendsStore } from "@/lib/stores/friends-store";
 import { useUiStore } from "@/lib/stores/ui-store";
 import { useAuthStore } from "@/lib/stores/auth-store";
@@ -24,12 +24,17 @@ export const FriendsDirectory: React.FC<FriendsDirectoryProps> = ({
 }) => {
   const { user } = useAuthStore();
   const { triggerConfirm } = useUiStore();
-  const { friends, setFriends, addFriendLocal, removeFriendLocal, friendRequests, setFriendRequests } = useFriendsStore();
+  const { friends, setFriends, addFriendLocal, updateFriendLocal, removeFriendLocal, friendRequests, setFriendRequests } = useFriendsStore();
 
   const [friendName, setFriendName] = useState("");
   const [friendEmail, setFriendEmail] = useState("");
   const [isAddingFriend, setIsAddingFriend] = useState(false);
   const [friendError, setFriendError] = useState("");
+  const [editingFriendId, setEditingFriendId] = useState<string | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editEmail, setEditEmail] = useState("");
+  const [isSavingEdit, setIsSavingEdit] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
   const [busyReqId, setBusyReqId] = useState<string | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
@@ -167,6 +172,45 @@ export const FriendsDirectory: React.FC<FriendsDirectoryProps> = ({
     }
   };
 
+  const startEditFriend = (friend: Friend) => {
+    setEditingFriendId(friend.id);
+    setEditName(friend.name);
+    setEditEmail(friend.email || "");
+    setEditError(null);
+  };
+
+  const handleSaveEditFriend = async (e: React.FormEvent, friendId: string) => {
+    e.preventDefault();
+    if (!editName.trim()) {
+      setEditError("Name cannot be empty.");
+      return;
+    }
+    setIsSavingEdit(true);
+    setEditError(null);
+    try {
+      const res = await fetch(`/api/friends/${friendId}`, {
+        method: "PATCH",
+        headers: getHeaders(),
+        body: JSON.stringify({
+          name: editName.trim(),
+          email: editEmail.trim() || null,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to update friend.");
+      updateFriendLocal(friendId, {
+        name: editName.trim(),
+        email: editEmail.trim().toLowerCase() || null,
+        ...(typeof data.isContinuumUser === "boolean" ? { isContinuumUser: data.isContinuumUser } : {}),
+      });
+      setEditingFriendId(null);
+    } catch (err: any) {
+      setEditError(err?.message || "Failed to update friend.");
+    } finally {
+      setIsSavingEdit(false);
+    }
+  };
+
   const renderFriendGroup = (
     groupTitle: string,
     items: Friend[],
@@ -182,6 +226,52 @@ export const FriendsDirectory: React.FC<FriendsDirectoryProps> = ({
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {items.map((friend) => {
             const initial = (friend.name.trim()[0] || "F").toUpperCase();
+            const isEditing = editingFriendId === friend.id;
+            if (isEditing) {
+              return (
+                <form
+                  key={friend.id}
+                  onSubmit={(e) => handleSaveEditFriend(e, friend.id)}
+                  className="flex flex-col gap-2 rounded-lg border border-border-hover bg-bg-surface-subtle p-3"
+                >
+                  <div className="flex flex-col gap-1.5">
+                    <input
+                      type="text"
+                      value={editName}
+                      onChange={(e) => setEditName(e.target.value)}
+                      placeholder="Friend's name"
+                      className={`${INPUT_CLASS} !py-1.5 !text-xs`}
+                      required
+                    />
+                    <input
+                      type="email"
+                      value={editEmail}
+                      onChange={(e) => setEditEmail(e.target.value)}
+                      placeholder="Email (optional)"
+                      className={`${INPUT_CLASS} !py-1.5 !text-xs`}
+                    />
+                  </div>
+                  {editError && <p className="text-[11px] text-rose-600 dark:text-rose-400">{editError}</p>}
+                  <div className="flex items-center justify-end gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setEditingFriendId(null)}
+                      className="cursor-pointer rounded-button border border-border-subtle bg-bg-card px-2.5 py-1 text-[11px] font-medium text-text-secondary hover:text-text-primary"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={isSavingEdit}
+                      className="cursor-pointer inline-flex items-center gap-1 rounded-button border border-text-primary bg-text-primary px-2.5 py-1 text-[11px] font-semibold text-bg-primary hover:opacity-90 disabled:opacity-50 dark:border-zinc-200 dark:bg-zinc-200 dark:text-zinc-950"
+                    >
+                      {isSavingEdit ? <Loader2 className="h-3 w-3 animate-spin" /> : <Check className="h-3 w-3" />}
+                      Save
+                    </button>
+                  </div>
+                </form>
+              );
+            }
             return (
               <div
                 key={friend.id}
@@ -212,13 +302,24 @@ export const FriendsDirectory: React.FC<FriendsDirectoryProps> = ({
                     )}
                   </div>
                 </div>
-                <button
-                  onClick={() => handleDeleteFriend(friend.id, friend.name)}
-                  className="shrink-0 rounded p-1 text-text-muted transition-colors hover:bg-bg-secondary hover:text-red-500 cursor-pointer"
-                  title="Remove friend"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => startEditFriend(friend)}
+                    className="rounded p-1 text-text-muted transition-colors hover:bg-bg-secondary hover:text-text-primary cursor-pointer"
+                    title="Edit friend"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteFriend(friend.id, friend.name)}
+                    className="rounded p-1 text-text-muted transition-colors hover:bg-bg-secondary hover:text-red-500 cursor-pointer"
+                    title="Remove friend"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               </div>
             );
           })}

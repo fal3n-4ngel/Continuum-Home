@@ -186,12 +186,25 @@ export async function syncPendingFriendsForSession(
   if (newlyLinkedEmails.size > 0) {
     const expenses = await listExpenses(session);
     for (const exp of expenses) {
-      const hasNewlyLinkedOpenSplit = (exp.splits || []).some(
-        (s) =>
-          s.friendEmail &&
-          newlyLinkedEmails.has(s.friendEmail.trim().toLowerCase()) &&
-          (s.status || "open") === "open"
-      );
+      let hasNewlyLinkedOpenSplit = false;
+      const enrichedSplits = (exp.splits || []).map((s) => {
+        if ((s.status || "open") !== "open") return s;
+        if (s.friendEmail && newlyLinkedEmails.has(s.friendEmail.trim().toLowerCase())) {
+          hasNewlyLinkedOpenSplit = true;
+          return s;
+        }
+        const matched = matchFriendByLabelOrId(newlyLinked, s);
+        if (matched && matched.email) {
+          hasNewlyLinkedOpenSplit = true;
+          return {
+            ...s,
+            label: matched.name,
+            friendId: matched.id,
+            friendEmail: matched.email,
+          };
+        }
+        return s;
+      });
       if (!hasNewlyLinkedOpenSplit) continue;
 
       await adminSyncExpenseSplits({
@@ -203,7 +216,7 @@ export async function syncPendingFriendsForSession(
         totalAmount: exp.amount ?? 0,
         category: exp.category ?? null,
         date: exp.date ?? null,
-        splits: exp.splits,
+        splits: enrichedSplits,
       }).catch(() => {});
       syncedSplitsCount++;
     }
