@@ -139,13 +139,6 @@ export default function PluginInstallationPage() {
                 <Download className="h-3.5 w-3.5" />
                 Download Icon (PNG)
               </a>
-              <a
-                href="/plugin/continuum-home-plugin.zip"
-                download="continuum-home-plugin.zip"
-                className="inline-flex items-center gap-1.5 rounded-xs border border-border-subtle bg-bg-card px-3 py-1.5 font-mono text-[11px] text-text-primary hover:bg-bg-secondary transition-colors no-underline"
-              >
-                Plugin ZIP
-              </a>
             </div>
           </div>
 
