@@ -230,9 +230,23 @@ Confirm Destructive Actions: If the user asks to delete a major investment or wi
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
             <Link href="/assistant/plugin" className={BTN_PRIMARY}>
-              <span>Setup &amp; Create Plugin</span>
+              <span>ChatGPT &amp; MCP Setup Guide</span>
               <span className="text-xs">→</span>
             </Link>
+            <a
+              href="/plugin/continuum-icon-256.png"
+              download="continuum-icon-256.png"
+              className={BTN_GHOST}
+            >
+              <img
+                src="/plugin/continuum-icon-256.png"
+                alt=""
+                width={16}
+                height={16}
+                className="rounded-xs border border-border-subtle"
+              />
+              <span>Download GPT Icon (PNG)</span>
+            </a>
           </div>
         </div>
 
