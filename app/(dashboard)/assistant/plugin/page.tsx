@@ -11,6 +11,7 @@ import {
   ArrowLeft,
   Sparkles,
   Terminal,
+  Download,
 } from "lucide-react";
 
 export default function PluginInstallationPage() {
@@ -21,7 +22,20 @@ export default function PluginInstallationPage() {
   const mcpServerUrl = `${effectiveOrigin}/api/mcp`;
   const oauthAuthUrl = `${effectiveOrigin}/api/oauth/authorize`;
   const oauthTokenUrl = `${effectiveOrigin}/api/oauth/token`;
+  const appName = "Continuum Home";
+  const appDescription =
+    "Personal ledger for expenses, subscriptions, investments, and media watchlist.";
   const clientId = "chatgpt";
+  const mcpConfigJson = `{
+  "mcpServers": {
+    "continuum-home": {
+      "url": "${mcpServerUrl}",
+      "headers": {
+        "Authorization": "Bearer <YOUR_PERMANENT_API_KEY>"
+      }
+    }
+  }
+}`;
 
   const copyToClipboard = async (key: string, text: string) => {
     try {
@@ -83,13 +97,13 @@ export default function PluginInstallationPage() {
 
         {/* Quick Connection Details (Cards with 1-Click Copy) */}
         <div className={CARD}>
-          <div className="mb-4 flex items-center justify-between">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div>
               <span className="font-mono text-[9.5px] font-bold uppercase tracking-[1px] text-text-muted">
-                Quick Parameters
+                ChatGPT App / Custom GPT Quick Setup
               </span>
               <h2 className="font-serif text-xl italic font-medium text-text-primary mt-0.5">
-                Plugin Connection Credentials
+                Copy &amp; Paste Connector Fields
               </h2>
             </div>
             <span className="font-mono text-[10px] text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 rounded-xs">
@@ -97,12 +111,70 @@ export default function PluginInstallationPage() {
             </span>
           </div>
 
+          {/* Visual Icon Preview + Download */}
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-4 rounded-xs border border-border-subtle bg-bg-primary/50 p-3.5">
+            <div className="flex items-center gap-3.5 min-w-0">
+              <img
+                src="/plugin/continuum-icon-256.png"
+                alt="Continuum Home App Icon"
+                width={48}
+                height={48}
+                className="h-12 w-12 shrink-0 rounded-lg border border-border-subtle bg-bg-card"
+              />
+              <div className="min-w-0">
+                <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-text-muted">
+                  App / Custom GPT Icon (256×256 PNG)
+                </p>
+                <p className="text-[12px] text-text-secondary mt-0.5">
+                  Download this icon and upload it in ChatGPT&apos;s New App / Custom GPT dialog.
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <a
+                href="/plugin/continuum-icon-256.png"
+                download="continuum-icon-256.png"
+                className="inline-flex items-center gap-1.5 rounded-xs border border-text-primary bg-text-primary px-3 py-1.5 font-mono text-[11px] font-semibold text-bg-primary hover:opacity-90 transition-opacity no-underline"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Download Icon (PNG)
+              </a>
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Name */}
+            <div className="flex flex-col gap-1.5 p-3.5 rounded-xs border border-border-subtle bg-bg-primary/50">
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-text-muted">
+                  1. Name
+                </span>
+                <button
+                  type="button"
+                  onClick={() => copyToClipboard("appName", appName)}
+                  className="inline-flex items-center gap-1 font-mono text-[10px] text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
+                >
+                  {copiedKey === "appName" ? (
+                    <>
+                      <Check className="h-3 w-3 text-emerald-500" />
+                      <span className="text-emerald-500">Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3 w-3" />
+                      <span>Copy</span>
+                    </>
+                  )}
+                </button>
+              </div>
+              <div className={CODE_BOX}>{appName}</div>
+            </div>
+
             {/* Server URL */}
             <div className="flex flex-col gap-1.5 p-3.5 rounded-xs border border-border-subtle bg-bg-primary/50">
               <div className="flex items-center justify-between">
                 <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-text-muted">
-                  MCP Server URL (SSE)
+                  2. MCP Server URL
                 </span>
                 <button
                   type="button"
@@ -123,16 +195,51 @@ export default function PluginInstallationPage() {
                 </button>
               </div>
               <div className={CODE_BOX}>{mcpServerUrl}</div>
+            </div>
+
+            {/* Description */}
+            <div className="flex flex-col gap-1.5 p-3.5 rounded-xs border border-border-subtle bg-bg-primary/50 md:col-span-2">
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-text-muted">
+                  3. Description
+                </span>
+                <button
+                  type="button"
+                  onClick={() => copyToClipboard("appDesc", appDescription)}
+                  className="inline-flex items-center gap-1 font-mono text-[10px] text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
+                >
+                  {copiedKey === "appDesc" ? (
+                    <>
+                      <Check className="h-3 w-3 text-emerald-500" />
+                      <span className="text-emerald-500">Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3 w-3" />
+                      <span>Copy</span>
+                    </>
+                  )}
+                </button>
+              </div>
+              <div className={CODE_BOX}>{appDescription}</div>
+            </div>
+
+            {/* Authentication Mode */}
+            <div className="flex flex-col gap-1.5 p-3.5 rounded-xs border border-border-subtle bg-bg-primary/50">
+              <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-text-muted">
+                4. Authentication
+              </span>
+              <div className={CODE_BOX}>OAuth (Auto-Discovered)</div>
               <p className="text-[11px] text-text-muted mt-0.5">
-                Paste this into the &ldquo;Server URL&rdquo; field in Claude, ChatGPT, or any MCP client.
+                Auto-discovered via <span className="font-mono text-[10px]">/.well-known/oauth-authorization-server</span>.
               </p>
             </div>
 
-            {/* Client ID */}
+            {/* Client ID & Secret */}
             <div className="flex flex-col gap-1.5 p-3.5 rounded-xs border border-border-subtle bg-bg-primary/50">
               <div className="flex items-center justify-between">
                 <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-text-muted">
-                  Client ID
+                  5. Client ID / Secret
                 </span>
                 <button
                   type="button"
@@ -152,53 +259,9 @@ export default function PluginInstallationPage() {
                   )}
                 </button>
               </div>
-              <div className={CODE_BOX}>Automatic via DCR (or {clientId})</div>
+              <div className={CODE_BOX}>Leave blank (DCR) or &ldquo;{clientId}&rdquo; · No Secret</div>
               <p className="text-[11px] text-text-muted mt-0.5">
-                Leave Client ID blank for Dynamic Client Registration (<span className="font-mono text-[10px]">/api/oauth/register</span>).
-              </p>
-            </div>
-
-            <div className="flex flex-col gap-1.5 p-3.5 rounded-xs border border-border-subtle bg-bg-primary/50 md:col-span-2">
-              <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-text-muted">
-                Plugin Assets (Icon &amp; Manifest Bundle)
-              </span>
-              <div className="flex flex-wrap gap-2 mt-1">
-                <a
-                  href="/plugin/continuum-icon-256.png"
-                  download="continuum-icon-256.png"
-                  className="inline-flex items-center gap-1.5 rounded-xs border border-border-subtle bg-bg-card px-3 py-1.5 font-mono text-[11px] text-text-primary hover:bg-bg-secondary transition-colors no-underline"
-                >
-                  Download 256×256 Icon (&lt; 2 KB PNG)
-                </a>
-                <a
-                  href="/plugin/continuum-home-plugin.zip"
-                  download="continuum-home-plugin.zip"
-                  className="inline-flex items-center gap-1.5 rounded-xs border border-border-subtle bg-bg-card px-3 py-1.5 font-mono text-[11px] text-text-primary hover:bg-bg-secondary transition-colors no-underline"
-                >
-                  Download Codex / Plugin ZIP
-                </a>
-              </div>
-            </div>
-
-            {/* Authentication Mode */}
-            <div className="flex flex-col gap-1.5 p-3.5 rounded-xs border border-border-subtle bg-bg-primary/50">
-              <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-text-muted">
-                Authentication
-              </span>
-              <div className={CODE_BOX}>OAuth (RFC 8414 Auto-Discovery)</div>
-              <p className="text-[11px] text-text-muted mt-0.5">
-                Endpoints are auto-discovered from <span className="font-mono text-[10px]">/.well-known/oauth-authorization-server</span>.
-              </p>
-            </div>
-
-            {/* Client Secret */}
-            <div className="flex flex-col gap-1.5 p-3.5 rounded-xs border border-border-subtle bg-bg-primary/50">
-              <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-text-muted">
-                Client Secret
-              </span>
-              <div className={CODE_BOX}>Not Required (PKCE S256)</div>
-              <p className="text-[11px] text-text-muted mt-0.5">
-                Leave blank or enter any placeholder (e.g. <span className="font-mono text-[10px]">continuum</span>).
+                PKCE S256 is enabled — leave Client Secret blank.
               </p>
             </div>
           </div>
@@ -208,10 +271,10 @@ export default function PluginInstallationPage() {
         <div className={CARD}>
           <div className="mb-6">
             <span className="font-mono text-[9.5px] font-bold uppercase tracking-[1px] text-text-muted">
-              Step-by-Step
+              3-Step Walkthrough
             </span>
             <h2 className="font-serif text-2xl italic font-medium text-text-primary mt-1">
-              Installation Walkthrough
+              Connect in ChatGPT in Under a Minute
             </h2>
           </div>
 
@@ -223,10 +286,10 @@ export default function PluginInstallationPage() {
               </div>
               <div className="flex flex-col gap-1.5">
                 <h3 className="font-serif text-base italic font-semibold text-text-primary">
-                  Open ChatGPT Connected Apps / Developer Mode
+                  Open ChatGPT Apps &amp; Connectors
                 </h3>
                 <p className="text-[13px] leading-relaxed text-text-secondary">
-                  Navigate to <a href="https://chatgpt.com" target="_blank" rel="noopener noreferrer" className="underline text-text-primary hover:text-text-muted">chatgpt.com</a>. Click your profile avatar in the bottom-left corner &rarr; <strong>Settings</strong> &rarr; <strong>Connected Apps</strong> (or <strong>Developer Mode</strong>). Click <strong>Add App</strong> (or <strong>New App</strong>).
+                  Open <a href="https://chatgpt.com" target="_blank" rel="noopener noreferrer" className="underline text-text-primary hover:text-text-muted">chatgpt.com</a> &rarr; click your profile &rarr; <strong>Settings</strong> &rarr; <strong>Apps &amp; Connectors</strong> (or <strong>Connected Apps / Developer Mode</strong>) &rarr; click <strong>Create</strong> / <strong>New App</strong>.
                 </p>
               </div>
             </div>
@@ -238,19 +301,11 @@ export default function PluginInstallationPage() {
               </div>
               <div className="flex flex-col gap-1.5">
                 <h3 className="font-serif text-base italic font-semibold text-text-primary">
-                  Fill in Connector Details
+                  Upload Icon &amp; Paste Fields Above
                 </h3>
                 <p className="text-[13px] leading-relaxed text-text-secondary">
-                  Complete the fields in the New App dialog:
+                  Upload <span className="font-mono text-xs text-text-primary">continuum-icon-256.png</span>, paste the <strong>Name</strong>, <strong>Description</strong>, and <strong>MCP Server URL</strong> from above, and choose <strong>OAuth</strong>. (If asked for OAuth URLs, ChatGPT auto-discovers <span className="font-mono text-xs">{oauthAuthUrl}</span> and <span className="font-mono text-xs">{oauthTokenUrl}</span>.)
                 </p>
-                <ul className="text-[12.5px] text-text-secondary list-disc pl-5 space-y-1">
-                  <li><strong>Name:</strong> <span className="font-mono text-xs text-text-primary">Continuum Home</span></li>
-                  <li><strong>Description:</strong> <span className="text-text-primary">Personal ledger for expenses, subscriptions, investments, and media watchlist.</span></li>
-                  <li><strong>Icon:</strong> Upload the <span className="font-mono text-xs text-text-primary">continuum-icon-256.png</span> downloaded above (optional).</li>
-                  <li><strong>Connection:</strong> Select <strong>MCP Server URL</strong></li>
-                  <li><strong>Server URL:</strong> Paste <span className="font-mono text-xs text-text-primary">{mcpServerUrl}</span></li>
-                  <li><strong>Authentication:</strong> Select <strong>OAuth</strong> (Dynamic Client Registration is automatic)</li>
-                </ul>
               </div>
             </div>
 
@@ -261,56 +316,46 @@ export default function PluginInstallationPage() {
               </div>
               <div className="flex flex-col gap-1.5">
                 <h3 className="font-serif text-base italic font-semibold text-text-primary">
-                  Review Discovered OAuth Settings
+                  Create &amp; Sign In with Google
                 </h3>
                 <p className="text-[13px] leading-relaxed text-text-secondary">
-                  ChatGPT will ping your server and automatically discover the OAuth configuration. In <strong>Advanced OAuth Settings</strong>, verify that:
-                </p>
-                <ul className="text-[12.5px] text-text-secondary list-disc pl-5 space-y-1">
-                  <li><strong>Client ID:</strong> <span className="font-mono text-xs text-text-primary">chatgpt</span></li>
-                  <li><strong>Authorization URL:</strong> <span className="font-mono text-xs">{oauthAuthUrl}</span></li>
-                  <li><strong>Token URL:</strong> <span className="font-mono text-xs">{oauthTokenUrl}</span></li>
-                </ul>
-              </div>
-            </div>
-
-            {/* Step 4 */}
-            <div className="flex gap-4 items-start">
-              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xs border border-border-subtle bg-bg-primary font-mono text-xs font-bold text-text-primary">
-                4
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <h3 className="font-serif text-base italic font-semibold text-text-primary">
-                  Authorize &amp; Connect Your Workspace
-                </h3>
-                <p className="text-[13px] leading-relaxed text-text-secondary">
-                  Check the consent checkbox (<em>&ldquo;I understand and want to continue&rdquo;</em>) and click <strong>Create</strong>. Next, click <strong>Authorize / Connect</strong> to open the Continuum login window, sign in to your Google account, and grant access.
+                  Check the consent box, click <strong>Create</strong>, then click <strong>Connect</strong> and sign in with your Google account to grant access.
                 </p>
               </div>
             </div>
 
-            <div className="flex gap-4 items-start pt-2 border-t border-border-subtle">
+            <div className="flex gap-4 items-start pt-4 border-t border-border-subtle">
               <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xs border border-border-subtle bg-bg-primary font-mono text-xs font-bold text-text-primary">
-                5
+                +
               </div>
               <div className="flex flex-col gap-2 min-w-0 flex-1">
-                <h3 className="font-serif text-base italic font-semibold text-text-primary">
-                  Plug Into Claude, Gemini CLI, Cursor, Windsurf, or Any MCP Agent
-                </h3>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="font-serif text-base italic font-semibold text-text-primary">
+                    Claude, Gemini CLI, Cursor &amp; Windsurf (JSON Config)
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => copyToClipboard("mcpConfig", mcpConfigJson)}
+                    className="inline-flex items-center gap-1 font-mono text-[10px] text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
+                  >
+                    {copiedKey === "mcpConfig" ? (
+                      <>
+                        <Check className="h-3 w-3 text-emerald-500" />
+                        <span className="text-emerald-500">Copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3 w-3" />
+                        <span>Copy JSON</span>
+                      </>
+                    )}
+                  </button>
+                </div>
                 <p className="text-[13px] leading-relaxed text-text-secondary">
-                  You can connect the exact same <span className="font-mono text-xs text-text-primary">{mcpServerUrl}</span> endpoint to any MCP-compatible client using OAuth 2.0 or a Permanent API Key from the Integration Hub:
+                  Use the same <span className="font-mono text-xs text-text-primary">{mcpServerUrl}</span> endpoint with OAuth 2.0 or your Permanent API Key from the Integration Hub:
                 </p>
                 <pre className="overflow-x-auto rounded-xs border border-border-subtle bg-bg-primary/60 p-3 font-mono text-[11px] text-text-primary">
-{`{
-  "mcpServers": {
-    "continuum-home": {
-      "url": "${mcpServerUrl}",
-      "headers": {
-        "Authorization": "Bearer <YOUR_PERMANENT_API_KEY>"
-      }
-    }
-  }
-}`}
+                  {mcpConfigJson}
                 </pre>
               </div>
             </div>
