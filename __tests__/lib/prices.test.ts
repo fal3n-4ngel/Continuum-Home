@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 
-const { createPriceFetcher, fetchAssetPrice } = await vi.importActual<typeof import("@/lib/finance")>("@/lib/finance");
+const { createPriceFetcher, fetchAssetPrice, getUsdToInrRate } = await vi.importActual<typeof import("@/lib/finance")>("@/lib/finance");
 
 describe("createPriceFetcher", () => {
   let fetchSpy: ReturnType<typeof vi.spyOn>;
@@ -113,5 +113,38 @@ describe("fetchAssetPrice request-target safety", () => {
     for (const call of fetchSpy.mock.calls) {
       expect(call[0]).toMatch(/^https:\/\/query1\.finance\.yahoo\.com\/v8\/finance\/chart\/[A-Z0-9.^=-]+$/);
     }
+  });
+});
+
+describe("getUsdToInrRate", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("uses open.er-api.com when it answers", async () => {
+    const fetchSpy = vi.spyOn(global, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ result: "success", rates: { INR: 90.1 } }), { status: 200 })
+    );
+
+    await expect(getUsdToInrRate()).resolves.toBe(90.1);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("tries the second source when open.er-api.com fails", async () => {
+    const fetchSpy = vi
+      .spyOn(global, "fetch")
+      .mockRejectedValueOnce(new Error("network down"))
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ base: "USD", rates: { INR: 92.4 } }), { status: 200 })
+      );
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    await expect(getUsdToInrRate()).resolves.toBe(92.4);
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it("returns the built-in rate when every source fails", async () => {
+    vi.spyOn(global, "fetch").mockResolvedValue(new Response("", { status: 503 }));
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    await expect(getUsdToInrRate()).resolves.toBe(83.5);
   });
 });

@@ -167,17 +167,27 @@ export async function fetchAssetPrice(
   return null;
 }
 
+// Tried in order; the second is only used when open.er-api.com fails.
+// The fallback serves ECB reference rates in the Frankfurter JSON shape.
+const USD_INR_RATE_SOURCES = [
+  "https://open.er-api.com/v6/latest/USD",
+  "https://allratestoday.com/api/compat/frankfurter/latest?from=USD&to=INR",
+];
+
 export async function getUsdToInrRate(): Promise<number> {
-  try {
-    const exRes = await fetch("https://open.er-api.com/v6/latest/USD");
-    if (exRes.ok) {
-      const exData = await exRes.json();
-      if (exData?.rates?.INR) {
-        return exData.rates.INR;
+  for (const url of USD_INR_RATE_SOURCES) {
+    try {
+      const exRes = await fetch(url);
+      if (exRes.ok) {
+        const exData = await exRes.json();
+        if (exData?.rates?.INR) {
+          return exData.rates.INR;
+        }
       }
+    } catch (e) {
+      console.warn("Failed to fetch exchange rate from %s:", url, e);
     }
-  } catch (e) {
-    console.warn("Failed to fetch exchange rate, using fallback 83.5:", e);
   }
+  console.warn("All exchange rate sources failed, using fallback 83.5");
   return 83.5;
 }
