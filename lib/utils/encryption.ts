@@ -6,6 +6,8 @@ import { notifyError } from "./error-notifier";
 const ALGORITHM = "aes-256-gcm";
 const IV_LENGTH = 12;
 const AUTH_TAG_LENGTH = 16;
+const HKDF_SALT_V2 = "continuum-home-salt-v2";
+const HKDF_INFO_V2 = "continuum-home-at-rest-aes256gcm-v2";
 
 export class EncryptionError extends Error {
   constructor(message: string, public readonly cause?: unknown) {
@@ -150,13 +152,28 @@ export function validateEncryptionKey(secret: unknown): { valid: boolean; error?
 }
 
 
-let cachedKey: { secret: string; key: Buffer } | null = null;
+interface DerivedKeyPair {
+  secret: string;
+  v1Key: Buffer;
+  v2Key: Buffer;
+}
 
-function getEncryptionKey(): Buffer {
+let cachedPrimaryKeys: DerivedKeyPair | null = null;
+let cachedPreviousKeys: DerivedKeyPair | null = null;
+
+function deriveKeyPair(secret: string): DerivedKeyPair {
+  const v1Key = crypto.createHash("sha256").update(secret).digest();
+  const v2Key = Buffer.from(
+    crypto.hkdfSync("sha512", secret, HKDF_SALT_V2, HKDF_INFO_V2, 32)
+  );
+  return { secret, v1Key, v2Key };
+}
+
+function getPrimaryKeys(): DerivedKeyPair {
   const secret = env.ENCRYPTION_KEY;
 
-  if (cachedKey && cachedKey.secret === secret) {
-    return cachedKey.key;
+  if (cachedPrimaryKeys && cachedPrimaryKeys.secret === secret) {
+    return cachedPrimaryKeys;
   }
 
   const validation = validateEncryptionKey(secret);
@@ -164,24 +181,40 @@ function getEncryptionKey(): Buffer {
     throw new EncryptionError(validation.error || "Invalid ENCRYPTION_KEY");
   }
 
-  const key = crypto.createHash("sha256").update(secret as string).digest();
-  cachedKey = { secret: secret as string, key };
-  return key;
+  cachedPrimaryKeys = deriveKeyPair(secret as string);
+  return cachedPrimaryKeys;
+}
+
+function getPreviousKeys(): DerivedKeyPair | null {
+  const secret = env.ENCRYPTION_KEY_PREVIOUS;
+  if (!secret) return null;
+
+  if (cachedPreviousKeys && cachedPreviousKeys.secret === secret) {
+    return cachedPreviousKeys;
+  }
+
+  const validation = validateEncryptionKey(secret);
+  if (!validation.valid) {
+    return null;
+  }
+
+  cachedPreviousKeys = deriveKeyPair(secret);
+  return cachedPreviousKeys;
 }
 
 export function encrypt(text: string): string {
   if (!text) return text;
   try {
-    const key = getEncryptionKey();
+    const { v2Key } = getPrimaryKeys();
     const iv = crypto.randomBytes(IV_LENGTH);
-    const cipher = crypto.createCipheriv(ALGORITHM, key, iv);
+    const cipher = crypto.createCipheriv(ALGORITHM, v2Key, iv);
 
     let encrypted = cipher.update(text, "utf8", "hex");
     encrypted += cipher.final("hex");
 
     const authTag = cipher.getAuthTag().toString("hex");
 
-    return `v1:${iv.toString("hex")}:${authTag}:${encrypted}`;
+    return `v2:${iv.toString("hex")}:${authTag}:${encrypted}`;
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     console.error("Encryption failed:", msg);
@@ -190,10 +223,20 @@ export function encrypt(text: string): string {
   }
 }
 
+type EnvelopeVersion = "v2" | "v1" | "legacy";
+
 function parseEncryptedPayload(
   encryptedText: string
-): { ivHex: string; authTagHex: string; ciphertextHex: string } | null {
-  const body = encryptedText.startsWith("v1:") ? encryptedText.slice(3) : encryptedText;
+): { version: EnvelopeVersion; ivHex: string; authTagHex: string; ciphertextHex: string } | null {
+  let version: EnvelopeVersion = "legacy";
+  let body = encryptedText;
+  if (encryptedText.startsWith("v2:")) {
+    version = "v2";
+    body = encryptedText.slice(3);
+  } else if (encryptedText.startsWith("v1:")) {
+    version = "v1";
+    body = encryptedText.slice(3);
+  }
   const parts = body.split(":");
   if (parts.length !== 3) return null;
 
@@ -210,7 +253,21 @@ function parseEncryptedPayload(
     return null;
   }
 
-  return { ivHex, authTagHex, ciphertextHex };
+  return { version, ivHex, authTagHex, ciphertextHex };
+}
+
+function decryptWithKey(
+  key: Buffer,
+  iv: Buffer,
+  authTag: Buffer,
+  ciphertextHex: string
+): string {
+  const decipher = crypto.createDecipheriv(ALGORITHM, key, iv);
+  decipher.setAuthTag(authTag);
+
+  let decrypted = decipher.update(ciphertextHex, "hex", "utf8");
+  decrypted += decipher.final("utf8");
+  return decrypted;
 }
 
 export function decrypt(encryptedText: string): string {
@@ -226,19 +283,24 @@ export function decrypt(encryptedText: string): string {
   if (!parsed) {
     return encryptedText;
   }
-  const { ivHex, authTagHex, ciphertextHex } = parsed;
+  const { version, ivHex, authTagHex, ciphertextHex } = parsed;
 
   try {
-    const key = getEncryptionKey();
+    const primary = getPrimaryKeys();
     const iv = Buffer.from(ivHex, "hex");
     const authTag = Buffer.from(authTagHex, "hex");
-    const decipher = crypto.createDecipheriv(ALGORITHM, key, iv);
-    decipher.setAuthTag(authTag);
+    const primaryKey = version === "v2" ? primary.v2Key : primary.v1Key;
 
-    let decrypted = decipher.update(ciphertextHex, "hex", "utf8");
-    decrypted += decipher.final("utf8");
-
-    return decrypted;
+    try {
+      return decryptWithKey(primaryKey, iv, authTag, ciphertextHex);
+    } catch (primaryErr) {
+      const previous = getPreviousKeys();
+      if (previous) {
+        const prevKey = version === "v2" ? previous.v2Key : previous.v1Key;
+        return decryptWithKey(prevKey, iv, authTag, ciphertextHex);
+      }
+      throw primaryErr;
+    }
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     console.warn("Decryption failed:", msg);

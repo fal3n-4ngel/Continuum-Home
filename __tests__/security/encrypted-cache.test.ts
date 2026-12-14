@@ -106,10 +106,10 @@ describe("Ciphertext-Only Redis & Memory Cache Layer", () => {
     expect(cachedPayload).toBeDefined();
     expect(cachedPayload[0].id).toBe("exp_1");
 
-    expect(cachedPayload[0].data.title).toMatch(/^v1:[0-9a-f]+:[0-9a-f]+:[0-9a-f]+$/);
-    expect(cachedPayload[0].data.amount).toMatch(/^v1:[0-9a-f]+:[0-9a-f]+:[0-9a-f]+$/);
-    expect(cachedPayload[0].data.category).toMatch(/^v1:[0-9a-f]+:[0-9a-f]+:[0-9a-f]+$/);
-    expect(cachedPayload[0].data.notes).toMatch(/^v1:[0-9a-f]+:[0-9a-f]+:[0-9a-f]+$/);
+    expect(cachedPayload[0].data.title).toMatch(/^v2:[0-9a-f]+:[0-9a-f]+:[0-9a-f]+$/);
+    expect(cachedPayload[0].data.amount).toMatch(/^v2:[0-9a-f]+:[0-9a-f]+:[0-9a-f]+$/);
+    expect(cachedPayload[0].data.category).toMatch(/^v2:[0-9a-f]+:[0-9a-f]+:[0-9a-f]+$/);
+    expect(cachedPayload[0].data.notes).toMatch(/^v2:[0-9a-f]+:[0-9a-f]+:[0-9a-f]+$/);
 
     const serializedCache = JSON.stringify(cachedPayload);
     expect(serializedCache).not.toContain("Taj Mahal Dinner");
@@ -133,8 +133,8 @@ describe("Ciphertext-Only Redis & Memory Cache Layer", () => {
     const cachedPayload = cacheStorage.get(key) as { assets: Record<string, unknown>[] };
     expect(cachedPayload).toBeDefined();
 
-    expect(cachedPayload.assets[0].name).toMatch(/^v1:[0-9a-f]+:[0-9a-f]+:[0-9a-f]+$/);
-    expect(cachedPayload.assets[0].amount).toMatch(/^v1:[0-9a-f]+:[0-9a-f]+:[0-9a-f]+$/);
+    expect(cachedPayload.assets[0].name).toMatch(/^v2:[0-9a-f]+:[0-9a-f]+:[0-9a-f]+$/);
+    expect(cachedPayload.assets[0].amount).toMatch(/^v2:[0-9a-f]+:[0-9a-f]+:[0-9a-f]+$/);
 
     const serializedCache = JSON.stringify(cachedPayload);
     expect(serializedCache).not.toContain("Nifty 50 Index Fund");

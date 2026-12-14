@@ -1,5 +1,6 @@
 import { after } from "next/server";
 import { env } from "@/lib/utils";
+import { encrypt, validateEncryptionKey } from "@/lib/utils/encryption";
 import { notifyError } from "@/lib/utils/error-notifier";
 import { DomainEvent } from "./types";
 
@@ -160,6 +161,19 @@ async function dispatchPostback(event: DomainEvent): Promise<boolean> {
     return false;
   }
 
+  const rawPayload: Record<string, unknown> = {
+    ...(event.payload ?? {}),
+    ...(event.userEmail ? { userEmail: event.userEmail } : {}),
+    environment,
+  };
+
+  const payload = validateEncryptionKey(env.ENCRYPTION_KEY).valid
+    ? {
+        encrypted: encrypt(JSON.stringify(rawPayload)),
+        environment,
+      }
+    : rawPayload;
+
   const body = JSON.stringify({
     sourceApp: "continuum-home",
     eventId: event.eventId || crypto.randomUUID(),
@@ -168,11 +182,7 @@ async function dispatchPostback(event: DomainEvent): Promise<boolean> {
     entityId: event.entityId || event.userId,
     itemCount: event.itemCount ?? 1,
     timestamp: Date.now(),
-    payload: {
-      ...(event.payload ?? {}),
-      ...(event.userEmail ? { userEmail: event.userEmail } : {}),
-      environment,
-    },
+    payload,
   });
 
   if (body.length > MAX_BODY_BYTES) {
