@@ -112,7 +112,7 @@ All sensitive financial and personal attributes are encrypted before persistence
 * **BigQuery / Monolith Audit Payloads**: Domain-event `payload` objects (including `userEmail` and event details) are encrypted into `payload.encrypted` before leaving Continuum Home.
 
 ### 3.2. Algorithm & Cryptographic Envelope Specification
-* **Cipher**: AES-256 in Galois/Counter Mode (`aes-256-gcm`).
+* **Cipher**: AES-256 in Galois/Counter Mode (`aes-256-gcm`) — **post-quantum resistant** (~128-bit post-quantum security under Grover's algorithm, meeting NIST post-quantum symmetric standards).
 * **Envelope Format**: `v2:<iv_24hex>:<authTag_32hex>:<ciphertext_hex>`
   * `v2`: Protocol version prefix using HKDF-SHA-512 domain-separated key derivation.
   * `iv_24hex`: 12-byte cryptographically random initialization vector (`crypto.randomBytes(12)`), encoded as 24 hexadecimal characters.
