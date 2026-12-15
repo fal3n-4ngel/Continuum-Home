@@ -1,7 +1,7 @@
 name: Promote PR to UAT
 
 on:
-  pull_request_target:
+  pull_request:
     branches: [main]
     types: [labeled, synchronize, reopened, closed]
 
@@ -19,6 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     if: >
       github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.action != 'closed' &&
       (
         (github.event.action == 'labeled' && github.event.label.name == 'uat') ||
         (github.event.action != 'labeled' && contains(github.event.pull_request.labels.*.name, 'uat'))
@@ -49,6 +50,7 @@ jobs:
           ref: main
           fetch-depth: 0
           persist-credentials: true
+          token: ${{ secrets.UAT_SYNC_TOKEN || github.token }}
 
       - name: Reset staging/uat to main + merge PR head
         id: merge
@@ -126,6 +128,7 @@ jobs:
           ref: main
           fetch-depth: 0
           persist-credentials: true
+          token: ${{ secrets.UAT_SYNC_TOKEN || github.token }}
 
       - name: Reset staging/uat to origin/main
         run: |

@@ -13,17 +13,17 @@ describe("Security Invariant: Cryptographic Envelope & Compatibility Suite", () 
     process.env.ENCRYPTION_KEY = originalKey;
   });
 
-  it("produces standard v1 envelope: v1:<iv_24hex>:<tag_32hex>:<ciphertext_hex>", () => {
+  it("produces standard v2 envelope: v2:<iv_24hex>:<tag_32hex>:<ciphertext_hex>", () => {
     const plaintext = "Groceries at Trader Joe's - $142.50";
     const encrypted = encrypt(plaintext);
 
-    expect(encrypted.startsWith("v1:")).toBe(true);
+    expect(encrypted.startsWith("v2:")).toBe(true);
 
     const parts = encrypted.split(":");
     expect(parts.length).toBe(4);
 
     const [version, ivHex, tagHex, ciphertextHex] = parts;
-    expect(version).toBe("v1");
+    expect(version).toBe("v2");
     expect(ivHex).toMatch(/^[0-9a-f]{24}$/);
     expect(tagHex).toMatch(/^[0-9a-f]{32}$/);
     expect(ciphertextHex).toMatch(/^[0-9a-f]+$/);
@@ -50,10 +50,37 @@ describe("Security Invariant: Cryptographic Envelope & Compatibility Suite", () 
     const authTag = cipher.getAuthTag().toString("hex");
 
     const legacyEnvelope = `${iv.toString("hex")}:${authTag}:${ciphertext}`;
-    expect(legacyEnvelope.startsWith("v1:")).toBe(false);
+    expect(legacyEnvelope.startsWith("v2:")).toBe(false);
 
     const decrypted = decrypt(legacyEnvelope);
     expect(decrypted).toBe(secretText);
+
+    const v1Envelope = `v1:${legacyEnvelope}`;
+    expect(decrypt(v1Envelope)).toBe(secretText);
+  });
+
+  it("supports seamless key rotation via ENCRYPTION_KEY_PREVIOUS for both v1 and v2", () => {
+    const oldKey = "old-rotation-key-32-chars-long-alpha-9182";
+    const newKey = "new-rotation-key-32-chars-long-bravo-7364";
+
+    process.env.ENCRYPTION_KEY = oldKey;
+    delete process.env.ENCRYPTION_KEY_PREVIOUS;
+    const v2WithOldKey = encrypt("Rotated v2 secret");
+
+    const v1Key = crypto.createHash("sha256").update(oldKey).digest();
+    const iv = crypto.randomBytes(12);
+    const cipher = crypto.createCipheriv("aes-256-gcm", v1Key, iv);
+    let c = cipher.update("Rotated v1 secret", "utf8", "hex");
+    c += cipher.final("hex");
+    const v1WithOldKey = `v1:${iv.toString("hex")}:${cipher.getAuthTag().toString("hex")}:${c}`;
+
+    process.env.ENCRYPTION_KEY = newKey;
+    process.env.ENCRYPTION_KEY_PREVIOUS = oldKey;
+
+    expect(decrypt(v2WithOldKey)).toBe("Rotated v2 secret");
+    expect(decrypt(v1WithOldKey)).toBe("Rotated v1 secret");
+
+    delete process.env.ENCRYPTION_KEY_PREVIOUS;
   });
 
   it("detects tampering with ciphertext and throws DecryptionError", () => {

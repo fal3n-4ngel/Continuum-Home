@@ -109,24 +109,27 @@ All sensitive financial and personal attributes are encrypted before persistence
 ### 3.1. Encrypted Entities
 * **Expenses**: `title`, `amount`, `category`, `notes`.
 * **Portfolios**: Asset quantities, purchase costs, holding labels, and historical valuation maps.
+* **BigQuery / Monolith Audit Payloads**: Domain-event `payload` objects (including `userEmail` and event details) are encrypted into `payload.encrypted` before leaving Continuum Home.
 
 ### 3.2. Algorithm & Cryptographic Envelope Specification
-* **Cipher**: AES-256 in Galois/Counter Mode (`aes-256-gcm`).
-* **Envelope Format**: `v1:<iv_24hex>:<authTag_32hex>:<ciphertext_hex>`
-  * `v1`: Protocol version prefix to support future algorithm migrations.
+* **Cipher**: AES-256 in Galois/Counter Mode (`aes-256-gcm`) — **post-quantum resistant** (~128-bit post-quantum security under Grover's algorithm, meeting NIST post-quantum symmetric standards).
+* **Envelope Format**: `v2:<iv_24hex>:<authTag_32hex>:<ciphertext_hex>`
+  * `v2`: Protocol version prefix using HKDF-SHA-512 domain-separated key derivation.
   * `iv_24hex`: 12-byte cryptographically random initialization vector (`crypto.randomBytes(12)`), encoded as 24 hexadecimal characters.
   * `authTag_32hex`: 16-byte Galois/Counter Mode authentication tag (`cipher.getAuthTag()`), encoded as 32 hexadecimal characters.
   * `ciphertext_hex`: Authenticated ciphertext in hexadecimal encoding.
 * **Key Derivation & Entropy Guarantees**:
-  * The raw secret is supplied via `ENCRYPTION_KEY` and digested using SHA-256 (`crypto.createHash("sha256").update(secret).digest()`) yielding exactly 256 bits (32 bytes) of cryptographic key material.
+  * For `v2:` payloads, the raw secret supplied via `ENCRYPTION_KEY` is derived using **HKDF-SHA-512** (`crypto.hkdfSync("sha512", secret, "continuum-home-salt-v2", "continuum-home-at-rest-aes256gcm-v2", 32)`) yielding 256 bits (32 bytes) of cryptographic key material.
+  * Legacy `v1:` and unversioned payloads use SHA-256 (`crypto.createHash("sha256").update(secret).digest()`) for backward-compatible decryption.
   * Administrators must generate high-entropy keys using `openssl rand -base64 32`.
-  * **Fail-Closed Validation**: The application strictly rejects keys under 32 characters, keys with low entropy (< 8 unique characters), and placeholder phrases (`your-custom-super-secret-key-phrase`, `change-me`, `password123`, etc.) with `EncryptionError`.
+  * **Fail-Closed Validation**: The application strictly rejects keys under 32 characters, keys with low entropy (< 3.0 bits/char or repetitive compression ratio), sequential/repeated character runs, and placeholder phrases (`your-custom-super-secret`, `change-me`, `password123`, etc.) with `EncryptionError`.
   * Configuration validity can be deterministically audited prior to boot using `npm run verify:config`.
-* **Backward Compatibility**: Decryptor transparently parses both versioned (`v1:<iv>:<tag>:<ciphertext>`) and legacy (`<iv>:<tag>:<ciphertext>`) envelopes.
+* **Backward Compatibility**: Decryptor transparently parses `v2:`, `v1:`, and legacy unversioned (`<iv>:<tag>:<ciphertext>`) envelopes.
 * **Tamper Resistance**: Bit modifications to ciphertext, IV, or authentication tag fail authentication and throw a strongly typed `DecryptionError`.
 
 ### 3.3. Key Rotation & Migration Lifecycle
-* **Automated Re-encryption**: Key rotations or protocol migrations are executed using the authenticated admin route `POST /api/admin/migrate-encryption`.
+* **Zero-Downtime Key Rotation (`ENCRYPTION_KEY_PREVIOUS`)**: Set `ENCRYPTION_KEY` to the new key and `ENCRYPTION_KEY_PREVIOUS` (or `UAT_ENCRYPTION_KEY_PREVIOUS` in UAT) to the old key. New writes encrypt with `ENCRYPTION_KEY` (`v2:`), while reads transparently fall back to `ENCRYPTION_KEY_PREVIOUS` for both `v1:` and `v2:` records.
+* **Automated Re-encryption**: Bulk re-encryption to the new key/envelope is executed using the authenticated admin route `POST /api/admin/migrate-encryption`.
 * **Migration Procedure**:
   1. Temporary dual-read configuration handles existing records.
   2. The migration endpoint iterates through user documents, reading existing records, verifying authentication tags, and rewriting with the updated key/envelope.
@@ -134,7 +137,7 @@ All sensitive financial and personal attributes are encrypted before persistence
 * **Disaster Recovery**: Due to Galois/Counter Mode integrity guarantees, loss of `ENCRYPTION_KEY` results in permanent data loss for encrypted fields (`title`, `amount`, `category`, `notes`, and portfolio assets). `ENCRYPTION_KEY` must be securely escrowed in production secret managers (Vercel Environment Variables, Google Cloud Secret Manager).
 
 ### 3.4. Ciphertext-Only Caching Architecture
-* **No Plaintext in Caching Layers**: Upstash Redis and server-side in-memory process stores cache strictly raw encrypted Firestore documents (`v1:iv:tag:ciphertext`).
+* **No Plaintext in Caching Layers**: Upstash Redis and server-side in-memory process stores cache strictly raw encrypted Firestore documents (`v2:iv:tag:ciphertext`, plus legacy `v1:` until rotated).
 * **Ephemeral In-Memory Decryption**: Decryption occurs exclusively in-memory during active HTTP request processing right before serialization.
 * **Breach Resilience**: In the event of a Redis dump or external cache inspection, an adversary acquires only authenticated AES-256-GCM ciphertexts with zero plaintext financial figures or notes exposed.
 

@@ -9,6 +9,7 @@ const UAT_OVERRIDABLE = [
   "FIREBASE_CONFIG",
   "FIREBASE_SERVICE_ACCOUNT",
   "ENCRYPTION_KEY",
+  "ENCRYPTION_KEY_PREVIOUS",
   "UPSTASH_REDIS_REST_URL",
   "UPSTASH_REDIS_REST_TOKEN",
   "APP_URL",
@@ -67,6 +68,9 @@ export const env = {
   },
   get ENCRYPTION_KEY(): string {
     return pick("ENCRYPTION_KEY") || "";
+  },
+  get ENCRYPTION_KEY_PREVIOUS(): string {
+    return pick("ENCRYPTION_KEY_PREVIOUS") || "";
   },
   get UPSTASH_REDIS_REST_URL(): string {
     return pick("UPSTASH_REDIS_REST_URL") || "";

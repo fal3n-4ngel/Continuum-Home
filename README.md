@@ -32,7 +32,7 @@ It gives you a clean web dashboard for everyday tracking, backed by a **Model Co
 - **🎬 Watchlist & 📚 Books**: Unified tracking for movies, TV shows, anime, and books with Trakt, TMDB, AniList, Letterboxd, and Goodreads RSS sync plus OpenLibrary covers.
 - **🤖 Universal MCP & ChatGPT Plugin**: Connect `/api/mcp` via OAuth 2.0 (RFC 8414 + Dynamic Client Registration) or Bearer API key to ChatGPT Plugins, Claude, Cursor, or custom AI agents (`/assistant/plugin` setup guide; legacy Custom GPTs deprecated ahead of Dec 11, 2026).
 - **🎨 14 Themes & Digest Emails**: Light, dark, and curated color themes with customizable geometry/typography, plus mobile-friendly weekly/monthly expense, renewal, and portfolio close emails.
-- **🔐 Encrypted at Rest**: Financial records and holdings are encrypted with your own master key (AES-256-GCM) before being stored.
+- **🔐 Post-Quantum Resistant Encryption**: Financial records, holdings, and BigQuery/Monolith audit payloads are encrypted at rest with **AES-256-GCM** (`v2:` HKDF-SHA-512, providing ~128-bit post-quantum security against Grover's algorithm) using your own master key, with `ENCRYPTION_KEY_PREVIOUS` key-rotation support.
 
 ---
 
@@ -62,6 +62,8 @@ Add your Firebase configuration and generated encryption key to `.env.local`:
 ```env
 FIREBASE_CONFIG={"apiKey":"...","authDomain":"...","projectId":"..."}
 ENCRYPTION_KEY="<output-from-openssl-rand-base64-32>"
+# Optional during key rotation (decrypts v1:/v2: records encrypted with the prior key):
+# ENCRYPTION_KEY_PREVIOUS="<previous-key>"
 ```
 
 Deploy Firestore security rules and index overrides:
