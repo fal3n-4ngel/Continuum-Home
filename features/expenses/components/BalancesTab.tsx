@@ -9,10 +9,10 @@ import { useAuthStore } from "@/lib/stores/auth-store";
 import { getAuthHeaders } from "@/lib/utils";
 import type { Expense, ExpenseSplit, Friend } from "@/types";
 
-const STAT_CARD = "flex flex-col gap-1 rounded-2xl border border-border-subtle bg-bg-card p-5 shadow-subtle relative overflow-hidden transition-all duration-200 hover:shadow-hover";
+const STAT_CARD = "flex flex-col gap-1 rounded-card border border-border-subtle bg-bg-card p-5 shadow-subtle relative overflow-hidden transition-all duration-200 hover:shadow-hover";
 const LABEL_MONO = "font-mono text-[10px] font-semibold tracking-[0.06em] text-text-secondary uppercase";
 const STAT_VALUE = "text-[28px] font-bold tracking-[-0.02em]";
-const BENTO_CARD = "rounded-2xl border border-border-subtle bg-bg-card p-5 md:p-6 shadow-subtle";
+const BENTO_CARD = "rounded-card border border-border-subtle bg-bg-card p-5 md:p-6 shadow-subtle";
 const BTN_PRIMARY = "cursor-pointer rounded-button border border-text-primary bg-text-primary px-3.5 py-1.5 text-[12px] font-semibold text-bg-primary transition-all duration-150 ease-out hover:opacity-90 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-200 dark:bg-zinc-200 dark:text-zinc-950";
 const BTN_SECONDARY = "cursor-pointer rounded-button border border-border-subtle bg-bg-card px-3 py-1.5 text-[12px] font-medium text-text-primary transition-all duration-150 ease-out hover:border-border-hover hover:bg-bg-surface-subtle active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50";
 

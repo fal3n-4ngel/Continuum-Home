@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { Mail, Wallet, TrendingUp, RefreshCw, Coins, CalendarClock, Banknote, Trash2, Palette, Check, Shield, ExternalLink, Sliders, Type, Sparkles, Loader2 } from "lucide-react";
+import { Mail, Wallet, TrendingUp, RefreshCw, Coins, CalendarClock, Banknote, Trash2, Palette, Check, Shield, ExternalLink, Sliders, Type, Sparkles, Loader2, Bell, User } from "lucide-react";
 import { useTheme, CardRadiusOption, CardShadowOption, HeadingFontOption } from "@/lib/theme/use-theme";
 import { ThemeDefinition } from "@/lib/theme/themes";
 import { AUTHOR } from "@/lib/utils";
@@ -35,7 +35,7 @@ interface SettingsTabProps {
 
 type SettingsSubTab = "general" |  "appearance" | "notifications" | "account";
 
-const BENTO_CARD = "rounded-2xl border border-border-subtle bg-bg-card shadow-subtle overflow-hidden";
+const BENTO_CARD = "rounded-card border border-border-subtle bg-bg-card shadow-subtle overflow-hidden";
 const CARD_HEADER = "flex items-center justify-between border-b border-border-subtle bg-bg-primary/30 px-5 py-3.5";
 const CARD_BODY = "flex flex-col gap-4 p-5 max-sm:p-4";
 const FIELD_LABEL = "mb-1.5 block text-[11px] font-semibold text-text-secondary uppercase font-mono tracking-[0.5px]";
@@ -205,30 +205,33 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
   return (
     <div className="flex flex-col gap-5 w-full max-w-7xl animate-[fadeIn_0.4s_cubic-bezier(0.16,1,0.3,1)_forwards]">
       <div className="hidden md:block">
-        <h1 className="text-2xl font-bold tracking-tight text-text-primary mb-0.5">Settings</h1>
+        <h1 className="font-serif text-2xl font-bold tracking-tight text-text-primary mb-0.5">Settings</h1>
         <p className="text-[13px] text-text-muted">Manage your preferences, appearance, and notifications.</p>
       </div>
 
       <div className="flex w-fit max-w-full overflow-x-auto gap-0.5 rounded-full border border-border-subtle bg-bg-secondary/75 p-1 max-sm:w-full max-sm:justify-between hide-scrollbar">
         {(
           [
-            { id: "general", label: "General" },
-            { id: "appearance", label: "Appearance" },
-            { id: "notifications", label: "Notifications" },
-            { id: "account", label: "Account" },
+            { id: "general", label: "General", Icon: Sliders },
+            { id: "appearance", label: "Appearance", Icon: Palette },
+            { id: "notifications", label: "Notifications", Icon: Bell },
+            { id: "account", label: "Account", Icon: User },
           ] as const
-        ).map((tab) => (
+        ).map(({ id, label, Icon }) => (
           <button
-            key={tab.id}
+            key={id}
             type="button"
-            onClick={() => setActiveSubTab(tab.id)}
-            className={`cursor-pointer whitespace-nowrap rounded-full px-3.5 max-sm:px-2.5 max-sm:flex-1 py-1 text-[11.5px] font-semibold transition-all duration-150 ${
-              activeSubTab === tab.id
+            onClick={() => setActiveSubTab(id)}
+            aria-label={label}
+            title={label}
+            className={`cursor-pointer whitespace-nowrap rounded-full px-3.5 max-sm:px-2.5 max-sm:flex-1 py-1.5 md:py-1 text-[11.5px] font-semibold transition-all duration-150 inline-flex items-center justify-center gap-1.5 ${
+              activeSubTab === id
                 ? "bg-bg-card text-text-primary shadow-xs border border-border-subtle/70 dark:bg-white/10"
                 : "text-text-secondary hover:text-text-primary"
             }`}
           >
-            {tab.label}
+            <Icon size={15} className="md:hidden" />
+            <span className="hidden md:inline">{label}</span>
           </button>
         ))}
       </div>

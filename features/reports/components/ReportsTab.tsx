@@ -39,7 +39,7 @@ interface ReportsTabProps {
   reconciliations: Record<string, number>;
 }
 
-const BENTO_CARD = "rounded-2xl border border-border-subtle bg-bg-card p-5 md:p-6 shadow-subtle";
+const BENTO_CARD = "rounded-card border border-border-subtle bg-bg-card p-5 md:p-6 shadow-subtle";
 const CARD_HEADER = "flex items-center justify-between gap-2 border-b border-border-subtle bg-bg-primary/30 px-5 py-3.5";
 const CARD_BODY = "flex flex-col gap-3 p-5";
 const INPUT_CLASS = "w-full rounded-xl border border-border-subtle bg-bg-card px-3 py-2 text-base md:text-[13px] text-text-primary outline-none transition-all duration-200 focus:border-border-hover focus:shadow-focus";

@@ -64,11 +64,11 @@ interface SubscriptionsTabProps {
   isFetchingSubscriptions: boolean;
 }
 
-const STAT_CARD = "flex flex-col gap-1 rounded-2xl border border-border-subtle bg-bg-card p-5 shadow-subtle relative overflow-hidden transition-all duration-200 hover:shadow-hover";
+const STAT_CARD = "flex flex-col gap-1 rounded-card border border-border-subtle bg-bg-card p-5 shadow-subtle relative overflow-hidden transition-all duration-200 hover:shadow-hover";
 const LABEL_MONO = "font-mono text-[10px] font-semibold tracking-[0.8px] text-text-secondary uppercase";
 const STAT_VALUE = "text-[28px] font-bold tracking-[-0.5px] text-text-primary";
 const STAT_SUBTEXT = "mt-1 text-[11px] text-text-muted";
-const BENTO_CARD = "rounded-2xl border border-border-subtle bg-bg-card p-5 md:p-6 shadow-subtle";
+const BENTO_CARD = "rounded-card border border-border-subtle bg-bg-card p-5 md:p-6 shadow-subtle";
 const BTN_PRIMARY = "rounded-full border border-text-primary bg-text-primary px-4 py-2 text-[13px] font-semibold text-bg-primary transition-all duration-200 hover:opacity-90";
 const INPUT_CLASS = "rounded-xl border border-border-subtle bg-bg-card px-3 py-2 text-base md:text-[13px] text-text-primary outline-none transition-all duration-200 focus:border-border-hover focus:shadow-focus";
 
@@ -411,7 +411,7 @@ export const SubscriptionsTab: React.FC<SubscriptionsTabProps> = ({
   return (
     <div className="flex flex-col gap-5 animate-[fadeIn_0.4s_cubic-bezier(0.16,1,0.3,1)_forwards]">
       <h1 className="hidden md:block text-2xl font-bold tracking-tight text-text-primary">Active Subscriptions</h1>
-      <div className="rounded-2xl border border-border-subtle bg-bg-card p-4 md:p-5 shadow-subtle">
+      <div className="rounded-card border border-border-subtle bg-bg-card p-4 md:p-5 shadow-subtle">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <span className={LABEL_MONO}>Monthly Burn (Your Share)</span>

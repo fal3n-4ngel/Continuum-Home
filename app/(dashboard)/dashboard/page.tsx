@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
+import { Film, BookOpen, Plug } from "lucide-react";
 import dynamic from "next/dynamic";
 import { motion, AnimatePresence } from "framer-motion";
 import { SITE_NAME, getAuthHeaders, toLocalDateStr, isUatDeployment } from "@/lib/utils";
@@ -542,19 +543,29 @@ export default function Dashboard() {
 
             {activeTab === "media" && (
               <>
-                <h1 className="hidden md:block text-2xl font-bold tracking-tight text-text-primary mb-3">My Library</h1>
+                <h1 className="hidden md:block font-serif text-2xl font-bold tracking-tight text-text-primary mb-3">My Library</h1>
                 <div className="mb-4 flex w-fit max-w-full overflow-x-auto gap-0.5 rounded-full border border-border-subtle bg-bg-secondary/75 p-1 max-md:w-full max-md:justify-between hide-scrollbar">
-                  {(["watchlist", "books", "integrations"] as const).map((subTab) => (
+                  {(
+                    [
+                      { id: "watchlist", label: "Cine", Icon: Film },
+                      { id: "books", label: "Books", Icon: BookOpen },
+                      { id: "integrations", label: "Integrations", Icon: Plug },
+                    ] as const
+                  ).map(({ id, label, Icon }) => (
                     <button
-                      key={subTab}
-                      onClick={() => setMediaSubTab(subTab)}
-                      className={`cursor-pointer whitespace-nowrap rounded-full px-3.5 max-md:flex-1 py-1 text-[11.5px] font-semibold transition-all duration-150 ${
-                        mediaSubTab === subTab
+                      key={id}
+                      type="button"
+                      onClick={() => setMediaSubTab(id)}
+                      aria-label={label}
+                      title={label}
+                      className={`cursor-pointer whitespace-nowrap rounded-full px-3.5 max-md:flex-1 py-1.5 md:py-1 text-[11.5px] font-semibold transition-all duration-150 inline-flex items-center justify-center gap-1.5 ${
+                        mediaSubTab === id
                           ? "bg-bg-card text-text-primary shadow-xs border border-border-subtle/70 dark:bg-white/10"
                           : "text-text-secondary hover:text-text-primary"
                       }`}
                     >
-                      {subTab === "watchlist" ? "Cine" : subTab === "books" ? "Books" : "Integrations"}
+                      <Icon size={15} className="md:hidden" />
+                      <span className="hidden md:inline">{label}</span>
                     </button>
                   ))}
                 </div>
@@ -656,7 +667,7 @@ export default function Dashboard() {
 
             {activeTab === "friends" && (
               <div className="flex flex-col gap-5 animate-[fadeIn_0.3s_ease_forwards]">
-                <h1 className="hidden md:block text-2xl font-bold tracking-tight text-text-primary">Friends</h1>
+                <h1 className="hidden md:block font-serif text-2xl font-bold tracking-tight text-text-primary">Friends</h1>
                 <FriendsDirectory />
               </div>
             )}

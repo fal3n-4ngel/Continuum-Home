@@ -14,7 +14,7 @@ interface AssetSummaryCardsProps {
   todaysPnlPct: number;
 }
 
-const STAT_CARD = "flex flex-col gap-1 rounded-2xl border border-border-subtle bg-bg-card p-5 shadow-subtle relative overflow-hidden transition-all duration-150 hover:border-border-hover";
+const STAT_CARD = "flex flex-col gap-1 rounded-card border border-border-subtle bg-bg-card p-5 shadow-subtle relative overflow-hidden transition-all duration-150 hover:border-border-hover";
 const LABEL_MONO = "font-mono text-[10px] font-semibold tracking-[0.8px] text-text-secondary uppercase";
 const STAT_VALUE = "text-[28px] font-bold tracking-tight text-text-primary";
 const STAT_SUBTEXT = "mt-1 text-[11px] text-text-muted";

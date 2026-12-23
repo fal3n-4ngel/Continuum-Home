@@ -113,7 +113,7 @@ const STAT_CARD =
 const LABEL_MONO = "font-mono text-[10px] font-semibold tracking-[0.8px] text-text-secondary uppercase";
 const STAT_VALUE = "text-[24px] font-bold tracking-tight text-text-primary";
 const STAT_SUBTEXT = "text-[11px] text-text-muted";
-const BENTO_CARD = "rounded-2xl border border-border-subtle bg-bg-card p-5 md:p-6 shadow-subtle flex flex-col justify-between";
+const BENTO_CARD = "rounded-card border border-border-subtle bg-bg-card p-5 md:p-6 shadow-subtle flex flex-col justify-between";
 const BTN_PRIMARY =
   "cursor-pointer rounded-full border border-accent-terracotta bg-accent-terracotta px-4 py-2 font-mono text-xs font-semibold tracking-wider text-[#FAF8F5] uppercase shadow-xs transition-all duration-100 ease-out hover:opacity-90 active:scale-[0.97] disabled:opacity-50";
 const BTN_SECONDARY =
@@ -681,7 +681,7 @@ export const FinancialHealthTab: React.FC<FinancialHealthTabProps> = ({
       <div className="flex flex-col gap-6 animate-[fadeIn_0.4s_cubic-bezier(0.16,1,0.3,1)_forwards] w-full">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex items-center gap-2">
-            <h1 className="hidden md:block text-2xl font-bold tracking-tight text-text-primary">
+            <h1 className="hidden md:block font-serif text-2xl font-bold tracking-tight text-text-primary">
               Financial Health
             </h1>
             {!isProUser && (
@@ -696,18 +696,22 @@ export const FinancialHealthTab: React.FC<FinancialHealthTabProps> = ({
               <button
                 type="button"
                 onClick={() => setHealthView("overview")}
-                className="flex flex-1 items-center justify-center gap-1.5 rounded-full px-3.5 py-1 text-[11.5px] font-semibold transition-all duration-150 cursor-pointer bg-transparent text-text-secondary hover:text-text-primary"
+                aria-label="Overview"
+                title="Overview"
+                className="flex flex-1 items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 md:py-1 text-[11.5px] font-semibold transition-all duration-150 cursor-pointer bg-transparent text-text-secondary hover:text-text-primary"
               >
-                <HeartPulse size={13} />
-                <span>Overview</span>
+                <HeartPulse size={15} />
+                <span className="hidden md:inline">Overview</span>
               </button>
               <button
                 type="button"
                 onClick={() => setHealthView("analytics")}
-                className="flex flex-1 items-center justify-center gap-1.5 rounded-full px-3.5 py-1 text-[11.5px] font-semibold transition-all duration-150 cursor-pointer bg-bg-card text-text-primary shadow-xs border border-border-subtle/70 dark:bg-white/10"
+                aria-label="Cycle Analytics"
+                title="Cycle Analytics"
+                className="flex flex-1 items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 md:py-1 text-[11.5px] font-semibold transition-all duration-150 cursor-pointer bg-bg-card text-text-primary shadow-xs border border-border-subtle/70 dark:bg-white/10"
               >
-                <BarChart3 size={13} />
-                <span>Cycle Analytics</span>
+                <BarChart3 size={15} />
+                <span className="hidden md:inline">Cycle Analytics</span>
                 {!isProUser && (
                   <span className="font-mono text-[9px] font-bold opacity-80 px-1.5 py-0.2 bg-bg-primary/20 rounded-full">
                     PRO
@@ -744,7 +748,7 @@ export const FinancialHealthTab: React.FC<FinancialHealthTabProps> = ({
       <div className="flex flex-col gap-6 animate-[fadeIn_0.4s_cubic-bezier(0.16,1,0.3,1)_forwards] w-full">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex items-center gap-2">
-            <h1 className="hidden md:block text-2xl font-bold tracking-tight text-text-primary">
+            <h1 className="hidden md:block font-serif text-2xl font-bold tracking-tight text-text-primary">
               Financial Health
             </h1>
             <span className="inline-flex shrink-0 items-center rounded-full border border-border-subtle bg-bg-secondary px-2.5 py-0.5 font-mono text-[9.5px] font-semibold tracking-wider text-text-muted uppercase">
@@ -756,24 +760,28 @@ export const FinancialHealthTab: React.FC<FinancialHealthTabProps> = ({
               <button
                 type="button"
                 onClick={() => setHealthView("overview")}
-                className="flex flex-1 items-center justify-center gap-1.5 rounded-full px-3.5 py-1 text-[11.5px] font-semibold transition-all duration-150 cursor-pointer bg-bg-card text-text-primary shadow-xs border border-border-subtle/70 dark:bg-white/10"
+                aria-label="Overview"
+                title="Overview"
+                className="flex flex-1 items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 md:py-1 text-[11.5px] font-semibold transition-all duration-150 cursor-pointer bg-bg-card text-text-primary shadow-xs border border-border-subtle/70 dark:bg-white/10"
               >
-                <HeartPulse size={13} />
-                <span>Overview</span>
+                <HeartPulse size={15} />
+                <span className="hidden md:inline">Overview</span>
               </button>
               <button
                 type="button"
                 onClick={() => setHealthView("analytics")}
-                className="flex flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-semibold transition-all duration-150 cursor-pointer bg-transparent text-text-secondary hover:text-text-primary"
+                aria-label="Cycle Analytics"
+                title="Cycle Analytics"
+                className="flex flex-1 items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 md:py-1 text-[11.5px] font-semibold transition-all duration-150 cursor-pointer bg-transparent text-text-secondary hover:text-text-primary"
               >
-                <BarChart3 size={13} />
-                <span>Cycle Analytics</span>
+                <BarChart3 size={15} />
+                <span className="hidden md:inline">Cycle Analytics</span>
               </button>
             </div>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-border-subtle bg-bg-card p-5 sm:p-7 shadow-subtle flex flex-col md:flex-row items-start md:items-center justify-between gap-5 relative overflow-hidden">
+        <div className="rounded-card border border-border-subtle bg-bg-card p-5 sm:p-7 shadow-subtle flex flex-col md:flex-row items-start md:items-center justify-between gap-5 relative overflow-hidden">
           <div className="flex flex-col gap-2 max-w-2xl">
             <span className="font-mono text-[9.5px] font-semibold uppercase tracking-[1.2px] text-accent-terracotta">
               Supporter Feature
@@ -979,24 +987,28 @@ export const FinancialHealthTab: React.FC<FinancialHealthTabProps> = ({
   return (
     <div className="flex flex-col gap-6 animate-[fadeIn_0.4s_cubic-bezier(0.16,1,0.3,1)_forwards] w-full">
       <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <h1 className="hidden md:block text-2xl font-bold tracking-tight text-text-primary">Financial Health</h1>
+        <h1 className="hidden md:block font-serif text-2xl font-bold tracking-tight text-text-primary">Financial Health</h1>
         <div className="flex flex-wrap items-center gap-2 max-md:w-full">
           <div className="flex items-center gap-0.5 rounded-full bg-bg-secondary/75 p-1 border border-border-subtle max-md:w-full">
             <button
               type="button"
               onClick={() => setHealthView("overview")}
-              className="flex flex-1 items-center justify-center gap-1.5 rounded-full px-3.5 py-1 text-[11.5px] font-semibold transition-all duration-150 cursor-pointer bg-bg-card text-text-primary shadow-xs border border-border-subtle/70 dark:bg-white/10"
+              aria-label="Overview"
+              title="Overview"
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 md:py-1 text-[11.5px] font-semibold transition-all duration-150 cursor-pointer bg-bg-card text-text-primary shadow-xs border border-border-subtle/70 dark:bg-white/10"
             >
-              <HeartPulse size={13} />
-              <span>Overview</span>
+              <HeartPulse size={15} />
+              <span className="hidden md:inline">Overview</span>
             </button>
             <button
               type="button"
               onClick={() => setHealthView("analytics")}
-              className="flex flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-semibold transition-all duration-150 cursor-pointer bg-transparent text-text-secondary hover:text-text-primary"
+              aria-label="Cycle Analytics"
+              title="Cycle Analytics"
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 md:py-1 text-[11.5px] font-semibold transition-all duration-150 cursor-pointer bg-transparent text-text-secondary hover:text-text-primary"
             >
-              <BarChart3 size={13} />
-              <span>Cycle Analytics</span>
+              <BarChart3 size={15} />
+              <span className="hidden md:inline">Cycle Analytics</span>
             </button>
           </div>
           <span className="font-mono text-[10.5px] font-semibold text-text-secondary bg-bg-card px-3 py-1 rounded-full border border-border-subtle uppercase tracking-wider">
@@ -1005,7 +1017,7 @@ export const FinancialHealthTab: React.FC<FinancialHealthTabProps> = ({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border-subtle bg-bg-card p-4 md:p-5 shadow-subtle">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border-subtle bg-bg-card p-4 md:p-5 shadow-subtle">
         <div className="flex items-center gap-3">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-border-subtle bg-bg-secondary text-accent-terracotta">
             <PiggyBank size={18} />

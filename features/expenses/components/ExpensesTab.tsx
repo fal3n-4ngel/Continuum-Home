@@ -2,7 +2,7 @@ import React from "react";
 import { createPortal } from "react-dom";
 import Papa from "papaparse";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronRight, Pencil, Trash2, Users, CheckCircle2, Clock, X } from "lucide-react";
+import { ChevronRight, Pencil, Trash2, Users, CheckCircle2, Clock, X, Receipt, Repeat, Split, BarChart2, TrendingUp } from "lucide-react";
 import { Expense, Subscription } from "@/types";
 import { downloadCsv, getAuthHeaders, resolvePayCycle, toLocalDateStr } from "@/lib/utils";
 
@@ -25,7 +25,7 @@ interface ExpensesTabProps {
 }
 
 const LABEL_MONO = "font-mono text-[10.5px] font-semibold tracking-[0.06em] text-text-secondary uppercase";
-const BENTO_CARD = "rounded-2xl border border-border-subtle bg-bg-card p-5 md:p-6 shadow-subtle";
+const BENTO_CARD = "rounded-card border border-border-subtle bg-bg-card p-5 md:p-6 shadow-subtle";
 const BTN_PRIMARY = "cursor-pointer rounded-full border border-text-primary bg-text-primary px-4 py-2 text-[13px] font-semibold text-bg-primary transition-transform duration-100 ease-out hover:opacity-90 active:scale-[0.97] dark:border-zinc-200 dark:bg-zinc-200 dark:text-zinc-950";
 const BTN_SECONDARY = "cursor-pointer rounded-md border border-border-subtle bg-transparent text-[13px] font-medium text-text-primary transition-transform duration-100 ease-out hover:bg-bg-primary active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50";
 const INPUT_CLASS = "rounded-lg border border-border-subtle bg-bg-card px-3 py-2 text-base md:text-[13px] text-text-primary outline-none transition-all duration-200 focus:border-border-hover focus:shadow-focus";
@@ -659,14 +659,35 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
     <>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex max-w-full overflow-x-auto gap-0.5 rounded-full border border-border-subtle bg-bg-secondary/75 p-1 max-md:w-full max-md:justify-between hide-scrollbar">
-          <button onClick={() => setExpenseTab("ledger")} className={`${tabPillClass(expenseTab === "ledger")} max-md:flex-1`}>
-            Ledger
+          <button
+            type="button"
+            onClick={() => setExpenseTab("ledger")}
+            aria-label="Ledger"
+            title="Ledger"
+            className={`${tabPillClass(expenseTab === "ledger")} max-md:flex-1 inline-flex items-center justify-center gap-1.5`}
+          >
+            <Receipt size={15} className="md:hidden" />
+            <span className="hidden md:inline">Ledger</span>
           </button>
-          <button onClick={() => setExpenseTab("subscriptions")} className={`${tabPillClass(expenseTab === "subscriptions")} max-md:flex-1`}>
-            Subscriptions
+          <button
+            type="button"
+            onClick={() => setExpenseTab("subscriptions")}
+            aria-label="Subscriptions"
+            title="Subscriptions"
+            className={`${tabPillClass(expenseTab === "subscriptions")} max-md:flex-1 inline-flex items-center justify-center gap-1.5`}
+          >
+            <Repeat size={15} className="md:hidden" />
+            <span className="hidden md:inline">Subscriptions</span>
           </button>
-          <button onClick={() => setExpenseTab("splits")} className={`${tabPillClass(expenseTab === "splits")} max-md:flex-1 inline-flex items-center justify-center gap-1`}>
-            Splits
+          <button
+            type="button"
+            onClick={() => setExpenseTab("splits")}
+            aria-label="Splits"
+            title="Splits"
+            className={`${tabPillClass(expenseTab === "splits")} max-md:flex-1 inline-flex items-center justify-center gap-1.5`}
+          >
+            <Split size={15} className="md:hidden" />
+            <span className="hidden md:inline">Splits</span>
             {openYouOweCount > 0 && (
               <span className="rounded-full bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-400">
                 {openYouOweCount}
@@ -764,11 +785,25 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
                 )}
               </div>
               <div className="flex max-w-full gap-1 overflow-x-auto rounded-full border border-border-subtle bg-bg-secondary/75 p-1 hide-scrollbar">
-                <button onClick={() => setActiveChart("category")} className={chartPillClass(activeChart === "category")}>
-                  Category Distribution
+                <button
+                  type="button"
+                  onClick={() => setActiveChart("category")}
+                  aria-label="Category Distribution"
+                  title="Category Distribution"
+                  className={`${chartPillClass(activeChart === "category")} inline-flex items-center justify-center gap-1.5`}
+                >
+                  <BarChart2 size={14} className="md:hidden" />
+                  <span className="hidden md:inline">Category Distribution</span>
                 </button>
-                <button onClick={() => setActiveChart("trend")} className={chartPillClass(activeChart === "trend")}>
-                  Daily Trend
+                <button
+                  type="button"
+                  onClick={() => setActiveChart("trend")}
+                  aria-label="Daily Trend"
+                  title="Daily Trend"
+                  className={`${chartPillClass(activeChart === "trend")} inline-flex items-center justify-center gap-1.5`}
+                >
+                  <TrendingUp size={14} className="md:hidden" />
+                  <span className="hidden md:inline">Daily Trend</span>
                 </button>
               </div>
             </div>
@@ -1078,12 +1113,19 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
 
                   <ThemedSelect
                     value={expenseCategory}
-                    onChange={setExpenseCategory}
+                    onChange={(val) => {
+                      if (val === "__custom__") {
+                        setShowMoreFields(true);
+                      } else {
+                        setExpenseCategory(val);
+                      }
+                    }}
                     placeholder="Select Category"
                     ariaLabel="Select Category"
                     className="w-full h-[38px] text-[13px] bg-bg-card"
                     options={[
                       { value: "", label: "Select Category" },
+                      { value: "__custom__", label: "+ Custom category..." },
                       ...allCategories.map((cat) => ({ value: cat, label: cat })),
                     ]}
                   />

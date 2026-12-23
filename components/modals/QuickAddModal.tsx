@@ -31,6 +31,8 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
   const [title, setTitle] = useState("");
   const [amount, setAmount] = useState("");
   const [category, setCategory] = useState("");
+  const [customCategory, setCustomCategory] = useState("");
+  const [isCustomCategory, setIsCustomCategory] = useState(false);
   const [entryType, setEntryType] = useState<"expense" | "income">("expense");
   const [date, setDate] = useState(() => toLocalDateStr(new Date()));
   const [notes, setNotes] = useState("");
@@ -54,13 +56,14 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
     if (!title.trim() || isNaN(parsed) || parsed <= 0) return;
     setIsSaving(true);
     try {
+      const resolvedCategory = isCustomCategory ? customCategory.trim() : category;
       const res = await fetch("/api/expenses", {
         method: "POST",
         headers: getHeaders(),
         body: JSON.stringify({
           title: title.trim(),
           amount: parsed,
-          category: category || null,
+          category: resolvedCategory || null,
           date: date || toLocalDateStr(new Date()),
           notes: notes.trim() || null,
           type: entryType,
@@ -70,6 +73,8 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
         setTitle("");
         setAmount("");
         setCategory("");
+        setCustomCategory("");
+        setIsCustomCategory(false);
         setDate(toLocalDateStr(new Date()));
         setNotes("");
         setShowMore(false);
@@ -195,9 +200,12 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                     <button
                       key={cat}
                       type="button"
-                      onClick={() => setCategory((prev) => (prev === cat ? "" : cat))}
+                      onClick={() => {
+                        setIsCustomCategory(false);
+                        setCategory((prev) => (prev === cat ? "" : cat));
+                      }}
                       className={`cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                        category === cat
+                        !isCustomCategory && category === cat
                           ? "border-text-primary bg-text-primary text-bg-primary"
                           : "border-border-subtle bg-bg-primary text-text-secondary hover:border-border-hover"
                       }`}
@@ -205,7 +213,32 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                       {cat}
                     </button>
                   ))}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsCustomCategory((prev) => !prev);
+                      setCategory("");
+                    }}
+                    className={`cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                      isCustomCategory
+                        ? "border-text-primary bg-text-primary text-bg-primary"
+                        : "border-dashed border-border-subtle bg-bg-primary text-text-secondary hover:border-border-hover"
+                    }`}
+                  >
+                    + Custom
+                  </button>
                 </div>
+              )}
+
+              {isCustomCategory && (
+                <input
+                  type="text"
+                  value={customCategory}
+                  onChange={(e) => setCustomCategory(e.target.value)}
+                  placeholder="New category name..."
+                  autoFocus
+                  className="rounded-xl border border-border-subtle bg-bg-primary px-3 py-2 text-base md:text-[13px] text-text-primary outline-none focus:border-border-hover"
+                />
               )}
 
               <button
@@ -237,13 +270,22 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
 
               <div className="flex gap-2">
                 <ThemedSelect
-                  value={category}
-                  onChange={setCategory}
+                  value={isCustomCategory ? "__custom__" : category}
+                  onChange={(val) => {
+                    if (val === "__custom__") {
+                      setIsCustomCategory(true);
+                      setCategory("");
+                    } else {
+                      setIsCustomCategory(false);
+                      setCategory(val);
+                    }
+                  }}
                   placeholder="Category (Optional)"
                   ariaLabel="Category"
                   className="flex-1 h-[42px] md:h-[38px] text-[13px]"
                   options={[
                     { value: "", label: "Category (Optional)" },
+                    { value: "__custom__", label: "+ Custom category..." },
                     ...categories.map((cat) => ({ value: cat, label: cat })),
                   ]}
                 />

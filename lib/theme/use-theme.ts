@@ -21,7 +21,7 @@ const RADIUS_MAP: Record<CardRadiusOption, { card: string; button: string }> = {
   sharp: { card: '0px', button: '0px' },
   subtle: { card: '4px', button: '2px' },
   rounded: { card: '8px', button: '4px' },
-  soft: { card: '14px', button: '8px' },
+  soft: { card: '16px', button: '10px' },
 };
 
 const FONT_MAP: Record<HeadingFontOption, string> = {
