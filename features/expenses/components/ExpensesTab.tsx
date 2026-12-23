@@ -1,6 +1,8 @@
 import React from "react";
 import { createPortal } from "react-dom";
 import Papa from "papaparse";
+import { AnimatePresence, motion } from "framer-motion";
+import { ChevronRight, Pencil, Trash2, Users, CheckCircle2, Clock } from "lucide-react";
 import { Expense, Subscription } from "@/types";
 import { downloadCsv, getAuthHeaders, resolvePayCycle, toLocalDateStr } from "@/lib/utils";
 
@@ -199,6 +201,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
   const pageSize = 15;
 
   const [editingExpense, setEditingExpense] = React.useState<Expense | null>(null);
+  const [selectedMobileExpense, setSelectedMobileExpense] = React.useState<Expense | null>(null);
 
   const [showMoreFields, setShowMoreFields] = React.useState(false);
   const [undoState, setUndoState] = React.useState<{
@@ -728,7 +731,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
       </div>
 
       {expenseTab === "ledger" && (
-        <div className="flex flex-col gap-7 animate-[fadeIn_0.4s_cubic-bezier(0.16,1,0.3,1)_forwards]"> <h1 className="text-2xl sm:text-[28px] font-semibold tracking-tight text-text-primary mb-1">Expenses Ledger</h1>
+        <div className="flex flex-col gap-7 animate-[fadeIn_0.4s_cubic-bezier(0.16,1,0.3,1)_forwards]"> <h1 className="font-serif text-3xl italic font-medium tracking-wide text-text-primary mb-2">Expenses Ledger</h1>
           <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4 max-md:grid-cols-2 max-md:gap-2.5">
             <div className={`${STAT_CARD} border-t-2 border-t-accent-blue/80`}>
               <span className={LABEL_MONO}>Total Spent</span>
@@ -1172,7 +1175,103 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
                 />
               </div>
 
-              <div className="overflow-x-auto">
+              {/* Mobile Apple-style Transaction List */}
+              <div className="md:hidden divide-y divide-border-subtle/70">
+                {isLedgerLoading ? (
+                  Array.from({ length: 5 }).map((_, idx) => (
+                    <div key={idx} className="flex items-center justify-between gap-3 py-3.5 animate-pulse">
+                      <div className="flex flex-col gap-1.5">
+                        <div className="h-4 w-36 rounded bg-bg-secondary" />
+                        <div className="h-3 w-24 rounded bg-bg-secondary" />
+                      </div>
+                      <div className="h-4 w-16 rounded bg-bg-secondary" />
+                    </div>
+                  ))
+                ) : totalItems === 0 ? (
+                  <div className="px-4 py-10 text-center">
+                    <p className="text-sm font-medium text-text-primary">No transactions match your filter</p>
+                    <p className="mt-1 text-xs text-text-muted">Try widening your date range or clearing active filters.</p>
+                    {(expenseSearch || ledgerCategoryFilter !== "all" || timeFilter !== "all") && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setExpenseSearch("");
+                          setLedgerCategoryFilter("all");
+                          handleTimeFilterChange("all");
+                        }}
+                        className="mt-3 inline-flex cursor-pointer items-center rounded-full border border-border-subtle bg-bg-secondary px-3.5 py-1.5 text-xs font-medium text-text-primary transition-colors hover:border-border-hover"
+                      >
+                        Reset Filters
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  paginatedExpenses.map((exp) => {
+                    const isIncome = exp.type === "income";
+                    const isSettledSplitLog = Boolean(exp.tags?.includes("split-settled"));
+                    const displayTitle = isSettledSplitLog
+                      ? exp.title.replace(/\s*\(settled with [^)]+\)$/i, "")
+                      : exp.title;
+                    const splits = exp.splits || [];
+                    const openTotal = splits
+                      .filter((s) => (s.status || "open") === "open")
+                      .reduce((sum, s) => sum + s.amount, 0);
+                    const netShare = exp.amount !== null && openTotal > 0 ? Math.max(0, exp.amount - openTotal) : null;
+
+                    return (
+                      <motion.button
+                        key={exp.id}
+                        type="button"
+                        whileTap={{ scale: 0.985 }}
+                        onClick={() => setSelectedMobileExpense(exp)}
+                        className="flex w-full cursor-pointer items-center justify-between gap-3 py-3 text-left transition-colors active:bg-bg-secondary/60"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="truncate text-[14px] font-medium text-text-primary">{displayTitle}</span>
+                            {isIncome && (
+                              <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase text-emerald-700 dark:text-emerald-400">
+                                Income
+                              </span>
+                            )}
+                            {openTotal > 0 && (
+                              <span className="inline-flex items-center gap-1 rounded-full border border-amber-600/30 bg-amber-500/12 px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase text-amber-800 dark:text-amber-300">
+                                <Users size={9} /> Owed {currency}{openTotal.toLocaleString()}
+                              </span>
+                            )}
+                            {isSettledSplitLog && (
+                              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-600/30 bg-emerald-500/12 px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase text-emerald-800 dark:text-emerald-300">
+                                <CheckCircle2 size={9} /> Split Paid
+                              </span>
+                            )}
+                          </div>
+                          <div className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-[11px] tabular-nums text-text-muted">
+                            {exp.category && <span className="uppercase">{exp.category}</span>}
+                            {exp.category && exp.date && <span>·</span>}
+                            {exp.date && <span>{exp.date}</span>}
+                          </div>
+                        </div>
+
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          <div className="text-right tabular-nums">
+                            <div className={`text-[14px] font-semibold ${isIncome ? "text-emerald-600" : "text-text-primary"}`}>
+                              {isIncome ? "+" : ""}{currency}{(exp.amount || 0).toLocaleString()}
+                            </div>
+                            {netShare !== null && (
+                              <div className="font-mono text-[10px] text-text-muted">
+                                Share {currency}{netShare.toLocaleString()}
+                              </div>
+                            )}
+                          </div>
+                          <ChevronRight size={15} className="text-text-muted/70" />
+                        </div>
+                      </motion.button>
+                    );
+                  })
+                )}
+              </div>
+
+              <div className="hidden md:block overflow-x-auto">
                 <table className="w-full border-collapse text-left">
                   <thead>
                     <tr>
@@ -1351,6 +1450,94 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
             setEditingExpense(null);
           }}
         />
+      )}
+
+      {mounted && createPortal(
+        <AnimatePresence>
+          {selectedMobileExpense && (
+            <motion.div
+              key="mobile-expense-sheet-backdrop"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.16 }}
+              onClick={() => setSelectedMobileExpense(null)}
+              className="fixed inset-0 z-[99998] flex items-end bg-black/45 backdrop-blur-xs md:hidden"
+            >
+              <motion.div
+                key="mobile-expense-sheet"
+                initial={{ y: "100%" }}
+                animate={{ y: 0 }}
+                exit={{ y: "100%" }}
+                transition={{ type: "spring", stiffness: 380, damping: 36 }}
+                onClick={(e) => e.stopPropagation()}
+                className="w-full rounded-t-[20px] border-t border-border-subtle bg-bg-card px-4 pt-2.5 pb-[calc(20px+env(safe-area-inset-bottom))] shadow-[0_-12px_40px_rgba(0,0,0,0.2)]"
+              >
+                <div className="mx-auto mb-3.5 h-1 w-10 rounded-full bg-border-hover/70" />
+                <div className="mb-4 flex items-start justify-between gap-3 border-b border-border-subtle pb-3.5">
+                  <div className="min-w-0">
+                    <p className="text-base font-semibold text-text-primary">{selectedMobileExpense.title}</p>
+                    <p className="mt-0.5 font-mono text-xs tabular-nums text-text-muted">
+                      {[selectedMobileExpense.category, selectedMobileExpense.date].filter(Boolean).join(" · ") || "Transaction"}
+                    </p>
+                    {selectedMobileExpense.notes && (
+                      <p className="mt-1.5 text-xs text-text-secondary">{selectedMobileExpense.notes}</p>
+                    )}
+                    {selectedMobileExpense.splits && selectedMobileExpense.splits.length > 0 && (
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {selectedMobileExpense.splits.map((s, idx) => (
+                          <span
+                            key={`${s.label}-${idx}`}
+                            className="inline-flex items-center gap-1 rounded-md border border-border-subtle bg-bg-secondary px-2 py-0.5 text-[10px] font-medium text-text-primary"
+                          >
+                            {s.status === "settled" ? (
+                              <CheckCircle2 size={10} className="text-emerald-600" />
+                            ) : (
+                              <Clock size={10} className="text-amber-600" />
+                            )}
+                            <span>{s.label}</span>
+                            <span className="font-mono tabular-nums text-text-secondary">{currency}{s.amount.toLocaleString()}</span>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <span className={`shrink-0 text-lg font-bold tabular-nums ${selectedMobileExpense.type === "income" ? "text-emerald-600" : "text-text-primary"}`}>
+                    {selectedMobileExpense.type === "income" ? "+" : ""}{currency}{(selectedMobileExpense.amount || 0).toLocaleString()}
+                  </span>
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const target = selectedMobileExpense;
+                      setSelectedMobileExpense(null);
+                      setEditingExpense(target);
+                    }}
+                    className="flex min-h-[46px] w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-border-subtle bg-bg-primary text-sm font-medium text-text-primary active:scale-[0.99]"
+                  >
+                    <Pencil size={15} />
+                    Edit Transaction
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const targetId = selectedMobileExpense.id;
+                      setSelectedMobileExpense(null);
+                      deleteExpense(targetId);
+                    }}
+                    className="flex min-h-[46px] w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-rose-500/25 bg-rose-500/10 text-sm font-medium text-rose-600 dark:text-rose-400 active:scale-[0.99]"
+                  >
+                    <Trash2 size={15} />
+                    Archive Transaction
+                  </button>
+                </div>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>,
+        document.body
       )}
 
       {mounted && undoState && createPortal(
