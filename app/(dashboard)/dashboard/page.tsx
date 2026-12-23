@@ -543,14 +543,14 @@ export default function Dashboard() {
             {activeTab === "media" && (
               <>
                 <h1 className="hidden md:block text-2xl font-bold tracking-tight text-text-primary mb-3">My Library</h1>
-                <div className="mb-4 flex w-fit max-w-full overflow-x-auto gap-0.5 rounded-full border border-border-subtle bg-bg-card p-1 max-md:w-full max-md:justify-between hide-scrollbar">
+                <div className="mb-4 flex w-fit max-w-full overflow-x-auto gap-0.5 rounded-full border border-border-subtle bg-bg-secondary/75 p-1 max-md:w-full max-md:justify-between hide-scrollbar">
                   {(["watchlist", "books", "integrations"] as const).map((subTab) => (
                     <button
                       key={subTab}
                       onClick={() => setMediaSubTab(subTab)}
                       className={`cursor-pointer whitespace-nowrap rounded-full px-3.5 max-md:flex-1 py-1 text-[11.5px] font-semibold transition-all duration-150 ${
                         mediaSubTab === subTab
-                          ? "bg-accent-yellow text-[#1A1715] shadow-2xs"
+                          ? "bg-bg-card text-text-primary shadow-xs border border-border-subtle/70 dark:bg-white/10"
                           : "text-text-secondary hover:text-text-primary"
                       }`}
                     >

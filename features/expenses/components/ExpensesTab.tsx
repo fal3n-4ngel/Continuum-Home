@@ -70,14 +70,14 @@ const normalizeCsvDate = (dateStr: string): string => {
 const tabPillClass = (active: boolean) =>
   `cursor-pointer whitespace-nowrap rounded-full px-3.5 max-md:px-2.5 py-1.5 text-xs font-semibold transition-all duration-200 ${
     active
-      ? "bg-accent-yellow text-[#1A1715] shadow-2xs"
+      ? "bg-bg-card text-text-primary shadow-xs border border-border-subtle/70 dark:bg-white/10"
       : "border border-transparent bg-transparent text-text-secondary hover:text-text-primary"
   }`;
 
 const chartPillClass = (active: boolean) =>
   `cursor-pointer whitespace-nowrap rounded-full px-3 py-1 text-[11px] font-semibold transition-all duration-200 ${
     active
-      ? "bg-accent-yellow text-[#1A1715] shadow-2xs"
+      ? "bg-bg-card text-text-primary shadow-xs border border-border-subtle/70 dark:bg-white/10"
       : "border border-transparent bg-transparent text-text-secondary hover:text-text-primary"
   }`;
 
@@ -658,7 +658,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
   return (
     <>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex max-w-full overflow-x-auto gap-0.5 rounded-full border border-border-subtle bg-bg-card p-1 max-md:w-full max-md:justify-between hide-scrollbar">
+        <div className="flex max-w-full overflow-x-auto gap-0.5 rounded-full border border-border-subtle bg-bg-secondary/75 p-1 max-md:w-full max-md:justify-between hide-scrollbar">
           <button onClick={() => setExpenseTab("ledger")} className={`${tabPillClass(expenseTab === "ledger")} max-md:flex-1`}>
             Ledger
           </button>
@@ -763,7 +763,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
                   </button>
                 )}
               </div>
-              <div className="flex max-w-full gap-1 overflow-x-auto rounded-full border border-border-subtle bg-bg-card p-1 hide-scrollbar">
+              <div className="flex max-w-full gap-1 overflow-x-auto rounded-full border border-border-subtle bg-bg-secondary/75 p-1 hide-scrollbar">
                 <button onClick={() => setActiveChart("category")} className={chartPillClass(activeChart === "category")}>
                   Category Distribution
                 </button>
