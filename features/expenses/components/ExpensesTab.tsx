@@ -68,16 +68,16 @@ const normalizeCsvDate = (dateStr: string): string => {
 };
 
 const tabPillClass = (active: boolean) =>
-  `cursor-pointer whitespace-nowrap rounded-full px-3 max-md:px-2.5 py-1 text-[11.5px] font-semibold transition-all duration-200 ${
+  `cursor-pointer whitespace-nowrap rounded-full px-3.5 max-md:px-2.5 py-1.5 text-xs font-semibold transition-all duration-200 ${
     active
-      ? "bg-bg-card text-text-primary shadow-xs border border-border-subtle/70 dark:bg-white/10"
+      ? "bg-accent-yellow text-[#1A1715] shadow-2xs"
       : "border border-transparent bg-transparent text-text-secondary hover:text-text-primary"
   }`;
 
 const chartPillClass = (active: boolean) =>
-  `cursor-pointer whitespace-nowrap rounded-full px-3 py-[5px] text-[11px] font-semibold transition-all duration-200 ${
+  `cursor-pointer whitespace-nowrap rounded-full px-3 py-1 text-[11px] font-semibold transition-all duration-200 ${
     active
-      ? "bg-bg-card text-text-primary shadow-xs border border-border-subtle/70 dark:bg-white/10"
+      ? "bg-accent-yellow text-[#1A1715] shadow-2xs"
       : "border border-transparent bg-transparent text-text-secondary hover:text-text-primary"
   }`;
 
@@ -658,7 +658,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
   return (
     <>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex max-w-full overflow-x-auto gap-0.5 rounded-full border border-border-subtle bg-bg-secondary/75 p-0.5 max-md:w-full max-md:justify-between hide-scrollbar">
+        <div className="flex max-w-full overflow-x-auto gap-0.5 rounded-full border border-border-subtle bg-bg-card p-1 max-md:w-full max-md:justify-between hide-scrollbar">
           <button onClick={() => setExpenseTab("ledger")} className={`${tabPillClass(expenseTab === "ledger")} max-md:flex-1`}>
             Ledger
           </button>
@@ -670,14 +670,6 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
             {openYouOweCount > 0 && (
               <span className="rounded-full bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-400">
                 {openYouOweCount}
-              </span>
-            )}
-          </button>
-          <button onClick={() => setExpenseTab("friends")} className={`${tabPillClass(expenseTab === "friends")} max-md:flex-1 inline-flex items-center justify-center gap-1`}>
-            Friends
-            {friendRequestsCount > 0 && (
-              <span className="rounded-full bg-indigo-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-indigo-400">
-                {friendRequestsCount}
               </span>
             )}
           </button>
@@ -771,7 +763,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
                   </button>
                 )}
               </div>
-              <div className="flex max-w-full gap-1 overflow-x-auto rounded-full border border-border-subtle bg-bg-secondary/75 p-1 hide-scrollbar">
+              <div className="flex max-w-full gap-1 overflow-x-auto rounded-full border border-border-subtle bg-bg-card p-1 hide-scrollbar">
                 <button onClick={() => setActiveChart("category")} className={chartPillClass(activeChart === "category")}>
                   Category Distribution
                 </button>

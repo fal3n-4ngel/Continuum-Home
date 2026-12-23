@@ -3,7 +3,7 @@ import { FirebaseUser, AniListUser, TraktUser } from "@/types";
 import { isSafeImageUrl } from "@/lib/utils";
 import { AUTHOR, SITE_NAME } from "@/lib/utils";
 import { LogoMark } from "@/components/Logo";
-import { Sun, Moon, Calendar } from "lucide-react";
+import { Sun, Moon, Calendar, Users } from "lucide-react";
 import { useTheme } from "@/lib/theme/use-theme";
 import { clearClientAuthSession } from "@/lib/auth/session-cookie";
 import { CalendarSyncModal } from "@/components/modals/CalendarSyncModal";
@@ -151,6 +151,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <span>Investments</span>
           </button>
         )}
+        <button
+          type="button"
+          onClick={() => setActiveTab("friends")}
+          aria-current={activeTab === "friends" ? "page" : undefined}
+          className={navLinkClass(activeTab === "friends")}
+        >
+          <Users size={15} aria-hidden="true" />
+          <span>Friends</span>
+        </button>
 
         <div className="my-2 border-t border-border-subtle" />
 

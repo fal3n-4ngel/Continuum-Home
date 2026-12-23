@@ -86,6 +86,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
     { id: "expenses", label: "Expenses & Subs" },
     { id: "financial", label: "Financial Health" },
     ...(showInvestmentsTab ? [{ id: "investments", label: "Investments" }] : []),
+    { id: "friends", label: "Friends" },
     { id: "media", label: "Library" },
     { id: "reports", label: "Reports" },
     { id: "settings", label: "Settings" },

@@ -185,7 +185,7 @@ export default function Dashboard() {
     const tab = queryTab || hashTab;
 
     if (tab) {
-      if (["expenses", "subscriptions", "investments", "financial", "reports", "agent", "admin", "settings"].includes(tab)) {
+      if (["expenses", "subscriptions", "investments", "financial", "friends", "reports", "agent", "admin", "settings"].includes(tab)) {
         setActiveTabState(tab);
       } else if (["watchlist", "books", "integrations"].includes(tab)) {
         setActiveTabState("media");
@@ -492,7 +492,6 @@ export default function Dashboard() {
                 <ExpensesTab />
 
                 {expenseTab === "splits" && <BalancesTab />}
-                {expenseTab === "friends" && <FriendsDirectory />}
 
                 {expenseTab === "subscriptions" && (
                   <SubscriptionsTab
@@ -544,14 +543,14 @@ export default function Dashboard() {
             {activeTab === "media" && (
               <>
                 <h1 className="hidden md:block text-2xl font-bold tracking-tight text-text-primary mb-3">My Library</h1>
-                <div className="mb-4 flex w-fit max-w-full overflow-x-auto gap-0.5 rounded-full border border-border-subtle bg-bg-card p-0.5 max-md:w-full max-md:justify-between hide-scrollbar">
+                <div className="mb-4 flex w-fit max-w-full overflow-x-auto gap-0.5 rounded-full border border-border-subtle bg-bg-card p-1 max-md:w-full max-md:justify-between hide-scrollbar">
                   {(["watchlist", "books", "integrations"] as const).map((subTab) => (
                     <button
                       key={subTab}
                       onClick={() => setMediaSubTab(subTab)}
                       className={`cursor-pointer whitespace-nowrap rounded-full px-3.5 max-md:flex-1 py-1 text-[11.5px] font-semibold transition-all duration-150 ${
                         mediaSubTab === subTab
-                          ? "bg-text-primary text-bg-primary shadow-2xs"
+                          ? "bg-accent-yellow text-[#1A1715] shadow-2xs"
                           : "text-text-secondary hover:text-text-primary"
                       }`}
                     >
@@ -653,6 +652,13 @@ export default function Dashboard() {
                   />
                 )}
               </>
+            )}
+
+            {activeTab === "friends" && (
+              <div className="flex flex-col gap-5 animate-[fadeIn_0.3s_ease_forwards]">
+                <h1 className="hidden md:block text-2xl font-bold tracking-tight text-text-primary">Friends</h1>
+                <FriendsDirectory />
+              </div>
             )}
 
             {activeTab === "investments" && (

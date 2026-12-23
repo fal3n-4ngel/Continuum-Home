@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { FirebaseUser } from "@/types";
 import { AUTHOR, isSafeImageUrl, SITE_NAME } from "@/lib/utils";
 import { LogoMark } from "@/components/Logo";
-import { Sun, Moon, Plus, BarChart3, Settings, Coffee, LogOut, Crown, ChevronRight, User as UserIcon } from "lucide-react";
+import { Sun, Moon, Plus, BarChart3, Settings, Coffee, LogOut, Crown, ChevronRight, User as UserIcon, Users } from "lucide-react";
 import { useTheme } from "@/lib/theme/use-theme";
 import { clearClientAuthSession } from "@/lib/auth/session-cookie";
 import { AnimatePresence, motion } from "framer-motion";
@@ -63,6 +63,7 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
     financial: "Health",
     investments: "Invest",
     media: "Library",
+    friends: "Friends",
     reports: "Reports",
     agent: "Agent",
     settings: "Settings",
@@ -176,6 +177,18 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
               )}
 
               <div className="flex flex-col divide-y divide-border-subtle/70 rounded-xl border border-border-subtle bg-bg-primary/40 overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => navigateAndClose("friends")}
+                  className="flex min-h-[48px] w-full cursor-pointer items-center justify-between px-3.5 py-2.5 text-left text-sm font-medium text-text-primary active:bg-bg-secondary"
+                >
+                  <span className="flex items-center gap-3">
+                    <Users className="h-4 w-4 text-text-secondary" />
+                    Friends
+                  </span>
+                  <ChevronRight className="h-4 w-4 text-text-muted" />
+                </button>
+
                 <button
                   type="button"
                   onClick={() => navigateAndClose("reports")}

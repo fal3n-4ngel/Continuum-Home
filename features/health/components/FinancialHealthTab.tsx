@@ -692,11 +692,11 @@ export const FinancialHealthTab: React.FC<FinancialHealthTabProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 max-md:w-full">
-            <div className="flex items-center gap-0.5 rounded-full bg-bg-card p-0.5 border border-border-subtle max-md:w-full">
+            <div className="flex items-center gap-0.5 rounded-full bg-bg-card p-1 border border-border-subtle max-md:w-full">
               <button
                 type="button"
                 onClick={() => setHealthView("overview")}
-                className="flex flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-semibold transition-all duration-150 cursor-pointer bg-transparent text-text-secondary hover:text-text-primary"
+                className="flex flex-1 items-center justify-center gap-1.5 rounded-full px-3.5 py-1 text-[11.5px] font-semibold transition-all duration-150 cursor-pointer bg-transparent text-text-secondary hover:text-text-primary"
               >
                 <HeartPulse size={13} />
                 <span>Overview</span>
@@ -704,7 +704,7 @@ export const FinancialHealthTab: React.FC<FinancialHealthTabProps> = ({
               <button
                 type="button"
                 onClick={() => setHealthView("analytics")}
-                className="flex flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-semibold transition-all duration-150 cursor-pointer bg-text-primary text-bg-primary shadow-2xs"
+                className="flex flex-1 items-center justify-center gap-1.5 rounded-full px-3.5 py-1 text-[11.5px] font-semibold transition-all duration-150 cursor-pointer bg-accent-yellow text-[#1A1715] shadow-2xs"
               >
                 <BarChart3 size={13} />
                 <span>Cycle Analytics</span>
@@ -752,11 +752,11 @@ export const FinancialHealthTab: React.FC<FinancialHealthTabProps> = ({
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2 max-md:w-full">
-            <div className="flex items-center gap-0.5 rounded-full bg-bg-card p-0.5 border border-border-subtle max-md:w-full">
+            <div className="flex items-center gap-0.5 rounded-full bg-bg-card p-1 border border-border-subtle max-md:w-full">
               <button
                 type="button"
                 onClick={() => setHealthView("overview")}
-                className="flex flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-semibold transition-all duration-150 cursor-pointer bg-text-primary text-bg-primary shadow-2xs"
+                className="flex flex-1 items-center justify-center gap-1.5 rounded-full px-3.5 py-1 text-[11.5px] font-semibold transition-all duration-150 cursor-pointer bg-accent-yellow text-[#1A1715] shadow-2xs"
               >
                 <HeartPulse size={13} />
                 <span>Overview</span>
@@ -981,11 +981,11 @@ export const FinancialHealthTab: React.FC<FinancialHealthTabProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <h1 className="hidden md:block text-2xl font-bold tracking-tight text-text-primary">Financial Health</h1>
         <div className="flex flex-wrap items-center gap-2 max-md:w-full">
-          <div className="flex items-center gap-0.5 rounded-full bg-bg-card p-0.5 border border-border-subtle max-md:w-full">
+          <div className="flex items-center gap-0.5 rounded-full bg-bg-card p-1 border border-border-subtle max-md:w-full">
             <button
               type="button"
               onClick={() => setHealthView("overview")}
-              className="flex flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-semibold transition-all duration-150 cursor-pointer bg-text-primary text-bg-primary shadow-2xs"
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-full px-3.5 py-1 text-[11.5px] font-semibold transition-all duration-150 cursor-pointer bg-accent-yellow text-[#1A1715] shadow-2xs"
             >
               <HeartPulse size={13} />
               <span>Overview</span>

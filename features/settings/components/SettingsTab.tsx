@@ -209,7 +209,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
         <p className="text-[13px] text-text-muted">Manage your preferences, appearance, and notifications.</p>
       </div>
 
-      <div className="flex w-fit max-w-full overflow-x-auto gap-0.5 rounded-full border border-border-subtle bg-bg-card p-0.5 max-sm:w-full max-sm:justify-between hide-scrollbar">
+      <div className="flex w-fit max-w-full overflow-x-auto gap-0.5 rounded-full border border-border-subtle bg-bg-card p-1 max-sm:w-full max-sm:justify-between hide-scrollbar">
         {(
           [
             { id: "general", label: "General" },
@@ -224,7 +224,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
             onClick={() => setActiveSubTab(tab.id)}
             className={`cursor-pointer whitespace-nowrap rounded-full px-3.5 max-sm:px-2.5 max-sm:flex-1 py-1 text-[11.5px] font-semibold transition-all duration-150 ${
               activeSubTab === tab.id
-                ? "bg-text-primary text-bg-primary shadow-2xs"
+                ? "bg-accent-yellow text-[#1A1715] shadow-2xs"
                 : "text-text-secondary hover:text-text-primary"
             }`}
           >
