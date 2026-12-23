@@ -893,138 +893,85 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
               const fewCategories = catEntries.length <= 4;
               const maxAmt = Math.max(...Object.values(chartCatBreakdown), 1);
               const unitSteps = [100, 200, 500, 1000, 2000, 5000, 10000, 25000, 50000, 100000];
-              const unitAmt = unitSteps.find((s) => Math.ceil(maxAmt / s) <= 14) || Math.ceil(maxAmt / 12);
+              const unitAmt = unitSteps.find((s) => Math.ceil(maxAmt / s) <= 9) || Math.ceil(maxAmt / 8);
               const unitLabel = unitAmt >= 1000 ? `${currency}${unitAmt / 1000}k` : `${currency}${unitAmt}`;
               const activeHighlight = hoveredCategory || ledgerCategoryFilter;
 
               return (
-                <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_1fr] gap-6 items-center">
-                  <div className="flex flex-col">
-                    <div
-                      className={`flex h-[205px] items-end pt-2 pb-1 ${
-                        fewCategories
-                          ? "justify-start gap-5 sm:gap-7"
-                          : "justify-between gap-2 sm:gap-4"
-                      }`}
-                    >
-                      {catEntries.map(([cat, total], idx) => {
-                        const fullBlocks = Math.floor(total / unitAmt);
-                        const rem = total - fullBlocks * unitAmt;
-                        const capHeightPx = rem > 0 ? Math.max(4, Math.round((rem / unitAmt) * 9)) : 0;
-                        const isSelected = ledgerCategoryFilter === cat;
-                        const isHighlighted = activeHighlight === cat;
-                        const isInactive = Boolean(activeHighlight) && !isHighlighted;
-                        const barColor = getThemeCategoryColor(themeId, cat, idx);
-                        const pct = totalSpent > 0 ? Math.round((total / totalSpent) * 100) : 0;
+                <div className="flex flex-col">
+                  <div
+                    className={`flex h-[220px] items-end pt-2 pb-1 ${
+                      fewCategories
+                        ? "justify-start gap-5 sm:gap-8"
+                        : "justify-between gap-2 sm:gap-4 md:justify-start md:gap-9"
+                    }`}
+                  >
+                    {catEntries.map(([cat, total], idx) => {
+                      const fullBlocks = Math.floor(total / unitAmt);
+                      const rem = total - fullBlocks * unitAmt;
+                      const capHeightPx = rem > 0 ? Math.max(6, Math.round((rem / unitAmt) * 14)) : 0;
+                      const isSelected = ledgerCategoryFilter === cat;
+                      const isHighlighted = activeHighlight === cat;
+                      const isInactive = Boolean(activeHighlight) && !isHighlighted;
+                      const barColor = getThemeCategoryColor(themeId, cat, idx);
+                      const pct = totalSpent > 0 ? Math.round((total / totalSpent) * 100) : 0;
 
-                        return (
-                          <div
-                            key={cat}
-                            onClick={() => setLedgerCategoryFilter(isSelected ? "" : cat)}
-                            onMouseEnter={() => setHoveredCategory(cat)}
-                            onMouseLeave={() => setHoveredCategory(null)}
-                            className={`flex cursor-pointer flex-col items-center gap-1.5 ${
-                              fewCategories ? "w-[64px] sm:w-[72px] shrink-0" : "min-w-0 flex-1"
-                            }`}
-                            title={isSelected ? "Click to clear filter" : `${cat}: ${currency}${total.toLocaleString()} (${pct}%)`}
-                          >
-                            <span className={`text-[10px] font-semibold tabular-nums transition-colors duration-200 ${isInactive ? "text-text-muted/60" : "text-text-secondary"}`}>
-                              {total >= 1000 ? `${currency}${(total / 1000).toFixed(1)}k` : `${currency}${total.toLocaleString()}`}
-                            </span>
-                            <div className="flex h-[154px] w-full max-w-[44px] md:max-w-[52px] items-end justify-center">
-                              <div
-                                className={`flex w-full flex-col-reverse gap-[3px] transition-opacity duration-200 ${
-                                  isSelected ? "ring-2 ring-text-primary ring-offset-2 ring-offset-bg-primary rounded-[6px] p-[1px]" : ""
-                                }`}
-                                style={{ opacity: isInactive ? 0.3 : 1 }}
-                              >
-                                {Array.from({ length: fullBlocks }).map((_, bIdx) => (
-                                  <div
-                                    key={bIdx}
-                                    className="h-[8px] w-full rounded-[4px] transition-transform duration-150"
-                                    style={{ backgroundColor: barColor }}
-                                  />
-                                ))}
-                                {(capHeightPx > 0 || (total > 0 && fullBlocks === 0)) && (
-                                  <div
-                                    className="w-full rounded-[4px] opacity-80"
-                                    style={{
-                                      height: `${Math.max(capHeightPx, 5)}px`,
-                                      backgroundColor: barColor,
-                                    }}
-                                  />
-                                )}
-                              </div>
-                            </div>
-                            <span
-                              className={`w-full overflow-hidden text-ellipsis whitespace-nowrap text-center font-mono text-[9.5px] transition-colors duration-200 ${
-                                isHighlighted ? "font-bold text-text-primary" : "text-text-secondary"
+                      return (
+                        <div
+                          key={cat}
+                          onClick={() => setLedgerCategoryFilter(isSelected ? "" : cat)}
+                          onMouseEnter={() => setHoveredCategory(cat)}
+                          onMouseLeave={() => setHoveredCategory(null)}
+                          className={`flex cursor-pointer flex-col items-center gap-1.5 ${
+                            fewCategories ? "w-[64px] md:w-[76px] shrink-0" : "min-w-0 flex-1 md:flex-none md:w-[76px]"
+                          }`}
+                          title={isSelected ? "Click to clear filter" : `${cat}: ${currency}${total.toLocaleString()} (${pct}%)`}
+                        >
+                          <span className={`text-[10px] font-semibold tabular-nums transition-colors duration-200 ${isInactive ? "text-text-muted/60" : "text-text-secondary"}`}>
+                            {total >= 1000 ? `${currency}${(total / 1000).toFixed(1)}k` : `${currency}${total.toLocaleString()}`}
+                          </span>
+                          <div className="flex h-[168px] w-full max-w-[46px] md:max-w-[58px] items-end justify-center">
+                            <div
+                              className={`flex w-full flex-col-reverse gap-[4px] transition-opacity duration-200 ${
+                                isSelected ? "ring-2 ring-text-primary ring-offset-2 ring-offset-bg-primary rounded-[7px] p-[1px]" : ""
                               }`}
-                              title={cat}
+                              style={{ opacity: isInactive ? 0.3 : 1 }}
                             >
-                              {cat}
-                            </span>
-                          </div>
-                        );
-                      })}
-                      {catEntries.length === 0 && <p className="self-center text-[13px] text-text-muted">No transactions to plot.</p>}
-                    </div>
-                    {catEntries.length > 0 && (
-                      <div className="mt-1.5 flex items-center gap-1.5 font-mono text-[9.5px] text-text-muted">
-                        <span className="inline-block h-2 w-3.5 rounded-[3px] bg-text-secondary/50" />
-                        <span>1 block = {unitLabel}</span>
-                      </div>
-                    )}
-                  </div>
-
-                  {catEntries.length > 0 && (
-                    <div className="hidden lg:flex flex-col justify-center gap-2.5 border-l border-border-subtle/70 pl-6">
-                      {catEntries.map(([cat, total], idx) => {
-                        const pct = totalSpent > 0 ? Math.round((total / totalSpent) * 100) : 0;
-                        const barWidthPct = Math.max(4, Math.round((total / maxAmt) * 100));
-                        const isSelected = ledgerCategoryFilter === cat;
-                        const isHighlighted = activeHighlight === cat;
-                        const isInactive = Boolean(activeHighlight) && !isHighlighted;
-                        const barColor = getThemeCategoryColor(themeId, cat, idx);
-
-                        return (
-                          <button
-                            key={cat}
-                            type="button"
-                            onClick={() => setLedgerCategoryFilter(isSelected ? "" : cat)}
-                            onMouseEnter={() => setHoveredCategory(cat)}
-                            onMouseLeave={() => setHoveredCategory(null)}
-                            className={`group flex w-full cursor-pointer items-center gap-3 rounded-xl px-2.5 py-1.5 text-left transition-all duration-150 ${
-                              isHighlighted ? "bg-bg-card shadow-2xs" : "hover:bg-bg-card/60"
-                            }`}
-                            style={{ opacity: isInactive ? 0.45 : 1 }}
-                          >
-                            <span
-                              className="h-2.5 w-2.5 shrink-0 rounded-full"
-                              style={{ backgroundColor: barColor }}
-                            />
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center justify-between gap-2 text-xs">
-                                <span className={`truncate ${isHighlighted ? "font-semibold text-text-primary" : "font-medium text-text-primary"}`}>
-                                  {cat}
-                                </span>
-                                <div className="flex items-center gap-2 shrink-0 tabular-nums">
-                                  <span className="font-mono text-[10.5px] text-text-muted">{pct}%</span>
-                                  <span className="font-semibold text-text-primary">
-                                    {total >= 1000 ? `${currency}${(total / 1000).toFixed(1)}k` : `${currency}${total.toLocaleString()}`}
-                                  </span>
-                                </div>
-                              </div>
-                              <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-bg-secondary/80">
+                              {Array.from({ length: fullBlocks }).map((_, bIdx) => (
                                 <div
-                                  className="h-full rounded-full transition-all duration-300"
-                                  style={{ width: `${barWidthPct}%`, backgroundColor: barColor }}
+                                  key={bIdx}
+                                  className="h-[14px] w-full rounded-[5px] transition-transform duration-150"
+                                  style={{ backgroundColor: barColor }}
                                 />
-                              </div>
+                              ))}
+                              {(capHeightPx > 0 || (total > 0 && fullBlocks === 0)) && (
+                                <div
+                                  className="w-full rounded-[5px] opacity-80"
+                                  style={{
+                                    height: `${Math.max(capHeightPx, 7)}px`,
+                                    backgroundColor: barColor,
+                                  }}
+                                />
+                              )}
                             </div>
-                          </button>
-                        );
-                      })}
+                          </div>
+                          <span
+                            className={`w-full overflow-hidden text-ellipsis whitespace-nowrap text-center font-mono text-[9.5px] transition-colors duration-200 ${
+                              isHighlighted ? "font-bold text-text-primary" : "text-text-secondary"
+                            }`}
+                            title={cat}
+                          >
+                            {cat}
+                          </span>
+                        </div>
+                      );
+                    })}
+                    {catEntries.length === 0 && <p className="self-center text-[13px] text-text-muted">No transactions to plot.</p>}
+                  </div>
+                  {catEntries.length > 0 && (
+                    <div className="mt-1.5 flex items-center gap-1.5 font-mono text-[9.5px] text-text-muted">
+                      <span className="inline-block h-2.5 w-4 rounded-[3px] bg-text-secondary/50" />
+                      <span>1 block = {unitLabel}</span>
                     </div>
                   )}
                 </div>
