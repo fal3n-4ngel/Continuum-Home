@@ -17,7 +17,7 @@ import { getThemeCategoryColor } from "@/lib/theme/themes";
 import { ExpenseRow } from "./ExpenseRow";
 import { ExpenseLedgerControls } from "./ExpenseLedgerControls";
 import { EditExpenseModal } from "./EditExpenseModal";
-import { filterExpensesBase, filterExpenses, calculateDailyTrend } from "../lib/filtering";
+import { filterExpensesBase, filterExpenses, calculateDailyTrend, isRecurringExpense } from "../lib/filtering";
 import { ThemedSelect } from "@/components/ui/ThemedSelect";
 
 interface ExpensesTabProps {
@@ -68,7 +68,7 @@ const normalizeCsvDate = (dateStr: string): string => {
 };
 
 const tabPillClass = (active: boolean) =>
-  `cursor-pointer whitespace-nowrap rounded-full px-3.5 max-md:px-3 py-1.5 text-xs font-semibold transition-all duration-200 ${
+  `cursor-pointer whitespace-nowrap rounded-full px-3 max-md:px-2.5 py-1 text-[11.5px] font-semibold transition-all duration-200 ${
     active ? "bg-text-primary text-bg-primary shadow-2xs" : "border border-transparent bg-transparent text-text-secondary hover:text-text-primary"
   }`;
 
@@ -479,14 +479,18 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
     return Object.fromEntries(Object.entries(breakdown).sort(([, a], [, b]) => b - a));
   }, [filteredExpensesBase]);
 
+  const dailyTrendExpenses = React.useMemo(() => {
+    return filteredExpenses.filter((e) => !isRecurringExpense(e, subscriptions));
+  }, [filteredExpenses, subscriptions]);
+
   const dailyTrend = React.useMemo(() => {
-    return calculateDailyTrend(filteredExpenses, {
+    return calculateDailyTrend(dailyTrendExpenses, {
       timeFilter,
       currentPayCycle,
       startDate: ledgerStartDate,
       endDate: ledgerEndDate,
     });
-  }, [filteredExpenses, timeFilter, currentPayCycle, ledgerStartDate, ledgerEndDate]);
+  }, [dailyTrendExpenses, timeFilter, currentPayCycle, ledgerStartDate, ledgerEndDate]);
 
   const maxDailyAmt = React.useMemo(() => {
     return Math.max(...dailyTrend.map(([, total]) => total), 1);
@@ -649,8 +653,8 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-        <div className="flex max-w-full overflow-x-auto gap-1 rounded-full border border-border-subtle bg-bg-card p-1 max-md:w-full max-md:justify-between">
+      <div className="mb-3 flex flex-wrap items-end justify-between gap-2.5">
+        <div className="flex max-w-full overflow-x-auto gap-0.5 rounded-full border border-border-subtle bg-bg-card p-0.5 max-md:w-full max-md:justify-between">
           <button onClick={() => setExpenseTab("ledger")} className={tabPillClass(expenseTab === "ledger")}>
             Ledger
           </button>
@@ -676,21 +680,21 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
         </div>
 
         <div
-          className={`flex items-end gap-2.5 max-md:w-full max-md:grid max-md:gap-2 ${
+          className={`flex items-end gap-2 max-md:w-full max-md:grid max-md:gap-1.5 ${
             expenseTab === "ledger"
               ? timeFilter === "salary"
-                ? "max-md:grid-cols-[84px_78px_1fr]"
-                : "max-md:grid-cols-[96px_1fr]"
-              : "max-md:grid-cols-[120px]"
+                ? "max-md:grid-cols-[78px_72px_1fr]"
+                : "max-md:grid-cols-[88px_1fr]"
+              : "max-md:grid-cols-[110px]"
           }`}
         >
-          <div className="flex flex-col gap-1 min-w-0">
-            <span className="font-mono text-[10px] font-medium text-text-secondary uppercase tracking-wider">Currency</span>
+          <div className="flex flex-col gap-0.5 min-w-0">
+            <span className="px-1 font-mono text-[9px] font-medium text-text-muted uppercase tracking-wider">Currency</span>
             <ThemedSelect
               value={currency}
               onChange={setCurrency}
               ariaLabel="Currency"
-              className="h-9 min-w-[82px] max-md:w-full px-2.5 max-md:px-2 py-1 text-[13px] md:text-xs font-medium bg-bg-card"
+              className="h-8 rounded-full min-w-[76px] max-md:w-full px-2.5 max-md:px-2 py-0.5 text-xs font-medium bg-bg-card"
               options={[
                 { value: "₹", label: "₹ INR" },
                 { value: "$", label: "$ USD" },
@@ -702,13 +706,13 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
           </div>
 
           {expenseTab === "ledger" && timeFilter === "salary" && (
-            <div className="flex flex-col gap-1 min-w-0">
-              <span className="font-mono text-[10px] font-medium text-text-secondary uppercase tracking-wider">Payday</span>
+            <div className="flex flex-col gap-0.5 min-w-0">
+              <span className="px-1 font-mono text-[9px] font-medium text-text-muted uppercase tracking-wider">Payday</span>
               <ThemedSelect
                 value={String(salaryDay)}
                 onChange={(val) => handleSalaryDayChange(parseInt(val, 10))}
                 ariaLabel="Payday"
-                className="h-9 min-w-[74px] max-md:w-full px-2.5 max-md:px-2 py-1 text-[13px] md:text-xs font-medium bg-bg-card"
+                className="h-8 rounded-full min-w-[70px] max-md:w-full px-2.5 max-md:px-2 py-0.5 text-xs font-medium bg-bg-card"
                 options={Array.from({ length: 28 }, (_, i) => i + 1).map((day) => ({
                   value: String(day),
                   label: `${day}${day === 1 ? "st" : day === 2 ? "nd" : day === 3 ? "rd" : "th"}`,
@@ -718,13 +722,13 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
           )}
 
           {expenseTab === "ledger" && (
-            <div className="flex flex-col gap-1 min-w-0">
-              <span className="font-mono text-[10px] font-medium text-text-secondary uppercase tracking-wider">Period</span>
+            <div className="flex flex-col gap-0.5 min-w-0">
+              <span className="px-1 font-mono text-[9px] font-medium text-text-muted uppercase tracking-wider">Period</span>
               <ThemedSelect
                 value={timeFilter}
                 onChange={(val) => handleTimeFilterChange(val as any)}
                 ariaLabel="Period"
-                className="h-9 min-w-[130px] max-md:w-full px-2.5 max-md:px-2 py-1 text-[13px] md:text-xs font-medium bg-bg-card"
+                className="h-8 rounded-full min-w-[120px] max-md:w-full px-2.5 max-md:px-2 py-0.5 text-xs font-medium bg-bg-card"
                 options={[
                   { value: "7", label: "Last 7 days" },
                   { value: "30", label: "Last 30 days" },
@@ -812,7 +816,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
                   </p>
                   {activeChart === "trend" && dailyTrend.length > 0 && (
                     <span className="mt-1 inline-block font-mono text-[10.5px] text-text-muted">
-                      Peak: {currency}{maxDailyAmt.toLocaleString()}
+                      Peak: {currency}{maxDailyAmt.toLocaleString()} · Excl. recurring
                     </span>
                   )}
                 </div>
@@ -928,7 +932,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
                   const isDaySelected = ledgerStartDate === date && ledgerEndDate === date;
                   const isDayInactive = Boolean(ledgerStartDate && ledgerStartDate === ledgerEndDate && !isDaySelected);
 
-                  const dayExpenses = filteredExpenses.filter((e) => e.date === date && e.type !== "income");
+                  const dayExpenses = dailyTrendExpenses.filter((e) => e.date === date && e.type !== "income");
                   const segTotals = dayExpenses.slice(0, 3).map((e) => e.amount || 0);
                   const segSum = segTotals.reduce((a, b) => a + b, 0) || total || 1;
                   const segColors = ["var(--accent-terracotta)", "var(--accent-yellow)", "var(--accent-blue)"];
