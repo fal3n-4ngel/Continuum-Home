@@ -728,7 +728,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
       </div>
 
       {expenseTab === "ledger" && (
-        <div className="flex flex-col gap-7 animate-[fadeIn_0.4s_cubic-bezier(0.16,1,0.3,1)_forwards]"> <h1 className="font-serif text-3xl italic font-medium tracking-wide text-text-primary mb-2">Expenses Ledger</h1>
+        <div className="flex flex-col gap-7 animate-[fadeIn_0.4s_cubic-bezier(0.16,1,0.3,1)_forwards]"> <h1 className="text-2xl sm:text-[28px] font-semibold tracking-tight text-text-primary mb-1">Expenses Ledger</h1>
           <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4 max-md:grid-cols-2 max-md:gap-2.5">
             <div className={`${STAT_CARD} border-t-2 border-t-accent-blue/80`}>
               <span className={LABEL_MONO}>Total Spent</span>
