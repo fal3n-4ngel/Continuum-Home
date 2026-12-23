@@ -481,7 +481,7 @@ export const InvestmentsTab: React.FC<InvestmentsTabProps> = ({
         todaysPnlPct={todaysPnlPct}
       />
 
-      <div className="grid grid-cols-[1.3fr_1fr] gap-5 max-md:grid-cols-1">
+      <div className="grid grid-cols-1 lg:grid-cols-[1.3fr_1fr] gap-5">
         <div className={BENTO_CARD}>
           <div className="flex items-center justify-between border-b border-border-subtle pb-3 mb-4">
             <h2 className="text-[14px] font-bold tracking-tight text-text-primary flex items-center gap-1.5">
@@ -730,7 +730,7 @@ export const InvestmentsTab: React.FC<InvestmentsTabProps> = ({
         </div>
       </div>
 
-      <div className="grid grid-cols-[290px_1fr] items-start gap-5 max-md:grid-cols-1">
+      <div className="grid grid-cols-1 xl:grid-cols-[290px_1fr] items-start gap-5">
         <div className={`${BENTO_CARD} relative`}>
           <div className="flex items-center gap-1.5 border-b border-border-subtle pb-3 mb-4">
             <Plus className="h-4.5 w-4.5 text-text-secondary" />

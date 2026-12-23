@@ -904,7 +904,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
                     className={`flex h-[220px] items-end pt-2 pb-1 ${
                       fewCategories
                         ? "justify-start gap-5 sm:gap-8"
-                        : "justify-between gap-2 sm:gap-4 md:justify-start md:gap-9"
+                        : "justify-between gap-2 sm:gap-4 xl:justify-start xl:gap-9"
                     }`}
                   >
                     {catEntries.map(([cat, total], idx) => {
@@ -924,14 +924,14 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
                           onMouseEnter={() => setHoveredCategory(cat)}
                           onMouseLeave={() => setHoveredCategory(null)}
                           className={`flex cursor-pointer flex-col items-center gap-1.5 ${
-                            fewCategories ? "w-[64px] md:w-[76px] shrink-0" : "min-w-0 flex-1 md:flex-none md:w-[76px]"
+                            fewCategories ? "w-[64px] xl:w-[76px] shrink-0" : "min-w-0 flex-1 xl:flex-none xl:w-[76px]"
                           }`}
                           title={isSelected ? "Click to clear filter" : `${cat}: ${currency}${total.toLocaleString()} (${pct}%)`}
                         >
                           <span className={`text-[10px] font-semibold tabular-nums transition-colors duration-200 ${isInactive ? "text-text-muted/60" : "text-text-secondary"}`}>
                             {total >= 1000 ? `${currency}${(total / 1000).toFixed(1)}k` : `${currency}${total.toLocaleString()}`}
                           </span>
-                          <div className="flex h-[168px] w-full max-w-[46px] md:max-w-[58px] items-end justify-center">
+                          <div className="flex h-[168px] w-full max-w-[46px] xl:max-w-[58px] items-end justify-center">
                             <div
                               className={`flex w-full flex-col-reverse gap-[4px] transition-opacity duration-200 ${
                                 isSelected ? "ring-2 ring-text-primary ring-offset-2 ring-offset-bg-primary rounded-[7px] p-[1px]" : ""
@@ -1125,7 +1125,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
             </div>
           )}
 
-          <div className="grid grid-cols-[300px_1fr] gap-6 max-md:grid-cols-1">
+          <div className="grid grid-cols-1 xl:grid-cols-[300px_1fr] gap-6">
             <div className="hidden md:flex flex-col gap-5">
               <div className={BENTO_CARD}>
                 <span className={`${LABEL_MONO} mb-3.5 block`}>Log Transaction</span>
@@ -1280,7 +1280,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
               </div>
             </div>
 
-            <div className={`${BENTO_CARD} flex flex-col`}>
+            <div className={`${BENTO_CARD} flex min-w-0 flex-col`}>
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <span className={LABEL_MONO}>Ledger Sheet</span>

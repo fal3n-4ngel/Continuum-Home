@@ -424,7 +424,7 @@ const AiHealthAnalytics: React.FC<AiHealthAnalyticsProps> = ({
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-4 max-md:grid-cols-1">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {report.spendTrends && report.spendTrends.length > 0 && (
               <div className="rounded-sm border border-border-subtle bg-bg-primary/40 p-4">
                 <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.8px] text-text-secondary flex items-center gap-1.5 mb-2.5">

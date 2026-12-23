@@ -330,7 +330,7 @@ export const BooksTab: React.FC<BooksTabProps> = ({
         </div>
       </div>
 
-      <div className="grid grid-cols-[260px_minmax(0,1fr)] items-start gap-5 max-md:grid-cols-1">
+      <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)] items-start gap-5">
         <div className="flex flex-col gap-5">
           <div className="rounded-card border border-border-subtle bg-bg-card p-4.5 shadow-subtle flex flex-col gap-3">
             <span className={`${LABEL_MONO} mb-1 block`}>Search Google Books</span>

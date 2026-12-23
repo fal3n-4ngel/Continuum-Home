@@ -563,7 +563,7 @@ export const SubscriptionsTab: React.FC<SubscriptionsTabProps> = ({
         </form>
       </div>
 
-      <div className="grid grid-cols-[1fr_300px] items-start gap-6 max-md:grid-cols-1">
+      <div className="grid grid-cols-1 xl:grid-cols-[1fr_300px] items-start gap-6">
         <div className="flex flex-col gap-6 min-w-0">
           <div className={BENTO_CARD}>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">

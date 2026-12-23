@@ -650,7 +650,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
         <h2 className="text-[13px] font-bold tracking-[0.8px] text-text-secondary uppercase border-l-2 border-l-text-primary pl-2">
           💰 Financial Reports
         </h2>
-        <div className="grid grid-cols-2 gap-5 max-md:grid-cols-1">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <ExpenseReportCard expenses={safeExpenses} currency={currency} salaryDay={salaryDay} salaryLog={safeSalaryLog} />
           <InvestmentReportCard investments={safeInvestments} currency={currency} />
           {isProUser && (

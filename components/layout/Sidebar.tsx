@@ -98,7 +98,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   }, []);
 
   return (
-    <aside className="fixed top-0 bottom-0 left-0 z-[100] flex w-[250px] flex-col justify-between border-r border-border-subtle bg-bg-sidebar px-4 py-6 max-md:hidden min-[769px]:max-[1100px]:w-[210px]">
+    <aside className="fixed top-0 bottom-0 left-0 z-[100] flex w-[250px] flex-col justify-between border-r border-border-subtle bg-bg-sidebar px-4 py-6 max-md:hidden md:max-[1100px]:w-[210px]">
       <div className="mb-4 flex items-center gap-2.5 px-2">
         <LogoMark size={22} className="text-text-primary shrink-0" />
         <span className="text-xl font-medium tracking-tight text-text-primary">{SITE_NAME}</span>

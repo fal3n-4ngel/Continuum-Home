@@ -413,7 +413,7 @@ export const HistoricalAiSummary: React.FC<HistoricalAiSummaryProps> = ({
         </div>
       )}
 
-      <div className="grid grid-cols-3 gap-3 max-md:grid-cols-1">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
         <div className="flex flex-col justify-between rounded-sm border border-border-subtle bg-bg-primary/40 p-4">
           <span className="font-mono text-[10px] font-semibold tracking-wider text-text-muted uppercase">
             Trajectory Status

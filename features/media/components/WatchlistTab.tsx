@@ -423,7 +423,7 @@ export const WatchlistTab: React.FC<WatchlistTabProps> = ({
         </div>
       </div>
 
-      <div className="grid grid-cols-[260px_minmax(0,1fr)] items-start gap-5 max-md:grid-cols-1">
+      <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)] items-start gap-5">
         <div className="flex flex-col gap-5">
           <div className={BENTO_CARD}>
             <span className={`${LABEL_MONO} mb-1 block`}>SEARCH &amp; ADD</span>
