@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { X, Plus, ArrowRight, Loader2 } from "lucide-react";
 import { toLocalDateStr } from "@/lib/utils";
+import { ThemedSelect } from "@/components/ui/ThemedSelect";
 
 interface QuickAddModalProps {
   isOpen: boolean;
@@ -31,6 +32,9 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
   const [amount, setAmount] = useState("");
   const [category, setCategory] = useState("");
   const [entryType, setEntryType] = useState<"expense" | "income">("expense");
+  const [date, setDate] = useState(() => toLocalDateStr(new Date()));
+  const [notes, setNotes] = useState("");
+  const [showMore, setShowMore] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
@@ -57,7 +61,8 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
           title: title.trim(),
           amount: parsed,
           category: category || null,
-          date: toLocalDateStr(new Date()),
+          date: date || toLocalDateStr(new Date()),
+          notes: notes.trim() || null,
           type: entryType,
         }),
       });
@@ -65,6 +70,9 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
         setTitle("");
         setAmount("");
         setCategory("");
+        setDate(toLocalDateStr(new Date()));
+        setNotes("");
+        setShowMore(false);
         setEntryType("expense");
         onCreated();
         onClose();
@@ -199,23 +207,49 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                 </div>
               )}
 
+              <button
+                type="button"
+                onClick={() => setShowMore((prev) => !prev)}
+                className="self-start cursor-pointer border-none bg-transparent p-0 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-text-muted hover:text-text-primary transition-colors"
+              >
+                {showMore ? "− Less Details" : "+ More (Date, Notes)"}
+              </button>
+
+              {showMore && (
+                <div className="grid grid-cols-[140px_1fr] gap-2">
+                  <input
+                    type="date"
+                    value={date}
+                    onChange={(e) => setDate(e.target.value)}
+                    aria-label="Transaction date"
+                    className="rounded-xl border border-border-subtle bg-bg-primary px-3 py-2 text-base md:text-[13px] text-text-primary outline-none focus:border-border-hover"
+                  />
+                  <input
+                    type="text"
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder="Notes (optional)"
+                    className="rounded-xl border border-border-subtle bg-bg-primary px-3 py-2 text-base md:text-[13px] text-text-primary outline-none focus:border-border-hover"
+                  />
+                </div>
+              )}
+
               <div className="flex gap-2">
-                <select
+                <ThemedSelect
                   value={category}
-                  onChange={(e) => setCategory(e.target.value)}
-                  className="flex-1 rounded-lg border border-border-subtle bg-bg-primary px-3 py-2.5 md:py-2 text-base md:text-[13px] text-text-primary outline-none focus:border-border-hover"
-                >
-                  <option value="">Category (Optional)</option>
-                  {categories.map((cat) => (
-                    <option key={cat} value={cat}>
-                      {cat}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setCategory}
+                  placeholder="Category (Optional)"
+                  ariaLabel="Category"
+                  className="flex-1 h-[42px] md:h-[38px] text-[13px]"
+                  options={[
+                    { value: "", label: "Category (Optional)" },
+                    ...categories.map((cat) => ({ value: cat, label: cat })),
+                  ]}
+                />
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="flex min-h-[42px] md:min-h-0 cursor-pointer items-center gap-1.5 rounded-lg bg-text-primary px-5 md:px-4 py-2 text-xs font-semibold text-bg-primary transition-transform duration-100 ease-out hover:opacity-90 active:scale-[0.97] disabled:opacity-50"
+                  className="flex min-h-[42px] md:min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl bg-text-primary px-5 md:px-4 py-2 text-xs font-semibold text-bg-primary transition-transform duration-100 ease-out hover:opacity-90 active:scale-[0.97] disabled:opacity-50"
                 >
                   {isSaving ? <Loader2 size={14} className="animate-spin" /> : isJumpQuery ? "Go" : "Log"}
                 </button>
