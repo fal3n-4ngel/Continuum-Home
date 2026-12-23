@@ -821,7 +821,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
                   </span>
                 )}
               </div>
-              <div className="flex max-w-full gap-1 overflow-x-auto rounded-lg bg-bg-secondary p-[3px] hide-scrollbar">
+              <div className="flex max-w-full gap-1 overflow-x-auto rounded-full border border-border-subtle bg-bg-primary/60 p-1 hide-scrollbar">
                 <button onClick={() => setActiveChart("category")} className={chartPillClass(activeChart === "category")}>
                   Category Distribution
                 </button>

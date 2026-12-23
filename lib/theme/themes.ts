@@ -12,11 +12,11 @@ export const THEMES: ThemeDefinition[] = [
   {
     id: 'continuum',
     name: 'Continuum',
-    description: 'The signature architectural warm paper canvas, terracotta, and golden ochre',
+    description: 'Warm alabaster canvas with soft sage-stone surfaces and goldenrod accents',
     type: 'light',
     mode: 'light',
-    swatches: ['#F3EFEA', '#FAF8F5', '#DDD5CB', '#D99419', '#9E5D48'],
-    chartPalette: ['#9E5D48', '#D99419', '#7C98A6', '#556B2F', '#CF7538', '#6A7B82', '#C5BFA0', '#B07A65', '#4A6D7C', '#8C4835'],
+    swatches: ['#F2F1EC', '#FAF9F6', '#E9E7DF', '#F2C238', '#989E7C'],
+    chartPalette: ['#F2C238', '#989E7C', '#E4C7CD', '#7C98A6', '#9E5D48', '#B8A88A', '#73826A', '#D9A74A', '#6A7B82', '#C5BFA0'],
   },
   {
     id: 'continuum-dark',

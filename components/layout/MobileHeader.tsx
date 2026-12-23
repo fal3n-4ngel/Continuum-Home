@@ -278,15 +278,15 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
             {activeTab === "expenses" && (
               <motion.div
                 layoutId="mobileNavActivePill"
-                className="absolute inset-0 rounded-full bg-bg-secondary shadow-xs"
+                className="absolute inset-0 rounded-full bg-accent-yellow shadow-xs"
                 transition={{ type: "spring", stiffness: 420, damping: 32 }}
               />
             )}
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={activeTab === "expenses" ? "2.1" : "1.85"} strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 ${activeTab === "expenses" ? "relative -top-[0.5px] z-10" : ""}`}>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={activeTab === "expenses" ? "2.1" : "1.85"} strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 ${activeTab === "expenses" ? "relative -top-[0.5px] z-10 text-[#1F1D1B]" : ""}`}>
               <rect x="2" y="5" width="20" height="14" rx="3" />
               <line x1="2" y1="10" x2="22" y2="10" />
             </svg>
-            {activeTab === "expenses" && <span className="relative z-10 text-xs font-semibold whitespace-nowrap leading-none tracking-tight">Ledger</span>}
+            {activeTab === "expenses" && <span className="relative z-10 text-xs font-semibold text-[#1F1D1B] whitespace-nowrap leading-none tracking-tight">Ledger</span>}
           </button>
 
           <button
@@ -302,14 +302,14 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
             {activeTab === "financial" && (
               <motion.div
                 layoutId="mobileNavActivePill"
-                className="absolute inset-0 rounded-full bg-bg-secondary shadow-xs"
+                className="absolute inset-0 rounded-full bg-accent-yellow shadow-xs"
                 transition={{ type: "spring", stiffness: 420, damping: 32 }}
               />
             )}
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={activeTab === "financial" ? "2.1" : "1.85"} strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 ${activeTab === "financial" ? "relative -top-[0.5px] z-10" : ""}`}>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={activeTab === "financial" ? "2.1" : "1.85"} strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 ${activeTab === "financial" ? "relative -top-[0.5px] z-10 text-[#1F1D1B]" : ""}`}>
               <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
             </svg>
-            {activeTab === "financial" && <span className="relative z-10 text-xs font-semibold whitespace-nowrap leading-none tracking-tight">Health</span>}
+            {activeTab === "financial" && <span className="relative z-10 text-xs font-semibold text-[#1F1D1B] whitespace-nowrap leading-none tracking-tight">Health</span>}
           </button>
 
           {showInvestmentsTab && (
@@ -326,15 +326,15 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
               {activeTab === "investments" && (
                 <motion.div
                   layoutId="mobileNavActivePill"
-                  className="absolute inset-0 rounded-full bg-bg-secondary shadow-xs"
+                  className="absolute inset-0 rounded-full bg-accent-yellow shadow-xs"
                   transition={{ type: "spring", stiffness: 420, damping: 32 }}
                 />
               )}
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={activeTab === "investments" ? "2.1" : "1.85"} strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 ${activeTab === "investments" ? "relative -top-[0.5px] z-10" : ""}`}>
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={activeTab === "investments" ? "2.1" : "1.85"} strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 ${activeTab === "investments" ? "relative -top-[0.5px] z-10 text-[#1F1D1B]" : ""}`}>
                 <line x1="12" y1="2" x2="12" y2="22" />
                 <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
               </svg>
-              {activeTab === "investments" && <span className="relative z-10 text-xs font-semibold whitespace-nowrap leading-none tracking-tight">Invest</span>}
+              {activeTab === "investments" && <span className="relative z-10 text-xs font-semibold text-[#1F1D1B] whitespace-nowrap leading-none tracking-tight">Invest</span>}
             </button>
           )}
 
@@ -351,15 +351,15 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
             {activeTab === "media" && (
               <motion.div
                 layoutId="mobileNavActivePill"
-                className="absolute inset-0 rounded-full bg-bg-secondary shadow-xs"
+                className="absolute inset-0 rounded-full bg-accent-yellow shadow-xs"
                 transition={{ type: "spring", stiffness: 420, damping: 32 }}
               />
             )}
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={activeTab === "media" ? "2.1" : "1.85"} strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 ${activeTab === "media" ? "relative -top-[0.5px] z-10" : ""}`}>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={activeTab === "media" ? "2.1" : "1.85"} strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 ${activeTab === "media" ? "relative -top-[0.5px] z-10 text-[#1F1D1B]" : ""}`}>
               <polygon points="23 7 16 12 23 17 23 7" />
               <rect x="1" y="5" width="15" height="14" rx="3" />
             </svg>
-            {activeTab === "media" && <span className="relative z-10 text-xs font-semibold whitespace-nowrap leading-none tracking-tight">Library</span>}
+            {activeTab === "media" && <span className="relative z-10 text-xs font-semibold text-[#1F1D1B] whitespace-nowrap leading-none tracking-tight">Library</span>}
           </button>
 
           <button
@@ -375,14 +375,14 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
             {activeTab === "settings" && (
               <motion.div
                 layoutId="mobileNavActivePill"
-                className="absolute inset-0 rounded-full bg-bg-secondary shadow-xs"
+                className="absolute inset-0 rounded-full bg-accent-yellow shadow-xs"
                 transition={{ type: "spring", stiffness: 420, damping: 32 }}
               />
             )}
             <Settings
-              className={`h-[19px] w-[19px] shrink-0 ${activeTab === "settings" ? "relative -top-[0.5px] z-10 stroke-[2.1]" : "stroke-[1.85]"}`}
+              className={`h-[19px] w-[19px] shrink-0 ${activeTab === "settings" ? "relative -top-[0.5px] z-10 text-[#1F1D1B] stroke-[2.1]" : "stroke-[1.85]"}`}
             />
-            {activeTab === "settings" && <span className="relative z-10 text-xs font-semibold whitespace-nowrap leading-none tracking-tight">Settings</span>}
+            {activeTab === "settings" && <span className="relative z-10 text-xs font-semibold text-[#1F1D1B] whitespace-nowrap leading-none tracking-tight">Settings</span>}
           </button>
         </div>
 
