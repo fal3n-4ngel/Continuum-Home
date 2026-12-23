@@ -1415,25 +1415,25 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
               </div>
 
               {totalPages > 1 && (
-                <div className="mt-4 flex items-center justify-between border-t border-border-subtle pt-3.5">
-                  <span className="text-xs text-text-muted">
-                    Showing {Math.min(totalItems, (currentPage - 1) * pageSize + 1)}-{Math.min(totalItems, currentPage * pageSize)} of {totalItems} transactions
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 border-t border-border-subtle pt-3.5">
+                  <span className="text-xs tabular-nums text-text-muted whitespace-nowrap">
+                    {Math.min(totalItems, (currentPage - 1) * pageSize + 1)}–{Math.min(totalItems, currentPage * pageSize)} of {totalItems}
                   </span>
-                  <div className="flex gap-1.5">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     <button
                       disabled={currentPage === 1}
                       onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-                      className={`${BTN_SECONDARY} px-2.5 py-1 text-[11px]`}
+                      className={`${BTN_SECONDARY} px-2.5 py-1 text-[11px] whitespace-nowrap`}
                     >
-                      Previous
+                      Prev
                     </button>
-                    <span className="mx-1.5 self-center text-[11px] font-semibold text-text-secondary">
-                      Page {currentPage} of {totalPages}
+                    <span className="mx-1 self-center text-[11px] font-semibold tabular-nums text-text-secondary whitespace-nowrap">
+                      {currentPage} / {totalPages}
                     </span>
                     <button
                       disabled={currentPage === totalPages}
                       onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-                      className={`${BTN_SECONDARY} px-2.5 py-1 text-[11px]`}
+                      className={`${BTN_SECONDARY} px-2.5 py-1 text-[11px] whitespace-nowrap`}
                     >
                       Next
                     </button>
