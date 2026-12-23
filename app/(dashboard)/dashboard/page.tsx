@@ -543,18 +543,19 @@ export default function Dashboard() {
 
             {activeTab === "media" && (
               <>
-                <h1 className="font-serif text-3xl italic font-medium tracking-wide text-text-primary mb-2">My Library</h1>
-                <div className="mb-8 flex gap-6 border-b border-border-subtle max-sm:gap-4 max-sm:overflow-x-auto max-sm:scrollbar-none">
+                <h1 className="hidden md:block text-2xl font-bold tracking-tight text-text-primary mb-3">My Library</h1>
+                <div className="mb-4 flex w-fit max-w-full overflow-x-auto gap-0.5 rounded-full border border-border-subtle bg-bg-card p-0.5 max-md:w-full max-md:justify-between hide-scrollbar">
                   {(["watchlist", "books", "integrations"] as const).map((subTab) => (
                     <button
                       key={subTab}
                       onClick={() => setMediaSubTab(subTab)}
-                      className={`relative pb-3 text-[13px] font-medium transition-all ${
-                        mediaSubTab === subTab ? "text-text-primary" : "text-text-muted hover:text-text-primary"
+                      className={`cursor-pointer whitespace-nowrap rounded-full px-3.5 max-md:flex-1 py-1 text-[11.5px] font-semibold transition-all duration-150 ${
+                        mediaSubTab === subTab
+                          ? "bg-text-primary text-bg-primary shadow-2xs"
+                          : "text-text-secondary hover:text-text-primary"
                       }`}
                     >
                       {subTab === "watchlist" ? "Cine" : subTab === "books" ? "Books" : "Integrations"}
-                      {mediaSubTab === subTab && <span className="absolute bottom-0 left-0 right-0 h-px bg-text-primary" />}
                     </button>
                   ))}
                 </div>

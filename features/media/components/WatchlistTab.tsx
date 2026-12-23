@@ -394,38 +394,31 @@ export const WatchlistTab: React.FC<WatchlistTabProps> = ({
   const totalMovies = watchlist.filter((i) => i.type === "movie").length;
 
   return (
-    <div className="flex flex-col gap-5 animate-[fadeIn_0.4s_cubic-bezier(0.16,1,0.3,1)_forwards]"><h1 className="font-serif text-3xl italic font-medium tracking-wide text-text-primary mb-2">Media library</h1>
-      <div className="grid grid-cols-4 max-md:grid-cols-2 gap-4">
-        <div className={`${STAT_CARD} border-t-2 border-t-accent-blue/80`}>
-          <span className={LABEL_MONO}>WATCHING NOW</span>
-          <span className={STAT_VALUE}>{watchingTotal}</span>
-          <div className="mt-1 flex gap-3 font-mono text-[10px]">
-            <span className="font-semibold text-accent-blue">ANIME {watchingAnime}</span>
-            <span className="text-text-muted">TV/S {watchingShows}</span>
+    <div className="flex flex-col gap-5 animate-[fadeIn_0.4s_cubic-bezier(0.16,1,0.3,1)_forwards]">
+      <div className="rounded-[22px] border border-border-subtle bg-bg-card p-4 md:p-5 shadow-subtle">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span className={LABEL_MONO}>Watching Now</span>
+            <div className="mt-1 flex items-baseline gap-2.5">
+              <span className="text-3xl font-bold tracking-tight tabular-nums text-text-primary">{watchingTotal}</span>
+              <span className="font-mono text-[10.5px] text-text-secondary">
+                Anime {watchingAnime} · TV/S {watchingShows}
+              </span>
+            </div>
           </div>
-        </div>
-        <div className={`${STAT_CARD} border-t-2 border-t-[#e39282]/80`}>
-          <span className={LABEL_MONO}>PLAN TO WATCH</span>
-          <span className={STAT_VALUE} style={{ color: "#e39282" }}>{planTotal}</span>
-          <div className="mt-1 flex gap-3 font-mono text-[10px]">
-            <span className="font-semibold text-accent-blue">ANIME {planAnime}</span>
-            <span className="text-text-muted">TV/S {planShows}</span>
-          </div>
-        </div>
-        <div className={`${STAT_CARD} border-t-2 border-t-[#b3666b]/80`}>
-          <span className={LABEL_MONO}>COMPLETED</span>
-          <span className={STAT_VALUE} style={{ color: "#b3666b" }}>{completedTotal}</span>
-          <div className="mt-1 flex gap-3 font-mono text-[10px]">
-            <span className="font-semibold text-accent-blue">ANIME {completedAnime}</span>
-            <span className="text-text-muted">TV/S {completedShows}</span>
-          </div>
-        </div>
-        <div className={`${STAT_CARD} border-t-2 border-t-text-primary/60`}>
-          <span className={LABEL_MONO}>LIBRARY</span>
-          <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
-            <div><span className="text-xl font-bold">{totalAnime}</span><span className="ml-1 font-mono text-[9px] text-text-muted">ANIME</span></div>
-            <div><span className="text-xl font-bold">{totalShows}</span><span className="ml-1 font-mono text-[9px] text-text-muted">SHOWS</span></div>
-            <div><span className="text-xl font-bold">{totalMovies}</span><span className="ml-1 font-mono text-[9px] text-text-muted">MOVIES</span></div>
+          <div className="grid grid-cols-3 gap-4 sm:gap-6">
+            <div>
+              <span className="block font-mono text-[9.5px] uppercase tracking-wider text-text-muted">Plan</span>
+              <span className="mt-0.5 block text-lg font-bold tabular-nums text-[#e39282]">{planTotal}</span>
+            </div>
+            <div>
+              <span className="block font-mono text-[9.5px] uppercase tracking-wider text-text-muted">Done</span>
+              <span className="mt-0.5 block text-lg font-bold tabular-nums text-[#b3666b]">{completedTotal}</span>
+            </div>
+            <div>
+              <span className="block font-mono text-[9.5px] uppercase tracking-wider text-text-muted">Total</span>
+              <span className="mt-0.5 block text-lg font-bold tabular-nums text-text-primary">{totalAnime + totalShows + totalMovies}</span>
+            </div>
           </div>
         </div>
       </div>

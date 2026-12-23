@@ -8,6 +8,7 @@ import { getThemeCategoryColor } from "@/lib/theme/themes";
 import { CategorySegmentedBar, CategorySegment } from "./CategorySegmentedBar";
 import { PeriodEvolutionChart, PeriodEvolutionData } from "./PeriodEvolutionChart";
 import { HistoricalAiSummary } from "./HistoricalAiSummary";
+import { ThemedSelect } from "@/components/ui/ThemedSelect";
 
 export interface ExpenseItem {
   id: string;
@@ -478,31 +479,27 @@ export const HistoricalAnalyticsView: React.FC<HistoricalAnalyticsViewProps> = (
         <div className="flex flex-col gap-6 rounded-sm border border-border-subtle bg-bg-card p-6 shadow-xs">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border-subtle/60 pb-4">
             <div className="flex items-center flex-wrap gap-2">
-              <h2 className="font-serif text-xl sm:text-2xl font-bold tracking-tight text-text-primary leading-snug">
+              <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-text-primary leading-snug">
                 {currentSelection.fullLabel}
               </h2>
               {currentSelection.isCurrent && (
-                <span className="rounded-xs bg-bg-secondary px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-text-secondary shrink-0">
+                <span className="rounded-full bg-bg-secondary px-2.5 py-0.5 font-mono text-[9.5px] font-bold uppercase tracking-wider text-text-secondary shrink-0">
                   Current
                 </span>
               )}
             </div>
 
-            <div className="relative w-full sm:w-auto">
-              <select
+            <div className="w-full sm:w-auto">
+              <ThemedSelect
                 value={currentSelection.id}
-                onChange={(e) => setSelectedId(e.target.value)}
-                className="w-full sm:w-auto cursor-pointer appearance-none rounded-lg border border-border-subtle bg-bg-secondary px-3 py-1.5 pr-8 font-mono text-xs font-semibold text-text-primary outline-none hover:border-border-hover transition-all"
-              >
-                {activePeriods.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.fullLabel}
-                  </option>
-                ))}
-              </select>
-              <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-text-muted text-xs">
-                ▼
-              </span>
+                onChange={setSelectedId}
+                ariaLabel="Select period"
+                className="h-8 w-full sm:w-auto rounded-full bg-bg-secondary px-3 py-1 font-mono text-xs font-semibold"
+                options={activePeriods.map((p) => ({
+                  value: p.id,
+                  label: p.fullLabel,
+                }))}
+              />
             </div>
           </div>
 

@@ -13,6 +13,7 @@ import {
   Clock,
   ScanSearch
 } from "lucide-react";
+import { ThemedSelect } from "@/components/ui/ThemedSelect";
 
 interface SalaryLogEntry {
   date: string;
@@ -38,12 +39,12 @@ interface ReportsTabProps {
   reconciliations: Record<string, number>;
 }
 
-const BENTO_CARD = "rounded-card border border-border-subtle bg-bg-card p-6 shadow-subtle";
+const BENTO_CARD = "rounded-[22px] border border-border-subtle bg-bg-card p-5 md:p-6 shadow-subtle";
 const CARD_HEADER = "flex items-center justify-between gap-2 border-b border-border-subtle bg-bg-primary/30 px-5 py-3.5";
 const CARD_BODY = "flex flex-col gap-3 p-5";
-const INPUT_CLASS = "w-full rounded-lg border border-border-subtle bg-bg-card px-3 py-2 text-[13px] text-text-primary outline-none transition-all duration-200 focus:border-border-hover focus:shadow-focus";
+const INPUT_CLASS = "w-full rounded-xl border border-border-subtle bg-bg-card px-3 py-2 text-base md:text-[13px] text-text-primary outline-none transition-all duration-200 focus:border-border-hover focus:shadow-focus";
 const BTN_PRIMARY = "cursor-pointer rounded-full border border-text-primary bg-text-primary px-4 py-2 text-[12px] font-semibold text-bg-primary transition-all duration-150 hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 active:scale-[0.98]";
-const PILL = "cursor-pointer rounded-md border border-border-subtle bg-bg-card px-2.5 py-1 text-[10.5px] font-medium text-text-secondary transition-all duration-150 hover:border-border-hover hover:text-text-primary";
+const PILL = "cursor-pointer rounded-full border border-border-subtle bg-bg-card px-2.5 py-1 text-[10.5px] font-medium text-text-secondary transition-all duration-150 hover:border-border-hover hover:text-text-primary";
 const LEDGER_TH = "border-b border-border-subtle px-3 py-2 text-left font-mono text-[9.5px] font-bold tracking-[0.4px] text-text-secondary uppercase";
 const LEDGER_TD = "border-b border-border-subtle px-3 py-2.5 text-[11px] text-text-primary align-middle";
 
@@ -150,12 +151,16 @@ const ExpenseReportCard: React.FC<{ expenses: Expense[]; currency: string; salar
         </div>
         <div>
           <label className="mb-1 block text-[10px] text-text-muted uppercase font-semibold">Category</label>
-          <select value={category} onChange={(e) => setCategory(e.target.value)} className={`${INPUT_CLASS} cursor-pointer text-xs`}>
-            <option value="">All Categories</option>
-            {categories.map((c) => (
-              <option key={c} value={c}>{c}</option>
-            ))}
-          </select>
+          <ThemedSelect
+            value={category}
+            onChange={setCategory}
+            ariaLabel="Expense Category"
+            className="h-9 text-xs font-medium bg-bg-card"
+            options={[
+              { value: "", label: "All Categories" },
+              ...categories.map((c) => ({ value: c, label: c })),
+            ]}
+          />
         </div>
         <div className="grid grid-cols-2 gap-2.5">
           <div>
@@ -280,20 +285,30 @@ const InvestmentReportCard: React.FC<{ investments: InvestmentAsset[]; currency:
         <div className="grid grid-cols-2 gap-2.5">
           <div>
             <label className="mb-1 block text-[10px] text-text-muted uppercase font-semibold">Category</label>
-            <select value={category} onChange={(e) => setCategory(e.target.value as any)} className={`${INPUT_CLASS} cursor-pointer text-xs`}>
-              <option value="">All Categories</option>
-              {Object.entries(categoryLabels).map(([k, v]) => (
-                <option key={k} value={k}>{v}</option>
-              ))}
-            </select>
+            <ThemedSelect
+              value={category}
+              onChange={(val) => setCategory(val as any)}
+              ariaLabel="Asset Category"
+              className="h-9 text-xs font-medium bg-bg-card"
+              options={[
+                { value: "", label: "All Categories" },
+                ...Object.entries(categoryLabels).map(([k, v]) => ({ value: k, label: v })),
+              ]}
+            />
           </div>
           <div>
             <label className="mb-1 block text-[10px] text-text-muted uppercase font-semibold">Status</label>
-            <select value={status} onChange={(e) => setStatus(e.target.value as any)} className={`${INPUT_CLASS} cursor-pointer text-xs`}>
-              <option value="all">All (Active & Sold)</option>
-              <option value="active">Active Holdings Only</option>
-              <option value="sold">Sold History Only</option>
-            </select>
+            <ThemedSelect
+              value={status}
+              onChange={(val) => setStatus(val as any)}
+              ariaLabel="Asset Status"
+              className="h-9 text-xs font-medium bg-bg-card"
+              options={[
+                { value: "all", label: "All (Active & Sold)" },
+                { value: "active", label: "Active Holdings Only" },
+                { value: "sold", label: "Sold History Only" },
+              ]}
+            />
           </div>
         </div>
 
@@ -527,11 +542,13 @@ const MediaReportCard: React.FC<{ title: string; icon: React.ReactNode; type: Me
       <div className={CARD_BODY}>
         <div>
           <label className="mb-1 block text-[10px] text-text-muted uppercase font-semibold">Status</label>
-          <select value={status} onChange={(e) => setStatus(e.target.value as MediaStatus | "all")} className={`${INPUT_CLASS} cursor-pointer text-xs`}>
-            {STATUS_OPTIONS.map((s) => (
-              <option key={s.id} value={s.id}>{s.label}</option>
-            ))}
-          </select>
+          <ThemedSelect
+            value={status}
+            onChange={(val) => setStatus(val as MediaStatus | "all")}
+            ariaLabel="Media Status"
+            className="h-9 text-xs font-medium bg-bg-card"
+            options={STATUS_OPTIONS.map((s) => ({ value: s.id, label: s.label }))}
+          />
         </div>
         <div className="grid grid-cols-2 gap-2.5">
           <div>
@@ -616,16 +633,16 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
 
   return (
     <div className="flex flex-col gap-6 animate-[fadeIn_0.4s_cubic-bezier(0.16,1,0.3,1)_forwards]">
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border-subtle pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div>
-          <h1 className="font-serif text-3xl italic font-medium tracking-wide text-text-primary">Data Export & Reports</h1>
-          <p className="mt-1 text-xs text-text-secondary">
+          <h1 className="hidden md:block text-2xl font-bold tracking-tight text-text-primary">Data Export & Reports</h1>
+          <p className="hidden md:block mt-0.5 text-xs text-text-secondary">
             Filter, verify, and export your personal finance and media records into standard CSV format.
           </p>
         </div>
-        <div className="flex items-center gap-1.5 text-[10px] font-bold text-text-secondary tracking-[0.5px] uppercase bg-bg-secondary px-2.5 py-1 rounded">
+        <div className="flex items-center gap-1.5 text-[10px] font-semibold text-text-secondary tracking-[0.4px] uppercase bg-bg-card border border-border-subtle px-3 py-1 rounded-full">
           <Clock className="h-3 w-3" />
-          <span>Report Generated {new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span>
+          <span>Generated {new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span>
         </div>
       </div>
 

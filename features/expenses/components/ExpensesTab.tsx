@@ -653,15 +653,15 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
 
   return (
     <>
-      <div className="mb-3 flex flex-wrap items-end justify-between gap-2.5">
-        <div className="flex max-w-full overflow-x-auto gap-0.5 rounded-full border border-border-subtle bg-bg-card p-0.5 max-md:w-full max-md:justify-between">
-          <button onClick={() => setExpenseTab("ledger")} className={tabPillClass(expenseTab === "ledger")}>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex max-w-full overflow-x-auto gap-0.5 rounded-full border border-border-subtle bg-bg-card p-0.5 max-md:w-full max-md:justify-between hide-scrollbar">
+          <button onClick={() => setExpenseTab("ledger")} className={`${tabPillClass(expenseTab === "ledger")} max-md:flex-1`}>
             Ledger
           </button>
-          <button onClick={() => setExpenseTab("subscriptions")} className={tabPillClass(expenseTab === "subscriptions")}>
+          <button onClick={() => setExpenseTab("subscriptions")} className={`${tabPillClass(expenseTab === "subscriptions")} max-md:flex-1`}>
             Subscriptions
           </button>
-          <button onClick={() => setExpenseTab("splits")} className={`${tabPillClass(expenseTab === "splits")} inline-flex items-center gap-1.5`}>
+          <button onClick={() => setExpenseTab("splits")} className={`${tabPillClass(expenseTab === "splits")} max-md:flex-1 inline-flex items-center justify-center gap-1`}>
             Splits
             {openYouOweCount > 0 && (
               <span className="rounded-full bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-400">
@@ -669,7 +669,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
               </span>
             )}
           </button>
-          <button onClick={() => setExpenseTab("friends")} className={`${tabPillClass(expenseTab === "friends")} inline-flex items-center gap-1.5`}>
+          <button onClick={() => setExpenseTab("friends")} className={`${tabPillClass(expenseTab === "friends")} max-md:flex-1 inline-flex items-center justify-center gap-1`}>
             Friends
             {friendRequestsCount > 0 && (
               <span className="rounded-full bg-indigo-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-indigo-400">
@@ -679,66 +679,49 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
           </button>
         </div>
 
-        <div
-          className={`flex items-end gap-2 max-md:w-full max-md:grid max-md:gap-1.5 ${
-            expenseTab === "ledger"
-              ? timeFilter === "salary"
-                ? "max-md:grid-cols-[78px_72px_1fr]"
-                : "max-md:grid-cols-[88px_1fr]"
-              : "max-md:grid-cols-[110px]"
-          }`}
-        >
-          <div className="flex flex-col gap-0.5 min-w-0">
-            <span className="px-1 font-mono text-[9px] font-medium text-text-muted uppercase tracking-wider">Currency</span>
-            <ThemedSelect
-              value={currency}
-              onChange={setCurrency}
-              ariaLabel="Currency"
-              className="h-8 rounded-full min-w-[76px] max-md:w-full px-2.5 max-md:px-2 py-0.5 text-xs font-medium bg-bg-card"
-              options={[
-                { value: "₹", label: "₹ INR" },
-                { value: "$", label: "$ USD" },
-                { value: "€", label: "€ EUR" },
-                { value: "£", label: "£ GBP" },
-                { value: "¥", label: "¥ JPY" },
-              ]}
-            />
-          </div>
+        <div className="flex items-center gap-1.5 max-md:w-full">
+          <ThemedSelect
+            value={currency}
+            onChange={setCurrency}
+            ariaLabel="Currency"
+            className="h-8 rounded-full px-2.5 py-0.5 text-xs font-medium bg-bg-card shrink-0"
+            options={[
+              { value: "₹", label: "₹ INR" },
+              { value: "$", label: "$ USD" },
+              { value: "€", label: "€ EUR" },
+              { value: "£", label: "£ GBP" },
+              { value: "¥", label: "¥ JPY" },
+            ]}
+          />
 
           {expenseTab === "ledger" && timeFilter === "salary" && (
-            <div className="flex flex-col gap-0.5 min-w-0">
-              <span className="px-1 font-mono text-[9px] font-medium text-text-muted uppercase tracking-wider">Payday</span>
-              <ThemedSelect
-                value={String(salaryDay)}
-                onChange={(val) => handleSalaryDayChange(parseInt(val, 10))}
-                ariaLabel="Payday"
-                className="h-8 rounded-full min-w-[70px] max-md:w-full px-2.5 max-md:px-2 py-0.5 text-xs font-medium bg-bg-card"
-                options={Array.from({ length: 28 }, (_, i) => i + 1).map((day) => ({
-                  value: String(day),
-                  label: `${day}${day === 1 ? "st" : day === 2 ? "nd" : day === 3 ? "rd" : "th"}`,
-                }))}
-              />
-            </div>
+            <ThemedSelect
+              value={String(salaryDay)}
+              onChange={(val) => handleSalaryDayChange(parseInt(val, 10))}
+              ariaLabel="Payday"
+              className="h-8 rounded-full px-2.5 py-0.5 text-xs font-medium bg-bg-card shrink-0"
+              options={Array.from({ length: 28 }, (_, i) => i + 1).map((day) => ({
+                value: String(day),
+                label: `Day ${day}`,
+              }))}
+            />
           )}
 
           {expenseTab === "ledger" && (
-            <div className="flex flex-col gap-0.5 min-w-0">
-              <span className="px-1 font-mono text-[9px] font-medium text-text-muted uppercase tracking-wider">Period</span>
-              <ThemedSelect
-                value={timeFilter}
-                onChange={(val) => handleTimeFilterChange(val as any)}
-                ariaLabel="Period"
-                className="h-8 rounded-full min-w-[120px] max-md:w-full px-2.5 max-md:px-2 py-0.5 text-xs font-medium bg-bg-card"
-                options={[
-                  { value: "7", label: "Last 7 days" },
-                  { value: "30", label: "Last 30 days" },
-                  { value: "90", label: "Last 90 days" },
-                  { value: "salary", label: "Pay Period" },
-                  { value: "prev_salary", label: "Prev Period" },
-                  { value: "all", label: "All time" },
-                ]}
-              />
-            </div>
+            <ThemedSelect
+              value={timeFilter}
+              onChange={(val) => handleTimeFilterChange(val as any)}
+              ariaLabel="Period"
+              className="h-8 rounded-full px-3 py-0.5 text-xs font-medium bg-bg-card max-md:flex-1 min-w-0"
+              options={[
+                { value: "7", label: "Last 7 days" },
+                { value: "30", label: "Last 30 days" },
+                { value: "90", label: "Last 90 days" },
+                { value: "salary", label: "Pay Period" },
+                { value: "prev_salary", label: "Prev Period" },
+                { value: "all", label: "All time" },
+              ]}
+            />
           )}
         </div>
       </div>

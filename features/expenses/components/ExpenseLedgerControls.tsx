@@ -1,4 +1,5 @@
 import React from "react";
+import { ThemedSelect } from "@/components/ui/ThemedSelect";
 
 interface ExpenseLedgerControlsProps {
   currency: string;
@@ -53,17 +54,17 @@ export const ExpenseLedgerControls: React.FC<ExpenseLedgerControlsProps> = ({
         onChange={(e) => setExpenseSearch(e.target.value)}
         className={`${INPUT_CLASS} w-[115px] shrink-0 px-2 py-1 text-[11px]`}
       />
-      <select
+      <ThemedSelect
         value={ledgerCategoryFilter}
-        onChange={(e) => setLedgerCategoryFilter(e.target.value)}
-        aria-label="Filter by category"
-        className={`${INPUT_CLASS} shrink-0 cursor-pointer px-2 py-1 text-[11px]`}
-      >
-        <option value="">All Categories</option>
-        {allCategories.map((c) => (
-          <option key={c} value={c}>{c}</option>
-        ))}
-      </select>
+        onChange={setLedgerCategoryFilter}
+        ariaLabel="Filter by category"
+        placeholder="All Categories"
+        className="h-7 shrink-0 rounded-full bg-bg-card px-2.5 py-0.5 text-[11px] font-medium"
+        options={[
+          { value: "", label: "All Categories" },
+          ...allCategories.map((c) => ({ value: c, label: c })),
+        ]}
+      />
       <div className="flex items-center gap-1 shrink-0">
         <input
           type="date"
@@ -116,18 +117,18 @@ export const ExpenseLedgerControls: React.FC<ExpenseLedgerControlsProps> = ({
         className={`${INPUT_CLASS} w-[84px] shrink-0 px-2 py-1 text-[11px]`}
       />
       <div className="flex items-center gap-1 shrink-0">
-        <select
+        <ThemedSelect
           value={ledgerSortField}
-          onChange={(e) => setLedgerSortField(e.target.value as typeof ledgerSortField)}
-          title="Sort by"
-          aria-label="Sort by"
-          className={`${INPUT_CLASS} cursor-pointer px-2 py-1 text-[11px]`}
-        >
-          <option value="date">Date</option>
-          <option value="amount">Amount</option>
-          <option value="title">Description</option>
-          <option value="category">Category</option>
-        </select>
+          onChange={(val) => setLedgerSortField(val as typeof ledgerSortField)}
+          ariaLabel="Sort by"
+          className="h-7 rounded-full bg-bg-card px-2.5 py-0.5 text-[11px] font-medium"
+          options={[
+            { value: "date", label: "Date" },
+            { value: "amount", label: "Amount" },
+            { value: "title", label: "Description" },
+            { value: "category", label: "Category" },
+          ]}
+        />
         <button
           type="button"
           onClick={() => setLedgerSortDir(ledgerSortDir === "asc" ? "desc" : "asc")}
