@@ -23,11 +23,11 @@ interface ExpensesTabProps {
   className?: string;
 }
 
-const STAT_CARD = "flex flex-col gap-1 rounded-card border border-border-subtle bg-bg-card p-5 shadow-subtle relative overflow-hidden transition-all duration-200 hover:shadow-hover hover:-translate-y-0.5";
-const LABEL_MONO = "font-mono text-[10px] font-semibold tracking-[0.06em] text-text-secondary uppercase";
-const STAT_VALUE = "text-[28px] font-bold tracking-[-0.02em] tabular-nums text-text-primary";
-const STAT_SUBTEXT = "mt-1 text-[11px] text-text-muted";
-const BENTO_CARD = "rounded-card border border-border-subtle bg-bg-card p-6 shadow-subtle";
+const STAT_CARD = "flex flex-col justify-between gap-1 rounded-card border border-border-subtle bg-bg-card p-5 max-md:p-3.5 shadow-subtle relative overflow-hidden transition-all duration-200 hover:shadow-hover hover:-translate-y-0.5";
+const LABEL_MONO = "font-mono text-[10.5px] font-semibold tracking-[0.06em] text-text-secondary uppercase";
+const STAT_VALUE = "text-[28px] max-md:text-[22px] font-bold tracking-[-0.02em] tabular-nums text-text-primary leading-tight";
+const STAT_SUBTEXT = "mt-1 text-[11.5px] text-text-secondary/85";
+const BENTO_CARD = "rounded-card border border-border-subtle bg-bg-card p-6 max-md:p-4 shadow-subtle";
 const BTN_PRIMARY = "cursor-pointer rounded-full border border-text-primary bg-text-primary px-4 py-2 text-[13px] font-semibold text-bg-primary transition-transform duration-100 ease-out hover:opacity-90 active:scale-[0.97] dark:border-zinc-200 dark:bg-zinc-200 dark:text-zinc-950";
 const BTN_SECONDARY = "cursor-pointer rounded-md border border-border-subtle bg-transparent text-[13px] font-medium text-text-primary transition-transform duration-100 ease-out hover:bg-bg-primary active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50";
 const INPUT_CLASS = "rounded-lg border border-border-subtle bg-bg-card px-3 py-2 text-base md:text-[13px] text-text-primary outline-none transition-all duration-200 focus:border-border-hover focus:shadow-focus";
@@ -678,12 +678,12 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
             </button>
           </div>
 
-          <div className="flex items-center gap-1.5">
-            <span className="font-mono text-[11px] max-md:text-[10px] text-text-muted uppercase">Currency</span>
+          <div className="flex flex-col gap-1 max-md:w-full max-md:max-w-[120px]">
+            <span className="font-mono text-[10px] font-medium text-text-secondary uppercase tracking-wider">Currency</span>
             <select
               value={currency}
               onChange={(e) => setCurrency(e.target.value)}
-              className={`${INPUT_CLASS} !w-auto px-2 py-1 text-xs`}
+              className={`${INPUT_CLASS} h-9 !w-auto max-md:!w-full px-2.5 py-1 text-base md:text-xs`}
             >
               <option value="₹">INR (₹)</option>
               <option value="$">USD ($)</option>
@@ -695,14 +695,14 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
         </div>
 
         {expenseTab === "ledger" && (
-          <div className="flex items-center gap-3 max-md:w-full max-md:justify-between max-md:gap-2">
+          <div className="flex items-end gap-3 max-md:w-full max-md:grid max-md:grid-cols-2 max-md:gap-2.5">
             {timeFilter === "salary" && (
-              <div className="flex items-center gap-1.5 min-w-0 max-md:flex-1">
-                <span className="font-mono text-[11px] max-md:text-[10px] shrink-0 text-text-muted uppercase">Payday</span>
+              <div className="flex flex-col gap-1 min-w-0">
+                <span className="font-mono text-[10px] font-medium text-text-secondary uppercase tracking-wider">Payday</span>
                 <select
                   value={salaryDay}
                   onChange={(e) => handleSalaryDayChange(parseInt(e.target.value, 10))}
-                  className={`${INPUT_CLASS} !w-auto max-md:!w-full min-w-0 max-w-full px-2 max-md:px-1.5 py-1 text-xs`}
+                  className={`${INPUT_CLASS} h-9 !w-auto max-md:!w-full min-w-0 max-w-full px-2.5 py-1 text-base md:text-xs`}
                 >
                   {Array.from({ length: 28 }, (_, i) => i + 1).map((day) => (
                     <option key={day} value={day}>
@@ -714,26 +714,30 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
               </div>
             )}
 
-            <select
-              value={timeFilter}
-              onChange={(e) => handleTimeFilterChange(e.target.value as any)}
-              className={`${INPUT_CLASS} !w-auto max-md:flex-1 min-w-0 max-w-full px-2 max-md:px-1.5 py-1 text-xs`}
-            >
-              <option value="7">Last 7 days</option>
-              <option value="30">Last 30 days</option>
-              <option value="90">Last 90 days</option>
-              <option value="salary">Current Pay Period</option>
-              <option value="prev_salary">Previous Pay Period</option>
-              <option value="all">All time</option>
-            </select>
+            <div className={`flex flex-col gap-1 min-w-0 ${timeFilter !== "salary" ? "max-md:col-span-2" : ""}`}>
+              <span className="font-mono text-[10px] font-medium text-text-secondary uppercase tracking-wider">Period</span>
+              <select
+                value={timeFilter}
+                onChange={(e) => handleTimeFilterChange(e.target.value as any)}
+                className={`${INPUT_CLASS} h-9 !w-auto max-md:!w-full min-w-0 max-w-full px-2.5 py-1 text-base md:text-xs`}
+              >
+                <option value="7">Last 7 days</option>
+                <option value="30">Last 30 days</option>
+                <option value="90">Last 90 days</option>
+                <option value="salary">Current Pay Period</option>
+                <option value="prev_salary">Previous Pay Period</option>
+                <option value="all">All time</option>
+              </select>
+            </div>
           </div>
         )}
       </div>
 
       {expenseTab === "ledger" && (
-        <div className="flex flex-col gap-7 animate-[fadeIn_0.4s_cubic-bezier(0.16,1,0.3,1)_forwards]"> <h1 className="font-serif text-3xl italic font-medium tracking-wide text-text-primary mb-2">Expenses Ledger</h1>
+        <div className="flex flex-col gap-5 md:gap-7 animate-[fadeIn_0.4s_cubic-bezier(0.16,1,0.3,1)_forwards]">
+          <h1 className="font-serif text-3xl italic font-medium tracking-wide text-text-primary">Expenses Ledger</h1>
           <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4 max-md:grid-cols-2 max-md:gap-2.5">
-            <div className={`${STAT_CARD} border-t-2 border-t-accent-blue/80`}>
+            <div className={STAT_CARD}>
               <span className={LABEL_MONO}>Total Spent</span>
               <span className={STAT_VALUE}>
                 {isLedgerLoading ? (
@@ -755,13 +759,13 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
               </span>
             </div>
             {!isLedgerLoading && totalIncome > 0 && (
-              <div className={`${STAT_CARD} border-t-2 border-t-emerald-500/80`}>
+              <div className={STAT_CARD}>
                 <span className={LABEL_MONO}>Total Income</span>
                 <span className={`${STAT_VALUE} text-emerald-600`}>+{currency}{totalIncome.toLocaleString()}</span>
                 <span className={STAT_SUBTEXT}>Recurring &amp; logged income</span>
               </div>
             )}
-            <div className={`${STAT_CARD} border-t-2 border-t-accent-yellow/80`}>
+            <div className={STAT_CARD}>
               <span className={LABEL_MONO}>Charges Logged</span>
               <span className={STAT_VALUE}>
                 {isLedgerLoading ? (
@@ -772,14 +776,14 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
               </span>
               <span className={STAT_SUBTEXT}>Transactions</span>
             </div>
-            <div className={`${STAT_CARD} border-t-2 border-t-accent-terracotta/80`}>
+            <div className={STAT_CARD}>
               <span className={LABEL_MONO}>Largest Charge</span>
               <span className={`${STAT_VALUE} overflow-hidden text-ellipsis whitespace-nowrap text-accent-terracotta`}>{isLedgerLoading ? "—" : `${currency}${largestCharge.toLocaleString()}`}</span>
               <span className={`${STAT_SUBTEXT} overflow-hidden text-ellipsis whitespace-nowrap`}>{isLedgerLoading ? "—" : (largestItem?.title || "—")}</span>
             </div>
-            <div className={`${STAT_CARD} border-t-2 border-t-border-subtle`}>
+            <div className={STAT_CARD}>
               <span className={LABEL_MONO}>Top Category</span>
-              <span className={`${STAT_VALUE} mt-2 overflow-hidden text-ellipsis whitespace-nowrap text-[22px]`}>{isLedgerLoading ? "—" : topCategory}</span>
+              <span className={`${STAT_VALUE} overflow-hidden text-ellipsis whitespace-nowrap text-[20px] md:text-[22px]`}>{isLedgerLoading ? "—" : topCategory}</span>
               <span className={STAT_SUBTEXT}>Highest share</span>
             </div>
           </div>

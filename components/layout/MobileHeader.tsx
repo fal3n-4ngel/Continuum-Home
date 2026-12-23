@@ -262,7 +262,7 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
 
       <nav
         aria-label="Mobile Navigation"
-        className="fixed bottom-4 left-0 right-0 z-[1000] hidden max-md:flex items-center justify-center gap-2.5 px-3 pointer-events-none pb-[env(safe-area-inset-bottom)]"
+        className="fixed bottom-4 left-0 right-0 z-[1000] hidden max-md:flex items-center justify-center gap-3 px-3 pointer-events-none pb-[env(safe-area-inset-bottom)]"
       >
         <div className="pointer-events-auto flex items-center gap-1 rounded-full border border-border-subtle bg-bg-card/90 py-1.5 px-1.5 shadow-[0_14px_40px_rgba(0,0,0,0.12),0_2px_10px_rgba(0,0,0,0.05)] backdrop-blur-2xl">
           <button
@@ -393,9 +393,9 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
             onClick={onOpenQuickAdd}
             title="Quick Log"
             aria-label="Quick Log"
-            className="pointer-events-auto flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border-subtle bg-text-primary text-bg-primary shadow-[0_12px_32px_rgba(0,0,0,0.22)] transition-opacity hover:opacity-95"
+            className="pointer-events-auto flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border-subtle bg-text-primary text-bg-primary shadow-[0_10px_28px_rgba(0,0,0,0.22)] transition-opacity hover:opacity-95"
           >
-            <Plus className="h-5 w-5 stroke-[2.4]" />
+            <Plus className="h-5 w-5 stroke-[2.3]" />
           </motion.button>
         )}
       </nav>
