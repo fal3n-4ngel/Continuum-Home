@@ -651,86 +651,92 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
 
   return (
     <>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-4 max-md:gap-2.5">
-        <div className="flex flex-wrap items-center gap-3 max-md:w-full max-md:justify-between max-md:gap-2">
-          <div className="flex max-w-full overflow-x-auto gap-1 rounded-full border border-border-subtle bg-bg-card p-1">
-            <button onClick={() => setExpenseTab("ledger")} className={tabPillClass(expenseTab === "ledger")}>
-              Ledger
-            </button>
-            <button onClick={() => setExpenseTab("subscriptions")} className={tabPillClass(expenseTab === "subscriptions")}>
-              Subscriptions
-            </button>
-            <button onClick={() => setExpenseTab("splits")} className={`${tabPillClass(expenseTab === "splits")} inline-flex items-center gap-1.5`}>
-              Splits
-              {openYouOweCount > 0 && (
-                <span className="rounded-full bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-400">
-                  {openYouOweCount}
-                </span>
-              )}
-            </button>
-            <button onClick={() => setExpenseTab("friends")} className={`${tabPillClass(expenseTab === "friends")} inline-flex items-center gap-1.5`}>
-              Friends
-              {friendRequestsCount > 0 && (
-                <span className="rounded-full bg-indigo-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-indigo-400">
-                  {friendRequestsCount}
-                </span>
-              )}
-            </button>
-          </div>
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+        <div className="flex max-w-full overflow-x-auto gap-1 rounded-full border border-border-subtle bg-bg-card p-1 max-md:w-full max-md:justify-between">
+          <button onClick={() => setExpenseTab("ledger")} className={tabPillClass(expenseTab === "ledger")}>
+            Ledger
+          </button>
+          <button onClick={() => setExpenseTab("subscriptions")} className={tabPillClass(expenseTab === "subscriptions")}>
+            Subscriptions
+          </button>
+          <button onClick={() => setExpenseTab("splits")} className={`${tabPillClass(expenseTab === "splits")} inline-flex items-center gap-1.5`}>
+            Splits
+            {openYouOweCount > 0 && (
+              <span className="rounded-full bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-400">
+                {openYouOweCount}
+              </span>
+            )}
+          </button>
+          <button onClick={() => setExpenseTab("friends")} className={`${tabPillClass(expenseTab === "friends")} inline-flex items-center gap-1.5`}>
+            Friends
+            {friendRequestsCount > 0 && (
+              <span className="rounded-full bg-indigo-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-indigo-400">
+                {friendRequestsCount}
+              </span>
+            )}
+          </button>
+        </div>
 
-          <div className="flex flex-col gap-1 max-md:w-full max-md:max-w-[120px]">
+        <div
+          className={`flex items-end gap-2.5 max-md:w-full max-md:grid max-md:gap-2 ${
+            expenseTab === "ledger"
+              ? timeFilter === "salary"
+                ? "max-md:grid-cols-[84px_78px_1fr]"
+                : "max-md:grid-cols-[96px_1fr]"
+              : "max-md:grid-cols-[120px]"
+          }`}
+        >
+          <div className="flex flex-col gap-1 min-w-0">
             <span className="font-mono text-[10px] font-medium text-text-secondary uppercase tracking-wider">Currency</span>
             <select
               value={currency}
               onChange={(e) => setCurrency(e.target.value)}
-              className={`${INPUT_CLASS} h-9 !w-auto max-md:!w-full px-2.5 py-1 text-base md:text-xs`}
+              className={`${INPUT_CLASS} h-9 !w-auto max-md:!w-full min-w-0 px-2.5 max-md:px-2 py-1 text-base md:text-xs`}
             >
-              <option value="₹">INR (₹)</option>
-              <option value="$">USD ($)</option>
-              <option value="€">EUR (€)</option>
-              <option value="£">GBP (£)</option>
-              <option value="¥">JPY (¥)</option>
+              <option value="₹">₹ INR</option>
+              <option value="$">$ USD</option>
+              <option value="€">€ EUR</option>
+              <option value="£">£ GBP</option>
+              <option value="¥">¥ JPY</option>
             </select>
           </div>
-        </div>
 
-        {expenseTab === "ledger" && (
-          <div className="flex items-end gap-3 max-md:w-full max-md:grid max-md:grid-cols-2 max-md:gap-2.5">
-            {timeFilter === "salary" && (
-              <div className="flex flex-col gap-1 min-w-0">
-                <span className="font-mono text-[10px] font-medium text-text-secondary uppercase tracking-wider">Payday</span>
-                <select
-                  value={salaryDay}
-                  onChange={(e) => handleSalaryDayChange(parseInt(e.target.value, 10))}
-                  className={`${INPUT_CLASS} h-9 !w-auto max-md:!w-full min-w-0 max-w-full px-2.5 py-1 text-base md:text-xs`}
-                >
-                  {Array.from({ length: 28 }, (_, i) => i + 1).map((day) => (
-                    <option key={day} value={day}>
-                      {day}
-                      {day === 1 ? "st" : day === 2 ? "nd" : day === 3 ? "rd" : "th"} of month
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
+          {expenseTab === "ledger" && timeFilter === "salary" && (
+            <div className="flex flex-col gap-1 min-w-0">
+              <span className="font-mono text-[10px] font-medium text-text-secondary uppercase tracking-wider">Payday</span>
+              <select
+                value={salaryDay}
+                onChange={(e) => handleSalaryDayChange(parseInt(e.target.value, 10))}
+                className={`${INPUT_CLASS} h-9 !w-auto max-md:!w-full min-w-0 px-2.5 max-md:px-2 py-1 text-base md:text-xs`}
+              >
+                {Array.from({ length: 28 }, (_, i) => i + 1).map((day) => (
+                  <option key={day} value={day}>
+                    {day}
+                    {day === 1 ? "st" : day === 2 ? "nd" : day === 3 ? "rd" : "th"}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
-            <div className={`flex flex-col gap-1 min-w-0 ${timeFilter !== "salary" ? "max-md:col-span-2" : ""}`}>
+          {expenseTab === "ledger" && (
+            <div className="flex flex-col gap-1 min-w-0">
               <span className="font-mono text-[10px] font-medium text-text-secondary uppercase tracking-wider">Period</span>
               <select
                 value={timeFilter}
                 onChange={(e) => handleTimeFilterChange(e.target.value as any)}
-                className={`${INPUT_CLASS} h-9 !w-auto max-md:!w-full min-w-0 max-w-full px-2.5 py-1 text-base md:text-xs`}
+                className={`${INPUT_CLASS} h-9 !w-auto max-md:!w-full min-w-0 px-2.5 max-md:px-2 py-1 text-base md:text-xs`}
               >
                 <option value="7">Last 7 days</option>
                 <option value="30">Last 30 days</option>
                 <option value="90">Last 90 days</option>
-                <option value="salary">Current Pay Period</option>
-                <option value="prev_salary">Previous Pay Period</option>
+                <option value="salary">Pay Period</option>
+                <option value="prev_salary">Prev Period</option>
                 <option value="all">All time</option>
               </select>
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
       {expenseTab === "ledger" && (
