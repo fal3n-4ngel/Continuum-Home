@@ -23,11 +23,11 @@ interface ExpensesTabProps {
   className?: string;
 }
 
-const STAT_CARD = "flex flex-col justify-between gap-1 rounded-card border border-border-subtle bg-bg-card p-5 max-md:p-3.5 shadow-subtle relative overflow-hidden transition-all duration-200 hover:shadow-hover hover:-translate-y-0.5";
+const STAT_CARD = "flex flex-col justify-start gap-1 rounded-[20px] border border-border-subtle p-4 md:p-5 shadow-subtle relative overflow-hidden transition-all duration-200 hover:shadow-hover hover:-translate-y-0.5";
 const LABEL_MONO = "font-mono text-[10.5px] font-semibold tracking-[0.06em] text-text-secondary uppercase";
-const STAT_VALUE = "text-[28px] max-md:text-[22px] font-bold tracking-[-0.02em] tabular-nums text-text-primary leading-tight";
-const STAT_SUBTEXT = "mt-1 text-[11.5px] text-text-secondary/85";
-const BENTO_CARD = "rounded-card border border-border-subtle bg-bg-card p-6 max-md:p-4 shadow-subtle";
+const STAT_VALUE = "mt-0.5 text-[26px] max-md:text-[22px] font-bold tracking-[-0.02em] tabular-nums text-text-primary leading-tight";
+const STAT_SUBTEXT = "mt-0.5 text-[11.5px] text-text-secondary/85 truncate";
+const BENTO_CARD = "rounded-[22px] border border-border-subtle bg-bg-card p-5 md:p-6 shadow-subtle";
 const BTN_PRIMARY = "cursor-pointer rounded-full border border-text-primary bg-text-primary px-4 py-2 text-[13px] font-semibold text-bg-primary transition-transform duration-100 ease-out hover:opacity-90 active:scale-[0.97] dark:border-zinc-200 dark:bg-zinc-200 dark:text-zinc-950";
 const BTN_SECONDARY = "cursor-pointer rounded-md border border-border-subtle bg-transparent text-[13px] font-medium text-text-primary transition-transform duration-100 ease-out hover:bg-bg-primary active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50";
 const INPUT_CLASS = "rounded-lg border border-border-subtle bg-bg-card px-3 py-2 text-base md:text-[13px] text-text-primary outline-none transition-all duration-200 focus:border-border-hover focus:shadow-focus";
@@ -737,7 +737,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
         <div className="flex flex-col gap-5 md:gap-7 animate-[fadeIn_0.4s_cubic-bezier(0.16,1,0.3,1)_forwards]">
           <h1 className="text-[28px] sm:text-3xl font-semibold tracking-tight text-text-primary">Expenses Ledger</h1>
           <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4 max-md:grid-cols-2 max-md:gap-2.5">
-            <div className={`${STAT_CARD} bg-[#B6C4B6]/35 dark:bg-emerald-950/30`}>
+            <div className={`${STAT_CARD} bg-[#E4ECE3] dark:bg-emerald-950/35`}>
               <span className={LABEL_MONO}>Total Spent</span>
               <span className={STAT_VALUE}>
                 {isLedgerLoading ? (
@@ -748,24 +748,24 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
               </span>
               <span className={STAT_SUBTEXT}>
                 {isWaitingForPayCycle
-                  ? "Loading pay cycle..."
+                  ? "Loading cycle..."
                   : timeFilter === "all"
                   ? "All time"
                   : timeFilter === "salary"
-                  ? `Cycle (${currentPayCycle.startStr} – ${currentPayCycle.endStr})`
+                  ? `${currentPayCycle.startStr.slice(5)} → ${currentPayCycle.endStr.slice(5)}`
                   : timeFilter === "prev_salary"
-                  ? `Prev Cycle (${currentPayCycle.prevStartStr} – ${currentPayCycle.prevEndStr})`
+                  ? `${currentPayCycle.prevStartStr.slice(5)} → ${currentPayCycle.prevEndStr.slice(5)}`
                   : `Last ${timeFilter} days`}
               </span>
             </div>
             {!isLedgerLoading && totalIncome > 0 && (
-              <div className={STAT_CARD}>
+              <div className={`${STAT_CARD} bg-bg-card`}>
                 <span className={LABEL_MONO}>Total Income</span>
                 <span className={`${STAT_VALUE} text-emerald-600`}>+{currency}{totalIncome.toLocaleString()}</span>
-                <span className={STAT_SUBTEXT}>Recurring &amp; logged income</span>
+                <span className={STAT_SUBTEXT}>Recurring &amp; logged</span>
               </div>
             )}
-            <div className={STAT_CARD}>
+            <div className={`${STAT_CARD} bg-bg-card`}>
               <span className={LABEL_MONO}>Charges Logged</span>
               <span className={STAT_VALUE}>
                 {isLedgerLoading ? (
@@ -776,7 +776,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
               </span>
               <span className={STAT_SUBTEXT}>Transactions</span>
             </div>
-            <div className={STAT_CARD}>
+            <div className={`${STAT_CARD} bg-bg-card`}>
               <span className="flex items-center justify-between">
                 <span className={LABEL_MONO}>Largest Charge</span>
                 <span className="h-2 w-2 rounded-full bg-[#F27D24]" />
@@ -784,7 +784,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
               <span className={`${STAT_VALUE} overflow-hidden text-ellipsis whitespace-nowrap`}>{isLedgerLoading ? "—" : `${currency}${largestCharge.toLocaleString()}`}</span>
               <span className={`${STAT_SUBTEXT} overflow-hidden text-ellipsis whitespace-nowrap`}>{isLedgerLoading ? "—" : (largestItem?.title || "—")}</span>
             </div>
-            <div className={`${STAT_CARD} bg-[#9FB3C8]/30 dark:bg-slate-800/35`}>
+            <div className={`${STAT_CARD} bg-[#E2E9F0] dark:bg-slate-800/40`}>
               <span className={LABEL_MONO}>Top Category</span>
               <span className={`${STAT_VALUE} overflow-hidden text-ellipsis whitespace-nowrap text-[20px] md:text-[22px]`}>{isLedgerLoading ? "—" : topCategory}</span>
               <span className={STAT_SUBTEXT}>Highest share</span>
@@ -834,74 +834,96 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
               </div>
             </div>
 
+            <div className="rounded-[18px] bg-bg-primary/70 dark:bg-white/[0.03] p-4">
+              <div className="mb-3 flex items-start justify-between gap-2">
+                <div>
+                  <span className="text-xs font-medium text-text-secondary">
+                    {activeChart === "category" ? "Period Total" : "Daily Average"}
+                  </span>
+                  <p className="mt-0.5 text-2xl font-bold tracking-tight tabular-nums text-text-primary">
+                    {activeChart === "category"
+                      ? `${currency}${totalSpent.toLocaleString()}`
+                      : `${currency}${Math.round(dailyTrend.length > 0 ? dailyTrend.reduce((s, [, v]) => s + v, 0) / dailyTrend.length : 0).toLocaleString()}`}
+                  </p>
+                </div>
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-border-subtle bg-bg-card text-text-secondary">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <circle cx="12" cy="7" r="2" />
+                    <circle cx="7" cy="16" r="2" />
+                    <circle cx="17" cy="16" r="2" />
+                  </svg>
+                </span>
+              </div>
+
             {activeChart === "category" ? (() => {
               const catEntries = Object.entries(chartCatBreakdown).slice(0, 8);
               const fewCategories = catEntries.length <= 4;
+              const pillPalette = ["#989E7C", "#F2C238", "#E4C7CD", "#9FB3C8", "#73826A", "#D9A74A", "#C5BFA0", "#7C98A6"];
               return (
                 <div
-                  className={`flex h-[260px] items-end overflow-x-auto overflow-y-hidden border-b border-border-subtle pt-2 pb-2 ${
-                    fewCategories ? "justify-start gap-6 sm:gap-10" : "justify-between gap-4"
+                  className={`flex h-[210px] items-end overflow-x-auto overflow-y-hidden pt-2 pb-1 ${
+                    fewCategories ? "justify-start gap-5 sm:gap-8" : "justify-between gap-2.5 sm:gap-3.5"
                   }`}
                 >
                   {catEntries.map(([cat, total], idx) => {
                     const maxAmt = Math.max(...Object.values(chartCatBreakdown), 1);
-                    const pct = (total / maxAmt) * 100;
+                    const pct = Math.max((total / maxAmt) * 100, total > 0 ? 10 : 0);
                     const isSelected = ledgerCategoryFilter === cat;
                     const isInactive = ledgerCategoryFilter !== "" && !isSelected;
-                    const barColor = getThemeCategoryColor(themeId, cat, idx);
+                    const barColor = pillPalette[idx % pillPalette.length] || getThemeCategoryColor(themeId, cat, idx);
                     return (
                       <div
                         key={cat}
                         onClick={() => setLedgerCategoryFilter(isSelected ? "" : cat)}
                         className={`flex cursor-pointer flex-col items-center gap-1.5 ${
-                          fewCategories ? "w-[84px] shrink-0" : "min-w-[60px] flex-1"
+                          fewCategories ? "w-[68px] shrink-0" : "min-w-[44px] flex-1"
                         }`}
-                        title={isSelected ? "Click to clear filter" : `Filter ledger by ${cat}`}
+                        title={isSelected ? "Click to clear filter" : `Filter ledger by ${cat}: ${currency}${total.toLocaleString()}`}
                       >
-                        <span className={`text-[11px] font-semibold transition-colors duration-200 ${isInactive ? "text-text-muted" : "text-text-secondary"}`}>
-                          {currency}{(total/1000).toFixed(1)}k
+                        <span className={`text-[10px] font-semibold tabular-nums transition-colors duration-200 ${isInactive ? "text-text-muted/60" : "text-text-secondary"}`}>
+                          {total >= 1000 ? `${currency}${(total / 1000).toFixed(1)}k` : `${currency}${total.toLocaleString()}`}
                         </span>
-                        <div
-                          className={`flex h-[200px] w-10 items-end rounded-xl bg-bg-primary/60 transition-all duration-200 ${
-                            isSelected ? "ring-2 ring-text-primary ring-offset-1 ring-offset-bg-card" : ""
+                        <div className="flex h-[155px] w-full max-w-[40px] items-end">
+                          <div
+                            className={`w-full rounded-[10px] transition-all duration-300 ${
+                              isSelected ? "ring-2 ring-text-primary ring-offset-2 ring-offset-bg-primary" : ""
+                            }`}
+                            style={{
+                              height: `${pct}%`,
+                              minHeight: total > 0 ? "12px" : "0px",
+                              backgroundColor: barColor,
+                              opacity: isInactive ? 0.35 : 1,
+                            }}
+                          />
+                        </div>
+                        <span
+                          className={`w-full overflow-hidden text-ellipsis whitespace-nowrap text-center font-mono text-[9.5px] transition-colors duration-200 ${
+                            isSelected ? "font-bold text-text-primary" : "text-text-secondary"
                           }`}
+                          title={cat}
                         >
-                        <div
-                          className="w-full rounded-xl transition-all duration-500 ease-in-out"
-                          style={{
-                            height: `${pct}%`,
-                            minHeight: total > 0 ? "4px" : "0px",
-                            backgroundColor: isSelected ? "var(--text-primary)" : barColor,
-                            backgroundImage: isInactive
-                              ? "repeating-linear-gradient(-45deg, transparent, transparent 4px, rgba(128,128,128,0.22) 4px, rgba(128,128,128,0.22) 8px)"
-                              : undefined,
-                            opacity: isInactive ? 0.45 : 1,
-                          }}
-                        ></div>
+                          {cat}
+                        </span>
                       </div>
-                      <span
-                        className={`w-full overflow-hidden text-ellipsis whitespace-nowrap text-center font-mono text-[9px] uppercase transition-colors duration-200 ${
-                          isSelected ? "font-bold text-text-primary" : "text-text-secondary"
-                        }`}
-                        title={cat}
-                      >
-                        {cat}
-                      </span>
-                    </div>
-                  );
-                })}
-                {catEntries.length === 0 && <p className="self-center text-[13px] text-text-muted">No transactions to plot.</p>}
-              </div>
+                    );
+                  })}
+                  {catEntries.length === 0 && <p className="self-center text-[13px] text-text-muted">No transactions to plot.</p>}
+                </div>
               );
             })() : (
-              <div className="flex h-[260px] items-end justify-start gap-3 overflow-x-auto overflow-y-hidden border-b border-border-subtle pt-2 pb-2">
+              <div className="flex h-[210px] items-end justify-start gap-2.5 overflow-x-auto overflow-y-hidden pt-2 pb-1">
                 {dailyTrend.map(([date, total]) => {
-                  const pct = Math.min((total / maxDailyAmt) * 100, 100);
+                  const pct = Math.max(Math.min((total / maxDailyAmt) * 100, 100), total > 0 ? 10 : 0);
                   const dateParts = date.split("-");
-                  const dateFormatted = dateParts.length === 3 ? `${dateParts[1]}/${dateParts[2]}` : date;
-                  const formattedTotal = total === 0 ? "—" : `${currency}${total >= 10000 ? `${(total / 1000).toFixed(1)}k` : total.toLocaleString()}`;
+                  const dateLabel = dateParts.length === 3 ? dateParts[2] : date;
                   const isDaySelected = ledgerStartDate === date && ledgerEndDate === date;
                   const isDayInactive = Boolean(ledgerStartDate && ledgerStartDate === ledgerEndDate && !isDaySelected);
+
+                  const dayExpenses = filteredExpenses.filter((e) => e.date === date && e.type !== "income");
+                  const segTotals = dayExpenses.slice(0, 3).map((e) => e.amount || 0);
+                  const segSum = segTotals.reduce((a, b) => a + b, 0) || total || 1;
+                  const segColors = ["#989E7C", "#F2C238", "#E4C7CD"];
+
                   return (
                     <div
                       key={date}
@@ -909,33 +931,44 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
                         setLedgerStartDate(isDaySelected ? "" : date);
                         setLedgerEndDate(isDaySelected ? "" : date);
                       }}
-                      className="group flex min-w-[42px] max-w-[56px] flex-1 shrink-0 cursor-pointer flex-col items-center gap-1.5"
+                      className="group flex min-w-[36px] max-w-[46px] flex-1 shrink-0 cursor-pointer flex-col items-center gap-1.5"
                       title={isDaySelected ? "Click to clear date filter" : `${date}: ${currency}${total.toLocaleString()} (click to filter)`}
                     >
-                      <span className={`text-[10px] font-semibold truncate max-w-full text-center transition-colors ${isDayInactive ? "text-text-muted" : "text-text-secondary"}`}>
-                        {formattedTotal}
-                      </span>
-                      <div
-                        className={`flex h-[180px] w-full max-w-[28px] items-end rounded-xl bg-bg-primary/60 group-hover:bg-bg-secondary/80 transition-all ${
-                          isDaySelected ? "ring-2 ring-text-primary ring-offset-1 ring-offset-bg-card" : ""
-                        }`}
-                      >
-                        <div
-                          className={`w-full rounded-xl transition-[height,opacity] duration-500 ease-in-out group-hover:brightness-110 ${
-                            isDaySelected || total === maxDailyAmt ? "bg-text-primary" : "bg-accent-blue"
-                          }`}
-                          style={{
-                            height: `${pct}%`,
-                            minHeight: total > 0 ? "2px" : "0px",
-                            backgroundImage: isDayInactive
-                              ? "repeating-linear-gradient(-45deg, transparent, transparent 4px, rgba(128,128,128,0.22) 4px, rgba(128,128,128,0.22) 8px)"
-                              : undefined,
-                            opacity: isDayInactive ? 0.45 : 1,
-                          }}
-                        ></div>
+                      <div className="flex h-[170px] w-full max-w-[36px] flex-col justify-end gap-[3px]">
+                        {total > 0 && (segTotals.length > 1 ? (
+                          <div
+                            className={`flex w-full flex-col-reverse gap-[3px] transition-opacity duration-300 ${
+                              isDaySelected ? "ring-2 ring-text-primary ring-offset-2 ring-offset-bg-primary rounded-[10px]" : ""
+                            }`}
+                            style={{ height: `${pct}%`, opacity: isDayInactive ? 0.35 : 1 }}
+                          >
+                            {segTotals.map((amt, sIdx) => (
+                              <div
+                                key={sIdx}
+                                className="w-full rounded-[8px]"
+                                style={{
+                                  height: `${Math.max((amt / segSum) * 100, 18)}%`,
+                                  backgroundColor: segColors[sIdx % segColors.length],
+                                }}
+                              />
+                            ))}
+                          </div>
+                        ) : (
+                          <div
+                            className={`w-full rounded-[10px] transition-all duration-300 ${
+                              isDaySelected ? "ring-2 ring-text-primary ring-offset-2 ring-offset-bg-primary" : ""
+                            }`}
+                            style={{
+                              height: `${pct}%`,
+                              minHeight: "12px",
+                              backgroundColor: "#989E7C",
+                              opacity: isDayInactive ? 0.35 : 1,
+                            }}
+                          />
+                        ))}
                       </div>
-                      <span className={`w-full text-center font-mono text-[9px] transition-colors ${isDaySelected ? "font-bold text-text-primary" : "text-text-muted group-hover:text-text-primary"}`}>
-                        {dateFormatted}
+                      <span className={`w-full text-center font-mono text-[10px] tabular-nums transition-colors ${isDaySelected ? "font-bold text-text-primary" : "text-text-muted group-hover:text-text-primary"}`}>
+                        {dateLabel}
                       </span>
                     </div>
                   );
@@ -943,6 +976,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
                 {dailyTrend.length === 0 && <p className="self-center text-[13px] text-text-muted">No transaction history to plot.</p>}
               </div>
             )}
+            </div>
           </div>
 
           {upcomingSubscriptions.length > 0 && (
