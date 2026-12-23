@@ -227,7 +227,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
             className={`cursor-pointer whitespace-nowrap rounded-full px-3.5 max-sm:px-2.5 max-sm:flex-1 py-1.5 md:py-1 text-[11.5px] font-semibold transition-all duration-150 inline-flex items-center justify-center gap-1.5 ${
               activeSubTab === id
                 ? "bg-bg-card text-text-primary shadow-xs border border-border-subtle/70 dark:bg-white/10"
-                : "text-text-secondary hover:text-text-primary"
+                : "border border-transparent text-text-secondary hover:text-text-primary"
             }`}
           >
             <Icon size={15} className="md:hidden" />

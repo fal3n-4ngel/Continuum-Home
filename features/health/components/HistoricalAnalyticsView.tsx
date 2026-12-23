@@ -427,23 +427,23 @@ export const HistoricalAnalyticsView: React.FC<HistoricalAnalyticsViewProps> = (
           </div>
         </div>
 
-        <div className="flex items-center gap-1 rounded-sm border border-border-subtle bg-bg-secondary p-1 shadow-2xs self-start sm:self-auto">
+        <div className="flex items-center gap-0.5 rounded-full border border-border-subtle bg-bg-secondary/75 p-1 self-start sm:self-auto">
           <button
             onClick={() => setDimension("cycle")}
-            className={`rounded-sm px-3.5 py-1 font-mono text-xs font-semibold uppercase tracking-wider transition-all cursor-pointer ${
+            className={`rounded-full px-3.5 py-1 text-[11.5px] font-semibold transition-all cursor-pointer ${
               dimension === "cycle"
-                ? "bg-bg-card text-text-primary border border-border-subtle/80 shadow-xs"
-                : "bg-transparent text-text-secondary hover:text-text-primary"
+                ? "bg-bg-card text-text-primary border border-border-subtle/70 shadow-xs"
+                : "border border-transparent bg-transparent text-text-secondary hover:text-text-primary"
             }`}
           >
             Pay Cycle
           </button>
           <button
             onClick={() => setDimension("month")}
-            className={`rounded-sm px-3.5 py-1 font-mono text-xs font-semibold uppercase tracking-wider transition-all cursor-pointer ${
+            className={`rounded-full px-3.5 py-1 text-[11.5px] font-semibold transition-all cursor-pointer ${
               dimension === "month"
-                ? "bg-bg-card text-text-primary border border-border-subtle/80 shadow-xs"
-                : "bg-transparent text-text-secondary hover:text-text-primary"
+                ? "bg-bg-card text-text-primary border border-border-subtle/70 shadow-xs"
+                : "border border-transparent bg-transparent text-text-secondary hover:text-text-primary"
             }`}
           >
             Month
@@ -476,7 +476,7 @@ export const HistoricalAnalyticsView: React.FC<HistoricalAnalyticsViewProps> = (
       )}
 
       {currentSelection && (
-        <div className="flex flex-col gap-6 rounded-sm border border-border-subtle bg-bg-card p-6 shadow-xs">
+        <div className="flex flex-col gap-6 rounded-card border border-border-subtle bg-bg-card p-5 md:p-6 shadow-subtle">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border-subtle/60 pb-4">
             <div className="flex items-center flex-wrap gap-2">
               <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-text-primary leading-snug">

@@ -698,7 +698,7 @@ export const FinancialHealthTab: React.FC<FinancialHealthTabProps> = ({
                 onClick={() => setHealthView("overview")}
                 aria-label="Overview"
                 title="Overview"
-                className="flex flex-1 items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 md:py-1 text-[11.5px] font-semibold transition-all duration-150 cursor-pointer bg-transparent text-text-secondary hover:text-text-primary"
+                className="flex flex-1 items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 md:py-1 text-[11.5px] font-semibold transition-all duration-150 cursor-pointer border border-transparent bg-transparent text-text-secondary hover:text-text-primary"
               >
                 <HeartPulse size={15} />
                 <span className="hidden md:inline">Overview</span>
@@ -772,7 +772,7 @@ export const FinancialHealthTab: React.FC<FinancialHealthTabProps> = ({
                 onClick={() => setHealthView("analytics")}
                 aria-label="Cycle Analytics"
                 title="Cycle Analytics"
-                className="flex flex-1 items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 md:py-1 text-[11.5px] font-semibold transition-all duration-150 cursor-pointer bg-transparent text-text-secondary hover:text-text-primary"
+                className="flex flex-1 items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 md:py-1 text-[11.5px] font-semibold transition-all duration-150 cursor-pointer border border-transparent bg-transparent text-text-secondary hover:text-text-primary"
               >
                 <BarChart3 size={15} />
                 <span className="hidden md:inline">Cycle Analytics</span>
@@ -1005,7 +1005,7 @@ export const FinancialHealthTab: React.FC<FinancialHealthTabProps> = ({
               onClick={() => setHealthView("analytics")}
               aria-label="Cycle Analytics"
               title="Cycle Analytics"
-              className="flex flex-1 items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 md:py-1 text-[11.5px] font-semibold transition-all duration-150 cursor-pointer bg-transparent text-text-secondary hover:text-text-primary"
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 md:py-1 text-[11.5px] font-semibold transition-all duration-150 cursor-pointer border border-transparent bg-transparent text-text-secondary hover:text-text-primary"
             >
               <BarChart3 size={15} />
               <span className="hidden md:inline">Cycle Analytics</span>
