@@ -23,10 +23,7 @@ interface ExpensesTabProps {
   className?: string;
 }
 
-const STAT_CARD = "flex flex-col justify-start gap-1 rounded-[20px] border border-border-subtle p-4 md:p-5 shadow-subtle relative overflow-hidden transition-all duration-200 hover:shadow-hover hover:-translate-y-0.5";
 const LABEL_MONO = "font-mono text-[10.5px] font-semibold tracking-[0.06em] text-text-secondary uppercase";
-const STAT_VALUE = "mt-0.5 text-[26px] max-md:text-[22px] font-bold tracking-[-0.02em] tabular-nums text-text-primary leading-tight";
-const STAT_SUBTEXT = "mt-0.5 text-[11.5px] text-text-secondary/85 truncate";
 const BENTO_CARD = "rounded-[22px] border border-border-subtle bg-bg-card p-5 md:p-6 shadow-subtle";
 const BTN_PRIMARY = "cursor-pointer rounded-full border border-text-primary bg-text-primary px-4 py-2 text-[13px] font-semibold text-bg-primary transition-transform duration-100 ease-out hover:opacity-90 active:scale-[0.97] dark:border-zinc-200 dark:bg-zinc-200 dark:text-zinc-950";
 const BTN_SECONDARY = "cursor-pointer rounded-md border border-border-subtle bg-transparent text-[13px] font-medium text-text-primary transition-transform duration-100 ease-out hover:bg-bg-primary active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50";
@@ -740,60 +737,67 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
       </div>
 
       {expenseTab === "ledger" && (
-        <div className="flex flex-col gap-5 md:gap-7 animate-[fadeIn_0.4s_cubic-bezier(0.16,1,0.3,1)_forwards]">
-          <h1 className="text-[28px] sm:text-3xl font-semibold tracking-tight text-text-primary">Expenses Ledger</h1>
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4 max-md:grid-cols-2 max-md:gap-2.5">
-            <div className={`${STAT_CARD} bg-bg-card`}>
-              <span className={LABEL_MONO}>Total Spent</span>
-              <span className={STAT_VALUE}>
-                {isLedgerLoading ? (
-                  <span className="inline-block h-7 w-24 animate-pulse rounded bg-bg-secondary align-middle" />
-                ) : (
-                  `${currency}${totalSpent.toLocaleString()}`
-                )}
-              </span>
-              <span className={STAT_SUBTEXT}>
-                {isWaitingForPayCycle
-                  ? "Loading cycle..."
-                  : timeFilter === "all"
-                  ? "All time"
-                  : timeFilter === "salary"
-                  ? `${currentPayCycle.startStr.slice(5)} → ${currentPayCycle.endStr.slice(5)}`
-                  : timeFilter === "prev_salary"
-                  ? `${currentPayCycle.prevStartStr.slice(5)} → ${currentPayCycle.prevEndStr.slice(5)}`
-                  : `Last ${timeFilter} days`}
-              </span>
-            </div>
-            {!isLedgerLoading && totalIncome > 0 && (
-              <div className={`${STAT_CARD} bg-bg-card`}>
-                <span className={LABEL_MONO}>Total Income</span>
-                <span className={`${STAT_VALUE} text-emerald-600`}>+{currency}{totalIncome.toLocaleString()}</span>
-                <span className={STAT_SUBTEXT}>Recurring &amp; logged</span>
+        <div className="flex flex-col gap-5 md:gap-6 animate-[fadeIn_0.4s_cubic-bezier(0.16,1,0.3,1)_forwards]">
+          <div className="rounded-[20px] border border-border-subtle bg-bg-card p-4 md:p-5 shadow-subtle">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.06em] text-text-secondary">
+                    Total Spent
+                  </span>
+                  <span className="rounded-full border border-border-subtle bg-bg-primary/70 px-2 py-0.5 font-mono text-[10px] tabular-nums text-text-secondary">
+                    {isWaitingForPayCycle
+                      ? "Loading..."
+                      : timeFilter === "all"
+                      ? "All time"
+                      : timeFilter === "salary"
+                      ? `${currentPayCycle.startStr.slice(5)} → ${currentPayCycle.endStr.slice(5)}`
+                      : timeFilter === "prev_salary"
+                      ? `${currentPayCycle.prevStartStr.slice(5)} → ${currentPayCycle.prevEndStr.slice(5)}`
+                      : `Last ${timeFilter}d`}
+                  </span>
+                </div>
+                <div className="mt-1.5 text-3xl sm:text-[34px] font-bold tracking-[-0.02em] tabular-nums text-text-primary leading-none">
+                  {isLedgerLoading ? (
+                    <span className="inline-block h-8 w-32 animate-pulse rounded bg-bg-secondary align-middle" />
+                  ) : (
+                    `${currency}${totalSpent.toLocaleString()}`
+                  )}
+                </div>
               </div>
-            )}
-            <div className={`${STAT_CARD} bg-bg-card`}>
-              <span className={LABEL_MONO}>Charges Logged</span>
-              <span className={STAT_VALUE}>
-                {isLedgerLoading ? (
-                  <span className="inline-block h-7 w-12 animate-pulse rounded bg-bg-secondary align-middle" />
-                ) : (
-                  filteredExpenses.length
-                )}
+
+              <span className="shrink-0 rounded-full border border-border-subtle bg-bg-primary/70 px-2.5 py-1 font-mono text-[11px] font-semibold tabular-nums text-text-secondary">
+                {isLedgerLoading ? "—" : `${filteredExpenses.length} txns`}
               </span>
-              <span className={STAT_SUBTEXT}>Transactions</span>
             </div>
-            <div className={`${STAT_CARD} bg-bg-card`}>
-              <span className="flex items-center justify-between">
-                <span className={LABEL_MONO}>Largest Charge</span>
-                <span className="h-2 w-2 rounded-full bg-accent-terracotta" />
-              </span>
-              <span className={`${STAT_VALUE} overflow-hidden text-ellipsis whitespace-nowrap text-accent-terracotta`}>{isLedgerLoading ? "—" : `${currency}${largestCharge.toLocaleString()}`}</span>
-              <span className={`${STAT_SUBTEXT} overflow-hidden text-ellipsis whitespace-nowrap`}>{isLedgerLoading ? "—" : (largestItem?.title || "—")}</span>
-            </div>
-            <div className={`${STAT_CARD} bg-bg-card`}>
-              <span className={LABEL_MONO}>Top Category</span>
-              <span className={`${STAT_VALUE} overflow-hidden text-ellipsis whitespace-nowrap text-[20px] md:text-[22px]`}>{isLedgerLoading ? "—" : topCategory}</span>
-              <span className={STAT_SUBTEXT}>Highest share</span>
+
+            <div className="mt-4 grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-3 sm:gap-6 border-t border-border-subtle/70 pt-3">
+              <div className="min-w-0">
+                <span className="block font-mono text-[9.5px] uppercase tracking-wider text-text-muted">Top Category</span>
+                <span className="mt-0.5 block truncate text-sm font-semibold text-text-primary">
+                  {isLedgerLoading ? "—" : topCategory}
+                </span>
+              </div>
+              <div className="min-w-0">
+                <span className="flex items-center gap-1.5 font-mono text-[9.5px] uppercase tracking-wider text-text-muted">
+                  <span className="h-1.5 w-1.5 rounded-full bg-accent-terracotta" />
+                  Largest
+                </span>
+                <span className="mt-0.5 block truncate text-sm font-semibold tabular-nums text-text-primary">
+                  {isLedgerLoading ? "—" : `${currency}${largestCharge.toLocaleString()}`}
+                  {!isLedgerLoading && largestItem?.title ? (
+                    <span className="ml-1 font-normal text-xs text-text-secondary">· {largestItem.title}</span>
+                  ) : null}
+                </span>
+              </div>
+              {!isLedgerLoading && totalIncome > 0 && (
+                <div className="min-w-0 col-span-2 sm:col-span-1">
+                  <span className="block font-mono text-[9.5px] uppercase tracking-wider text-text-muted">Income</span>
+                  <span className="mt-0.5 block text-sm font-semibold tabular-nums text-emerald-600">
+                    +{currency}{totalIncome.toLocaleString()}
+                  </span>
+                </div>
+              )}
             </div>
           </div>
 
