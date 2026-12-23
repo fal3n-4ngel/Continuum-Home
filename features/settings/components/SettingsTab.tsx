@@ -127,6 +127,8 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
     setCardShadow,
     headingFont,
     setHeadingFont,
+    amoledDark,
+    setAmoledDark,
   } = useTheme();
   const [activeSubTab, setActiveSubTab] = useState<SettingsSubTab>("general");
   const [themeFilter, setThemeFilter] = useState<"all" | "light" | "dark" | "colored">("all");
@@ -362,6 +364,18 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
                       </button>
                     );
                   })}
+                </div>
+
+                <div className="mt-2 flex items-center justify-between gap-3 rounded-xl border border-border-subtle bg-bg-primary/40 px-3.5 py-2.5">
+                  <div>
+                    <span className="block text-xs font-semibold text-text-primary">Pure Black (AMOLED)</span>
+                    <span className="block text-[11px] text-text-muted">Use true #000000 black background across all dark themes</span>
+                  </div>
+                  <Toggle
+                    checked={amoledDark}
+                    onChange={() => setAmoledDark(!amoledDark)}
+                    label="Pure Black (AMOLED)"
+                  />
                 </div>
               </div>
             </div>
