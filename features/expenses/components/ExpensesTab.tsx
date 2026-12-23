@@ -1,6 +1,8 @@
 import React from "react";
 import { createPortal } from "react-dom";
 import Papa from "papaparse";
+import { AnimatePresence, motion } from "framer-motion";
+import { ChevronRight, Pencil, Trash2, Users, CheckCircle2, Clock, X, Receipt, Repeat, Split, BarChart2, TrendingUp } from "lucide-react";
 import { Expense, Subscription } from "@/types";
 import { downloadCsv, getAuthHeaders, resolvePayCycle, toLocalDateStr } from "@/lib/utils";
 
@@ -15,20 +17,19 @@ import { getThemeCategoryColor } from "@/lib/theme/themes";
 import { ExpenseRow } from "./ExpenseRow";
 import { ExpenseLedgerControls } from "./ExpenseLedgerControls";
 import { EditExpenseModal } from "./EditExpenseModal";
-import { filterExpensesBase, filterExpenses, calculateDailyTrend } from "../lib/filtering";
+import { filterExpensesBase, filterExpenses, calculateDailyTrend, isRecurringExpense } from "../lib/filtering";
+import { ThemedSelect } from "@/components/ui/ThemedSelect";
+import { ThemedDatePicker } from "@/components/ui/ThemedDatePicker";
 
 interface ExpensesTabProps {
   className?: string;
 }
 
-const STAT_CARD = "flex flex-col gap-1 rounded-card border border-border-subtle bg-bg-card p-5 shadow-subtle relative overflow-hidden transition-all duration-200 hover:shadow-hover hover:-translate-y-0.5";
-const LABEL_MONO = "font-mono text-[10px] font-semibold tracking-[0.06em] text-text-secondary uppercase";
-const STAT_VALUE = "text-[28px] font-bold tracking-[-0.02em] text-text-primary";
-const STAT_SUBTEXT = "mt-1 text-[11px] text-text-muted";
-const BENTO_CARD = "rounded-card border border-border-subtle bg-bg-card p-6 shadow-subtle";
+const LABEL_MONO = "font-mono text-[10.5px] font-semibold tracking-[0.06em] text-text-secondary uppercase";
+const BENTO_CARD = "rounded-card border border-border-subtle bg-bg-card p-5 md:p-6 shadow-subtle";
 const BTN_PRIMARY = "cursor-pointer rounded-full border border-text-primary bg-text-primary px-4 py-2 text-[13px] font-semibold text-bg-primary transition-transform duration-100 ease-out hover:opacity-90 active:scale-[0.97] dark:border-zinc-200 dark:bg-zinc-200 dark:text-zinc-950";
 const BTN_SECONDARY = "cursor-pointer rounded-md border border-border-subtle bg-transparent text-[13px] font-medium text-text-primary transition-transform duration-100 ease-out hover:bg-bg-primary active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50";
-const INPUT_CLASS = "rounded-lg border border-border-subtle bg-bg-card px-3 py-2 text-[13px] text-text-primary outline-none transition-all duration-200 focus:border-border-hover focus:shadow-focus";
+const INPUT_CLASS = "rounded-lg border border-border-subtle bg-bg-card px-3 py-2 text-base md:text-[13px] text-text-primary outline-none transition-all duration-200 focus:border-border-hover focus:shadow-focus";
 const LEDGER_TH = "border-b border-border-subtle bg-bg-card px-3 max-md:px-2 py-2.5 font-mono text-[11px] max-md:text-[10px] font-semibold tracking-[0.5px] text-text-muted uppercase whitespace-nowrap";
 const LEDGER_TD = "border-b border-border-subtle px-3 py-3 align-middle text-[13px] text-text-primary";
 
@@ -68,13 +69,17 @@ const normalizeCsvDate = (dateStr: string): string => {
 };
 
 const tabPillClass = (active: boolean) =>
-  `cursor-pointer whitespace-nowrap rounded-md px-3.5 max-md:px-2.5 py-1.5 text-xs font-semibold transition-all duration-200 ${
-    active ? "bg-bg-card text-text-primary border border-border-subtle shadow-xs dark:bg-white/10 dark:border-white/15" : "border border-transparent bg-transparent text-text-secondary hover:text-text-primary"
+  `cursor-pointer whitespace-nowrap rounded-full px-3.5 max-md:px-2.5 py-1.5 text-xs font-semibold transition-all duration-200 ${
+    active
+      ? "bg-bg-card text-text-primary shadow-xs border border-border-subtle/70 dark:bg-white/10"
+      : "border border-transparent bg-transparent text-text-secondary hover:text-text-primary"
   }`;
 
 const chartPillClass = (active: boolean) =>
-  `cursor-pointer whitespace-nowrap rounded-md px-3 py-[5px] text-[11px] font-semibold transition-all duration-200 ${
-    active ? "bg-bg-card text-text-primary border border-border-subtle shadow-xs dark:bg-white/10 dark:border-white/15" : "border border-transparent bg-transparent text-text-secondary hover:text-text-primary"
+  `cursor-pointer whitespace-nowrap rounded-full px-3 py-1 text-[11px] font-semibold transition-all duration-200 ${
+    active
+      ? "bg-bg-card text-text-primary shadow-xs border border-border-subtle/70 dark:bg-white/10"
+      : "border border-transparent bg-transparent text-text-secondary hover:text-text-primary"
   }`;
 
 const advanceBillingDate = (dateStr: string, cycle: "monthly" | "yearly"): string => {
@@ -199,6 +204,8 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
   const pageSize = 15;
 
   const [editingExpense, setEditingExpense] = React.useState<Expense | null>(null);
+  const [expandedMobileExpenseId, setExpandedMobileExpenseId] = React.useState<string | null>(null);
+  const [hoveredCategory, setHoveredCategory] = React.useState<string | null>(null);
 
   const [showMoreFields, setShowMoreFields] = React.useState(false);
   const [undoState, setUndoState] = React.useState<{
@@ -478,14 +485,18 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
     return Object.fromEntries(Object.entries(breakdown).sort(([, a], [, b]) => b - a));
   }, [filteredExpensesBase]);
 
+  const dailyTrendExpenses = React.useMemo(() => {
+    return filteredExpenses.filter((e) => !isRecurringExpense(e, subscriptions));
+  }, [filteredExpenses, subscriptions]);
+
   const dailyTrend = React.useMemo(() => {
-    return calculateDailyTrend(filteredExpenses, {
+    return calculateDailyTrend(dailyTrendExpenses, {
       timeFilter,
       currentPayCycle,
       startDate: ledgerStartDate,
       endDate: ledgerEndDate,
     });
-  }, [filteredExpenses, timeFilter, currentPayCycle, ledgerStartDate, ledgerEndDate]);
+  }, [dailyTrendExpenses, timeFilter, currentPayCycle, ledgerStartDate, ledgerEndDate]);
 
   const maxDailyAmt = React.useMemo(() => {
     return Math.max(...dailyTrend.map(([, total]) => total), 1);
@@ -648,131 +659,109 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
 
   return (
     <>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-4 max-md:gap-2.5">
-        <div className="flex flex-wrap items-center gap-3 max-md:w-full max-md:justify-between max-md:gap-2">
-          <div className="flex max-w-full overflow-x-auto gap-0.5 rounded-lg bg-bg-secondary p-[3px]">
-            <button onClick={() => setExpenseTab("ledger")} className={tabPillClass(expenseTab === "ledger")}>
-              Ledger
-            </button>
-            <button onClick={() => setExpenseTab("subscriptions")} className={tabPillClass(expenseTab === "subscriptions")}>
-              Subscriptions
-            </button>
-            <button onClick={() => setExpenseTab("splits")} className={`${tabPillClass(expenseTab === "splits")} inline-flex items-center gap-1.5`}>
-              Splits
-              {openYouOweCount > 0 && (
-                <span className="rounded-full bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-400">
-                  {openYouOweCount}
-                </span>
-              )}
-            </button>
-            <button onClick={() => setExpenseTab("friends")} className={`${tabPillClass(expenseTab === "friends")} inline-flex items-center gap-1.5`}>
-              Friends
-              {friendRequestsCount > 0 && (
-                <span className="rounded-full bg-indigo-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-indigo-400">
-                  {friendRequestsCount}
-                </span>
-              )}
-            </button>
-          </div>
-
-          <div className="flex items-center gap-1.5">
-            <span className="font-mono text-[11px] max-md:text-[10px] text-text-muted uppercase">Currency</span>
-            <select
-              value={currency}
-              onChange={(e) => setCurrency(e.target.value)}
-              className={`${INPUT_CLASS} !w-auto px-2 py-1 text-xs`}
-            >
-              <option value="₹">INR (₹)</option>
-              <option value="$">USD ($)</option>
-              <option value="€">EUR (€)</option>
-              <option value="£">GBP (£)</option>
-              <option value="¥">JPY (¥)</option>
-            </select>
-          </div>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex max-w-full overflow-x-auto gap-0.5 rounded-full border border-border-subtle bg-bg-secondary/75 p-1 max-md:w-full max-md:justify-between hide-scrollbar">
+          <button
+            type="button"
+            onClick={() => setExpenseTab("ledger")}
+            aria-label="Ledger"
+            title="Ledger"
+            className={`${tabPillClass(expenseTab === "ledger")} max-md:flex-1 inline-flex items-center justify-center gap-1.5`}
+          >
+            <Receipt size={15} className="md:hidden" />
+            <span className="hidden md:inline">Ledger</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setExpenseTab("subscriptions")}
+            aria-label="Subscriptions"
+            title="Subscriptions"
+            className={`${tabPillClass(expenseTab === "subscriptions")} max-md:flex-1 inline-flex items-center justify-center gap-1.5`}
+          >
+            <Repeat size={15} className="md:hidden" />
+            <span className="hidden md:inline">Subscriptions</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setExpenseTab("splits")}
+            aria-label="Splits"
+            title="Splits"
+            className={`${tabPillClass(expenseTab === "splits")} max-md:flex-1 inline-flex items-center justify-center gap-1.5`}
+          >
+            <Split size={15} className="md:hidden" />
+            <span className="hidden md:inline">Splits</span>
+            {openYouOweCount > 0 && (
+              <span className="rounded-full bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-400">
+                {openYouOweCount}
+              </span>
+            )}
+          </button>
         </div>
 
-        {expenseTab === "ledger" && (
-          <div className="flex items-center gap-3 max-md:w-full max-md:justify-between max-md:gap-2">
-            {timeFilter === "salary" && (
-              <div className="flex items-center gap-1.5 min-w-0 max-md:flex-1">
-                <span className="font-mono text-[11px] max-md:text-[10px] shrink-0 text-text-muted uppercase">Payday</span>
-                <select
-                  value={salaryDay}
-                  onChange={(e) => handleSalaryDayChange(parseInt(e.target.value, 10))}
-                  className={`${INPUT_CLASS} !w-auto max-md:!w-full min-w-0 max-w-full px-2 max-md:px-1.5 py-1 text-xs`}
-                >
-                  {Array.from({ length: 28 }, (_, i) => i + 1).map((day) => (
-                    <option key={day} value={day}>
-                      {day}
-                      {day === 1 ? "st" : day === 2 ? "nd" : day === 3 ? "rd" : "th"} of month
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
+        <div className="flex items-center gap-1.5 max-md:w-full">
+          <ThemedSelect
+            value={currency}
+            onChange={setCurrency}
+            ariaLabel="Currency"
+            className="h-8 rounded-full px-2.5 py-0.5 text-xs font-medium bg-bg-card shrink-0"
+            options={[
+              { value: "₹", label: "₹ INR" },
+              { value: "$", label: "$ USD" },
+              { value: "€", label: "€ EUR" },
+              { value: "£", label: "£ GBP" },
+              { value: "¥", label: "¥ JPY" },
+            ]}
+          />
 
-            <select
+          {expenseTab === "ledger" && timeFilter === "salary" && (
+            <ThemedSelect
+              value={String(salaryDay)}
+              onChange={(val) => handleSalaryDayChange(parseInt(val, 10))}
+              ariaLabel="Payday"
+              className="h-8 rounded-full px-2.5 py-0.5 text-xs font-medium bg-bg-card shrink-0"
+              options={Array.from({ length: 28 }, (_, i) => i + 1).map((day) => ({
+                value: String(day),
+                label: `Day ${day}`,
+              }))}
+            />
+          )}
+
+          {expenseTab === "ledger" && (
+            <ThemedSelect
               value={timeFilter}
-              onChange={(e) => handleTimeFilterChange(e.target.value as any)}
-              className={`${INPUT_CLASS} !w-auto max-md:flex-1 min-w-0 max-w-full px-2 max-md:px-1.5 py-1 text-xs`}
-            >
-              <option value="7">Last 7 days</option>
-              <option value="30">Last 30 days</option>
-              <option value="90">Last 90 days</option>
-              <option value="salary">Current Pay Period</option>
-              <option value="prev_salary">Previous Pay Period</option>
-              <option value="all">All time</option>
-            </select>
-          </div>
-        )}
+              onChange={(val) => handleTimeFilterChange(val as any)}
+              ariaLabel="Period"
+              className="h-8 rounded-full px-3 py-0.5 text-xs font-medium bg-bg-card max-md:flex-1 min-w-0"
+              options={[
+                { value: "7", label: "Last 7 days" },
+                { value: "30", label: "Last 30 days" },
+                { value: "90", label: "Last 90 days" },
+                { value: "salary", label: "Pay Period" },
+                { value: "prev_salary", label: "Prev Period" },
+                { value: "all", label: "All time" },
+              ]}
+            />
+          )}
+        </div>
       </div>
 
       {expenseTab === "ledger" && (
-        <div className="flex flex-col gap-7 animate-[fadeIn_0.4s_cubic-bezier(0.16,1,0.3,1)_forwards]"> <h1 className="font-serif text-3xl italic font-medium tracking-wide text-text-primary mb-2">Expenses Ledger</h1>
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4 max-md:grid-cols-2 max-md:gap-2.5">
-            <div className={`${STAT_CARD} border-t-2 border-t-accent-blue/80`}>
-              <span className={LABEL_MONO}>Total Spent</span>
-              <span className={STAT_VALUE}>{isLedgerLoading ? "—" : `${currency}${totalSpent.toLocaleString()}`}</span>
-              <span className={STAT_SUBTEXT}>
-                {isWaitingForPayCycle
-                  ? "Loading pay cycle..."
-                  : timeFilter === "all"
-                  ? "All time"
-                  : timeFilter === "salary"
-                  ? `Cycle (${currentPayCycle.startStr} – ${currentPayCycle.endStr})`
-                  : timeFilter === "prev_salary"
-                  ? `Prev Cycle (${currentPayCycle.prevStartStr} – ${currentPayCycle.prevEndStr})`
-                  : `Last ${timeFilter} days`}
-              </span>
-            </div>
-            {!isLedgerLoading && totalIncome > 0 && (
-              <div className={`${STAT_CARD} border-t-2 border-t-emerald-500/80`}>
-                <span className={LABEL_MONO}>Total Income</span>
-                <span className={`${STAT_VALUE} text-emerald-600`}>+{currency}{totalIncome.toLocaleString()}</span>
-                <span className={STAT_SUBTEXT}>Recurring &amp; logged income</span>
-              </div>
-            )}
-            <div className={`${STAT_CARD} border-t-2 border-t-accent-yellow/80`}>
-              <span className={LABEL_MONO}>Charges Logged</span>
-              <span className={STAT_VALUE}>{isLedgerLoading ? "—" : filteredExpenses.length}</span>
-              <span className={STAT_SUBTEXT}>Transactions</span>
-            </div>
-            <div className={`${STAT_CARD} border-t-2 border-t-accent-terracotta/80`}>
-              <span className={LABEL_MONO}>Largest Charge</span>
-              <span className={`${STAT_VALUE} overflow-hidden text-ellipsis whitespace-nowrap text-accent-terracotta`}>{isLedgerLoading ? "—" : `${currency}${largestCharge.toLocaleString()}`}</span>
-              <span className={`${STAT_SUBTEXT} overflow-hidden text-ellipsis whitespace-nowrap`}>{isLedgerLoading ? "—" : (largestItem?.title || "—")}</span>
-            </div>
-            <div className={`${STAT_CARD} border-t-2 border-t-border-subtle`}>
-              <span className={LABEL_MONO}>Top Category</span>
-              <span className={`${STAT_VALUE} mt-2 overflow-hidden text-ellipsis whitespace-nowrap text-[22px]`}>{isLedgerLoading ? "—" : topCategory}</span>
-              <span className={STAT_SUBTEXT}>Highest share</span>
-            </div>
-          </div>
-
+        <div className="flex flex-col gap-5 md:gap-6 animate-[fadeIn_0.4s_cubic-bezier(0.16,1,0.3,1)_forwards]">
           <div className={BENTO_CARD}>
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2.5">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-[15px] font-semibold">Analytics</h3>
+                <span className="rounded-full border border-border-subtle bg-bg-primary/70 px-2 py-0.5 font-mono text-[10px] tabular-nums text-text-secondary">
+                  {isWaitingForPayCycle
+                    ? "Loading..."
+                    : timeFilter === "all"
+                    ? "All time"
+                    : timeFilter === "salary"
+                    ? `${currentPayCycle.startStr.slice(5)} → ${currentPayCycle.endStr.slice(5)}`
+                    : timeFilter === "prev_salary"
+                    ? `${currentPayCycle.prevStartStr.slice(5)} → ${currentPayCycle.prevEndStr.slice(5)}`
+                    : `Last ${timeFilter}d`}
+                </span>
                 {activeChart === "category" && ledgerCategoryFilter && (
                   <button
                     type="button"
@@ -796,87 +785,212 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
                     {ledgerStartDate} ✕
                   </button>
                 )}
-                {activeChart === "trend" && dailyTrend.length > 0 && (
-                  <span className="font-mono text-[10.5px] text-text-muted">
-                    Peak: {currency}{maxDailyAmt.toLocaleString()}
-                  </span>
-                )}
               </div>
-              <div className="flex max-w-full gap-1 overflow-x-auto rounded-lg bg-bg-secondary p-[3px] hide-scrollbar">
-                <button onClick={() => setActiveChart("category")} className={chartPillClass(activeChart === "category")}>
-                  Category Distribution
+              <div className="flex max-w-full gap-1 overflow-x-auto rounded-full border border-border-subtle bg-bg-secondary/75 p-1 hide-scrollbar">
+                <button
+                  type="button"
+                  onClick={() => setActiveChart("category")}
+                  aria-label="Category Distribution"
+                  title="Category Distribution"
+                  className={`${chartPillClass(activeChart === "category")} inline-flex items-center justify-center gap-1.5`}
+                >
+                  <BarChart2 size={14} className="md:hidden" />
+                  <span className="hidden md:inline">Category Distribution</span>
                 </button>
-                <button onClick={() => setActiveChart("trend")} className={chartPillClass(activeChart === "trend")}>
-                  Daily Trend
+                <button
+                  type="button"
+                  onClick={() => setActiveChart("trend")}
+                  aria-label="Daily Trend"
+                  title="Daily Trend"
+                  className={`${chartPillClass(activeChart === "trend")} inline-flex items-center justify-center gap-1.5`}
+                >
+                  <TrendingUp size={14} className="md:hidden" />
+                  <span className="hidden md:inline">Daily Trend</span>
                 </button>
               </div>
             </div>
 
-            {activeChart === "category" ? (() => {
-              const catEntries = Object.entries(chartCatBreakdown).slice(0, 8);
-              const fewCategories = catEntries.length <= 4;
-              return (
-                <div
-                  className={`flex h-[260px] items-end overflow-x-auto overflow-y-hidden border-b border-border-subtle pt-2 pb-2 ${
-                    fewCategories ? "justify-start gap-6 sm:gap-10" : "justify-between gap-4"
-                  }`}
-                >
-                  {catEntries.map(([cat, total], idx) => {
-                    const maxAmt = Math.max(...Object.values(chartCatBreakdown), 1);
-                    const pct = (total / maxAmt) * 100;
-                    const isSelected = ledgerCategoryFilter === cat;
-                    const isInactive = ledgerCategoryFilter !== "" && !isSelected;
-                    const barColor = getThemeCategoryColor(themeId, cat, idx);
-                    return (
-                      <div
-                        key={cat}
-                        onClick={() => setLedgerCategoryFilter(isSelected ? "" : cat)}
-                        className={`flex cursor-pointer flex-col items-center gap-1.5 ${
-                          fewCategories ? "w-[84px] shrink-0" : "min-w-[60px] flex-1"
-                        }`}
-                        title={isSelected ? "Click to clear filter" : `Filter ledger by ${cat}`}
-                      >
-                        <span className={`text-[11px] font-semibold transition-colors duration-200 ${isInactive ? "text-text-muted" : "text-text-secondary"}`}>
-                          {currency}{(total/1000).toFixed(1)}k
-                        </span>
-                        <div
-                          className={`flex h-[200px] w-10 items-end rounded-t-md bg-bg-secondary transition-all duration-200 ${
-                            isSelected ? "ring-2 ring-text-primary ring-offset-1 ring-offset-bg-card" : ""
-                          }`}
-                        >
-                        <div
-                          className="w-full rounded-t-md transition-all duration-500 ease-in-out"
-                          style={{
-                            height: `${pct}%`,
-                            minHeight: total > 0 ? "4px" : "0px",
-                            backgroundColor: barColor,
-                            opacity: isInactive ? 0.25 : 1,
-                          }}
-                        ></div>
+            <div className="rounded-xl bg-bg-primary/70 dark:bg-white/[0.03] p-4">
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.06em] text-text-secondary">
+                      {activeChart === "category" ? "Total Spent" : "Daily Average"}
+                    </span>
+                    <span className="rounded-full border border-border-subtle bg-bg-card px-2 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-text-secondary">
+                      {isLedgerLoading ? "—" : `${filteredExpenses.length} txns`}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-3xl sm:text-[32px] font-bold tracking-[-0.02em] tabular-nums text-text-primary leading-none">
+                    {isLedgerLoading ? (
+                      <span className="skeleton-shimmer inline-block h-8 w-32 rounded-lg align-middle" />
+                    ) : activeChart === "category" ? (
+                      `${currency}${totalSpent.toLocaleString()}`
+                    ) : (
+                      `${currency}${Math.round(dailyTrend.length > 0 ? dailyTrend.reduce((s, [, v]) => s + v, 0) / dailyTrend.length : 0).toLocaleString()}`
+                    )}
+                  </p>
+                  {activeChart === "trend" && dailyTrend.length > 0 && (
+                    <span className="mt-1 inline-block font-mono text-[10.5px] text-text-muted">
+                      Peak: {currency}{maxDailyAmt.toLocaleString()} · Excl. recurring
+                    </span>
+                  )}
+                </div>
+
+                {(() => {
+                  const previewCat = hoveredCategory || ledgerCategoryFilter || null;
+                  const topCatEntry = previewCat && chartCatBreakdown[previewCat] !== undefined
+                    ? ([previewCat, chartCatBreakdown[previewCat]] as [string, number])
+                    : Object.entries(chartCatBreakdown)[0];
+                  const topSharePct = totalSpent > 0 && topCatEntry ? Math.min(100, Math.round((topCatEntry[1] / totalSpent) * 100)) : 0;
+                  const ringRadius = 26;
+                  const ringCirc = 2 * Math.PI * ringRadius;
+                  const ringOffset = ringCirc * (1 - topSharePct / 100);
+                  return (
+                    <div
+                      className="flex shrink-0 flex-col items-center gap-0.5"
+                      title={topCatEntry ? `${topCatEntry[0]}: ${topSharePct}% of total spend` : "No category share yet"}
+                    >
+                      <div className="relative flex h-[68px] w-[68px] items-center justify-center">
+                        <svg className="h-full w-full -rotate-90" viewBox="0 0 64 64">
+                          <circle
+                            cx="32"
+                            cy="32"
+                            r={ringRadius}
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="5"
+                            className="text-border-subtle/70"
+                          />
+                          <circle
+                            cx="32"
+                            cy="32"
+                            r={ringRadius}
+                            fill="none"
+                            stroke="var(--accent-terracotta)"
+                            strokeWidth="5"
+                            strokeLinecap="round"
+                            strokeDasharray={ringCirc}
+                            strokeDashoffset={isLedgerLoading ? ringCirc : ringOffset}
+                            className="transition-all duration-500 ease-out"
+                          />
+                        </svg>
+                        <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+                          <span className="text-[15px] font-bold leading-none tabular-nums text-text-primary">
+                            {isLedgerLoading ? "—" : `${topSharePct}%`}
+                          </span>
+                        </div>
                       </div>
-                      <span
-                        className={`w-full overflow-hidden text-ellipsis whitespace-nowrap text-center font-mono text-[9px] uppercase transition-colors duration-200 ${
-                          isSelected ? "font-bold text-text-primary" : "text-text-secondary"
-                        }`}
-                        title={cat}
-                      >
-                        {cat}
+                      <span className="max-w-[74px] truncate font-mono text-[9.5px] font-medium text-text-secondary">
+                        {isLedgerLoading ? "…" : topCatEntry ? topCatEntry[0] : "Share"}
                       </span>
                     </div>
                   );
-                })}
-                {catEntries.length === 0 && <p className="self-center text-[13px] text-text-muted">No transactions to plot.</p>}
+                })()}
               </div>
+
+            {activeChart === "category" ? (() => {
+              const catEntries = Object.entries(chartCatBreakdown).slice(0, 6);
+              const fewCategories = catEntries.length <= 4;
+              const maxAmt = Math.max(...Object.values(chartCatBreakdown), 1);
+              const unitSteps = [100, 200, 500, 1000, 2000, 5000, 10000, 25000, 50000, 100000];
+              const unitAmt = unitSteps.find((s) => Math.ceil(maxAmt / s) <= 9) || Math.ceil(maxAmt / 8);
+              const unitLabel = unitAmt >= 1000 ? `${currency}${unitAmt / 1000}k` : `${currency}${unitAmt}`;
+              const activeHighlight = hoveredCategory || ledgerCategoryFilter;
+
+              return (
+                <div className="flex flex-col">
+                  <div
+                    className={`flex h-[220px] items-end pt-2 pb-1 ${
+                      fewCategories
+                        ? "justify-start gap-5 sm:gap-8"
+                        : "justify-between gap-2 sm:gap-4 xl:justify-start xl:gap-9"
+                    }`}
+                  >
+                    {catEntries.map(([cat, total], idx) => {
+                      const fullBlocks = Math.floor(total / unitAmt);
+                      const rem = total - fullBlocks * unitAmt;
+                      const capHeightPx = rem > 0 ? Math.max(6, Math.round((rem / unitAmt) * 14)) : 0;
+                      const isSelected = ledgerCategoryFilter === cat;
+                      const isHighlighted = activeHighlight === cat;
+                      const isInactive = Boolean(activeHighlight) && !isHighlighted;
+                      const barColor = getThemeCategoryColor(themeId, cat, idx);
+                      const pct = totalSpent > 0 ? Math.round((total / totalSpent) * 100) : 0;
+
+                      return (
+                        <div
+                          key={cat}
+                          onClick={() => setLedgerCategoryFilter(isSelected ? "" : cat)}
+                          onMouseEnter={() => setHoveredCategory(cat)}
+                          onMouseLeave={() => setHoveredCategory(null)}
+                          className={`flex cursor-pointer flex-col items-center gap-1.5 ${
+                            fewCategories ? "w-[64px] xl:w-[76px] shrink-0" : "min-w-0 flex-1 xl:flex-none xl:w-[76px]"
+                          }`}
+                          title={isSelected ? "Click to clear filter" : `${cat}: ${currency}${total.toLocaleString()} (${pct}%)`}
+                        >
+                          <span className={`text-[10px] font-semibold tabular-nums transition-colors duration-200 ${isInactive ? "text-text-muted/60" : "text-text-secondary"}`}>
+                            {total >= 1000 ? `${currency}${(total / 1000).toFixed(1)}k` : `${currency}${total.toLocaleString()}`}
+                          </span>
+                          <div className="flex h-[168px] w-full max-w-[46px] xl:max-w-[58px] items-end justify-center">
+                            <div
+                              className={`flex w-full flex-col-reverse gap-[4px] transition-opacity duration-200 ${
+                                isSelected ? "ring-2 ring-text-primary ring-offset-2 ring-offset-bg-primary rounded-[7px] p-[1px]" : ""
+                              }`}
+                              style={{ opacity: isInactive ? 0.3 : 1 }}
+                            >
+                              {Array.from({ length: fullBlocks }).map((_, bIdx) => (
+                                <div
+                                  key={bIdx}
+                                  className="h-[14px] w-full rounded-[5px] transition-transform duration-150"
+                                  style={{ backgroundColor: barColor }}
+                                />
+                              ))}
+                              {(capHeightPx > 0 || (total > 0 && fullBlocks === 0)) && (
+                                <div
+                                  className="w-full rounded-[5px] opacity-80"
+                                  style={{
+                                    height: `${Math.max(capHeightPx, 7)}px`,
+                                    backgroundColor: barColor,
+                                  }}
+                                />
+                              )}
+                            </div>
+                          </div>
+                          <span
+                            className={`w-full overflow-hidden text-ellipsis whitespace-nowrap text-center font-mono text-[9.5px] transition-colors duration-200 ${
+                              isHighlighted ? "font-bold text-text-primary" : "text-text-secondary"
+                            }`}
+                            title={cat}
+                          >
+                            {cat}
+                          </span>
+                        </div>
+                      );
+                    })}
+                    {catEntries.length === 0 && <p className="self-center text-[13px] text-text-muted">No transactions to plot.</p>}
+                  </div>
+                  {catEntries.length > 0 && (
+                    <div className="mt-1.5 flex items-center gap-1.5 font-mono text-[9.5px] text-text-muted">
+                      <span className="inline-block h-2.5 w-4 rounded-[3px] bg-text-secondary/50" />
+                      <span>1 block = {unitLabel}</span>
+                    </div>
+                  )}
+                </div>
               );
             })() : (
-              <div className="flex h-[260px] items-end justify-start gap-3 overflow-x-auto overflow-y-hidden border-b border-border-subtle pt-2 pb-2">
+              <div className="flex h-[205px] items-end justify-start gap-2.5 overflow-x-auto overflow-y-hidden pt-2 pb-1">
                 {dailyTrend.map(([date, total]) => {
-                  const pct = Math.min((total / maxDailyAmt) * 100, 100);
+                  const barHeightPx = total > 0 ? Math.max(Math.round((total / maxDailyAmt) * 155), 14) : 0;
                   const dateParts = date.split("-");
-                  const dateFormatted = dateParts.length === 3 ? `${dateParts[1]}/${dateParts[2]}` : date;
-                  const formattedTotal = total === 0 ? "—" : `${currency}${total >= 10000 ? `${(total / 1000).toFixed(1)}k` : total.toLocaleString()}`;
+                  const dateLabel = dateParts.length === 3 ? dateParts[2] : date;
                   const isDaySelected = ledgerStartDate === date && ledgerEndDate === date;
                   const isDayInactive = Boolean(ledgerStartDate && ledgerStartDate === ledgerEndDate && !isDaySelected);
+
+                  const dayExpenses = dailyTrendExpenses.filter((e) => e.date === date && e.type !== "income");
+                  const segTotals = dayExpenses.slice(0, 3).map((e) => e.amount || 0);
+                  const segSum = segTotals.reduce((a, b) => a + b, 0) || total || 1;
+                  const segColors = ["var(--accent-terracotta)", "var(--accent-yellow)", "var(--accent-blue)"];
+
                   return (
                     <div
                       key={date}
@@ -884,29 +998,66 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
                         setLedgerStartDate(isDaySelected ? "" : date);
                         setLedgerEndDate(isDaySelected ? "" : date);
                       }}
-                      className="group flex min-w-[42px] max-w-[56px] flex-1 shrink-0 cursor-pointer flex-col items-center gap-1.5"
+                      className="group flex min-w-[34px] max-w-[44px] flex-1 shrink-0 cursor-pointer flex-col items-center gap-1.5"
                       title={isDaySelected ? "Click to clear date filter" : `${date}: ${currency}${total.toLocaleString()} (click to filter)`}
                     >
-                      <span className={`text-[10px] font-semibold truncate max-w-full text-center transition-colors ${isDayInactive ? "text-text-muted" : "text-text-secondary"}`}>
-                        {formattedTotal}
-                      </span>
-                      <div
-                        className={`flex h-[180px] w-full max-w-[28px] items-end rounded-t-sm bg-bg-secondary group-hover:bg-bg-secondary/80 transition-all ${
-                          isDaySelected ? "ring-2 ring-text-primary ring-offset-1 ring-offset-bg-card" : ""
-                        }`}
-                      >
-                        <div
-                          className="w-full rounded-t-sm bg-accent-blue transition-[height,opacity] duration-500 ease-in-out group-hover:brightness-110"
-                          style={{ height: `${pct}%`, minHeight: total > 0 ? "2px" : "0px", opacity: isDayInactive ? 0.25 : 1 }}
-                        ></div>
+                      <div className="flex h-[165px] w-full max-w-[34px] flex-col justify-end">
+                        {total > 0 && (segTotals.length > 1 ? (
+                          <div
+                            className={`flex w-full flex-col-reverse gap-[3px] transition-opacity duration-300 ${
+                              isDaySelected ? "ring-2 ring-text-primary ring-offset-2 ring-offset-bg-primary rounded-[10px]" : ""
+                            }`}
+                            style={{ height: `${barHeightPx}px`, opacity: isDayInactive ? 0.35 : 1 }}
+                          >
+                            {segTotals.map((amt, sIdx) => (
+                              <div
+                                key={sIdx}
+                                className="w-full rounded-[7px]"
+                                style={{
+                                  height: `${Math.max(Math.round((amt / segSum) * (barHeightPx - (segTotals.length - 1) * 3)), 6)}px`,
+                                  backgroundColor: segColors[sIdx % segColors.length],
+                                }}
+                              />
+                            ))}
+                          </div>
+                        ) : (
+                          <div
+                            className={`w-full rounded-[10px] transition-all duration-300 ${
+                              isDaySelected ? "ring-2 ring-text-primary ring-offset-2 ring-offset-bg-primary" : ""
+                            }`}
+                            style={{
+                              height: `${barHeightPx}px`,
+                              backgroundColor: "var(--accent-blue)",
+                              opacity: isDayInactive ? 0.35 : 1,
+                            }}
+                          />
+                        ))}
                       </div>
-                      <span className={`w-full text-center font-mono text-[9px] transition-colors ${isDaySelected ? "font-bold text-text-primary" : "text-text-muted group-hover:text-text-primary"}`}>
-                        {dateFormatted}
+                      <span className={`w-full text-center font-mono text-[10px] tabular-nums transition-colors ${isDaySelected ? "font-bold text-text-primary" : "text-text-muted group-hover:text-text-primary"}`}>
+                        {dateLabel}
                       </span>
                     </div>
                   );
                 })}
                 {dailyTrend.length === 0 && <p className="self-center text-[13px] text-text-muted">No transaction history to plot.</p>}
+              </div>
+            )}
+            </div>
+            {!isLedgerLoading && (largestCharge > 0 || totalIncome > 0) && (
+              <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
+                {largestCharge > 0 && (
+                  <span className="flex items-center gap-1.5 text-text-secondary">
+                    <span className="h-1.5 w-1.5 rounded-full bg-accent-terracotta" />
+                    <span className="font-mono text-[10px] uppercase tracking-wider text-text-muted">Largest</span>
+                    <span className="font-semibold tabular-nums text-text-primary">{currency}{largestCharge.toLocaleString()}</span>
+                    {largestItem?.title ? <span className="truncate max-w-[140px] text-text-secondary">· {largestItem.title}</span> : null}
+                  </span>
+                )}
+                {totalIncome > 0 && (
+                  <span className="font-semibold tabular-nums text-emerald-600">
+                    +{currency}{totalIncome.toLocaleString()} <span className="font-mono text-[10px] uppercase tracking-wider text-text-muted">Income</span>
+                  </span>
+                )}
               </div>
             )}
           </div>
@@ -974,8 +1125,8 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
             </div>
           )}
 
-          <div className="grid grid-cols-[300px_1fr] gap-6 max-md:grid-cols-1">
-            <div className="flex flex-col gap-5">
+          <div className="grid grid-cols-1 xl:grid-cols-[300px_1fr] gap-6">
+            <div className="hidden md:flex flex-col gap-5">
               <div className={BENTO_CARD}>
                 <span className={`${LABEL_MONO} mb-3.5 block`}>Log Transaction</span>
                 <form onSubmit={addExpense} className="flex flex-col gap-[9px]">
@@ -998,12 +1149,24 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
                   <input id="transaction-desc-input" type="text" value={expenseTitle} onChange={(e) => setExpenseTitle(e.target.value)} placeholder="Description" required className={INPUT_CLASS} />
                   <input type="number" value={expenseAmount} onChange={(e) => setExpenseAmount(e.target.value)} placeholder={`Amount (${currency})`} required className={INPUT_CLASS} />
 
-                  <select value={expenseCategory} onChange={(e) => setExpenseCategory(e.target.value)} required className={`${INPUT_CLASS} w-full cursor-pointer`}>
-                    <option value="">Select Category</option>
-                    {allCategories.map((cat) => (
-                      <option key={cat} value={cat}>{cat}</option>
-                    ))}
-                  </select>
+                  <ThemedSelect
+                    value={expenseCategory}
+                    onChange={(val) => {
+                      if (val === "__custom__") {
+                        setShowMoreFields(true);
+                      } else {
+                        setExpenseCategory(val);
+                      }
+                    }}
+                    placeholder="Select Category"
+                    ariaLabel="Select Category"
+                    className="w-full h-[38px] text-[13px] bg-bg-card"
+                    options={[
+                      { value: "", label: "Select Category" },
+                      { value: "__custom__", label: "+ Custom category..." },
+                      ...allCategories.map((cat) => ({ value: cat, label: cat })),
+                    ]}
+                  />
 
                   <div className="flex flex-wrap gap-1 my-0.5">
                     {["Food", "Groceries", "Rent", "Utilities", "Shopping", "Transport"].map((c) => (
@@ -1022,12 +1185,19 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
                     ))}
                   </div>
 
+                  <ThemedDatePicker
+                    value={expenseDate || toLocalDateStr(new Date())}
+                    onChange={setExpenseDate}
+                    ariaLabel="Transaction date"
+                    className="w-full h-[38px] text-[13px] bg-bg-card"
+                  />
+
                   <button
                     type="button"
                     onClick={() => setShowMoreFields((prev) => !prev)}
                     className="self-start cursor-pointer border-none bg-transparent p-0 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-text-muted hover:text-text-primary transition-colors"
                   >
-                    {showMoreFields ? "− Less Details" : "+ More (Tags, Date, Notes)"}
+                    {showMoreFields ? "− Less Details" : "+ More (Tags, Notes)"}
                   </button>
 
                   {showMoreFields && (
@@ -1056,7 +1226,6 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
                         </button>
                       </div>
                       <input type="text" value={expenseTags} onChange={(e) => setExpenseTags(e.target.value)} placeholder="Tags (comma-separated, optional)" className={INPUT_CLASS} />
-                      <input type="date" lang="en-CA" value={expenseDate} onChange={(e) => setExpenseDate(e.target.value)} className={INPUT_CLASS} />
                       <input type="text" value={expenseNotes} onChange={(e) => setExpenseNotes(e.target.value)} placeholder="Notes" className={INPUT_CLASS} />
                     </div>
                   )}
@@ -1111,7 +1280,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
               </div>
             </div>
 
-            <div className={`${BENTO_CARD} flex flex-col`}>
+            <div className={`${BENTO_CARD} flex min-w-0 flex-col`}>
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <span className={LABEL_MONO}>Ledger Sheet</span>
@@ -1160,7 +1329,104 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
                 />
               </div>
 
-              <div className="overflow-x-auto">
+              {/* Mobile Apple-style Transaction List */}
+              <div className="md:hidden divide-y divide-border-subtle/70">
+                {isLedgerLoading ? (
+                  Array.from({ length: 5 }).map((_, idx) => (
+                    <div key={idx} className="flex items-center justify-between gap-3 py-3.5">
+                      <div className="flex flex-col gap-1.5">
+                        <div className="skeleton-shimmer h-4 w-36 rounded-md" />
+                        <div className="skeleton-shimmer h-3 w-24 rounded-md" />
+                      </div>
+                      <div className="skeleton-shimmer h-4 w-16 rounded-md" />
+                    </div>
+                  ))
+                ) : totalItems === 0 ? (
+                  <div className="px-4 py-10 text-center">
+                    <p className="text-sm font-medium text-text-primary">No transactions match your filter</p>
+                    <p className="mt-1 text-xs text-text-muted">Try widening your date range or clearing active filters.</p>
+                    {(expenseSearch || ledgerCategoryFilter !== "all" || timeFilter !== "all") && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setExpenseSearch("");
+                          setLedgerCategoryFilter("all");
+                          handleTimeFilterChange("all");
+                        }}
+                        className="mt-3 inline-flex cursor-pointer items-center rounded-full border border-border-subtle bg-bg-secondary px-3.5 py-1.5 text-xs font-medium text-text-primary transition-colors hover:border-border-hover"
+                      >
+                        Reset Filters
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  paginatedExpenses.map((exp) => {
+                    const isIncome = exp.type === "income";
+                    const isSettledSplitLog = Boolean(exp.tags?.includes("split-settled"));
+                    const displayTitle = isSettledSplitLog
+                      ? exp.title.replace(/\s*\(settled with [^)]+\)$/i, "")
+                      : exp.title;
+                    const splits = exp.splits || [];
+                    const openTotal = splits
+                      .filter((s) => (s.status || "open") === "open")
+                      .reduce((sum, s) => sum + s.amount, 0);
+                    const netShare = exp.amount !== null && openTotal > 0 ? Math.max(0, exp.amount - openTotal) : null;
+
+                    return (
+                      <div key={exp.id} className="py-0.5">
+                        <motion.button
+                          type="button"
+                          whileTap={{ scale: 0.985 }}
+                          onClick={() => setExpandedMobileExpenseId(exp.id)}
+                          className="flex w-full cursor-pointer items-center justify-between gap-3 py-2.5 text-left transition-colors active:bg-bg-secondary/60"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="truncate text-[14px] font-medium text-text-primary">{displayTitle}</span>
+                              {isIncome && (
+                                <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase text-emerald-700 dark:text-emerald-400">
+                                  Income
+                                </span>
+                              )}
+                              {openTotal > 0 && (
+                                <span className="inline-flex items-center gap-1 rounded-full border border-amber-600/30 bg-amber-500/12 px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase text-amber-800 dark:text-amber-300">
+                                  <Users size={9} /> Owed {currency}{openTotal.toLocaleString()}
+                                </span>
+                              )}
+                              {isSettledSplitLog && (
+                                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-600/30 bg-emerald-500/12 px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase text-emerald-800 dark:text-emerald-300">
+                                  <CheckCircle2 size={9} /> Split Paid
+                                </span>
+                              )}
+                            </div>
+                            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-[11px] tabular-nums text-text-muted">
+                              {exp.category && <span className="uppercase">{exp.category}</span>}
+                              {exp.category && exp.date && <span>·</span>}
+                              {exp.date && <span>{exp.date}</span>}
+                            </div>
+                          </div>
+
+                          <div className="flex shrink-0 items-center gap-1.5">
+                            <div className="text-right tabular-nums">
+                              <div className={`text-[14px] font-semibold ${isIncome ? "text-emerald-600" : "text-text-primary"}`}>
+                                {isIncome ? "+" : ""}{currency}{(exp.amount || 0).toLocaleString()}
+                              </div>
+                              {netShare !== null && (
+                                <div className="font-mono text-[10px] text-text-muted">
+                                  Share {currency}{netShare.toLocaleString()}
+                                </div>
+                              )}
+                            </div>
+                            <ChevronRight size={15} className="text-text-muted/70" />
+                          </div>
+                        </motion.button>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              <div className="hidden md:block overflow-x-auto">
                 <table className="w-full border-collapse text-left">
                   <thead>
                     <tr>
@@ -1195,8 +1461,22 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
                     )}
                     {!isLedgerLoading && totalItems === 0 && (
                       <tr>
-                        <td colSpan={5} className="border-b border-border-subtle p-6 text-center text-text-muted">
-                          No transactions match your filter.
+                        <td colSpan={5} className="border-b border-border-subtle px-6 py-10 text-center">
+                          <p className="text-sm font-medium text-text-primary">No transactions match your filter</p>
+                          <p className="mt-1 text-xs text-text-muted">Try widening your date range or clearing active filters.</p>
+                          {(expenseSearch || ledgerCategoryFilter !== "all" || timeFilter !== "all") && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setExpenseSearch("");
+                                setLedgerCategoryFilter("all");
+                                handleTimeFilterChange("all");
+                              }}
+                              className="mt-3 inline-flex cursor-pointer items-center rounded-full border border-border-subtle bg-bg-secondary px-3.5 py-1.5 text-xs font-medium text-text-primary transition-colors hover:border-border-hover"
+                            >
+                              Reset Filters
+                            </button>
+                          )}
                         </td>
                       </tr>
                     )}
@@ -1205,25 +1485,25 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
               </div>
 
               {totalPages > 1 && (
-                <div className="mt-4 flex items-center justify-between border-t border-border-subtle pt-3.5">
-                  <span className="text-xs text-text-muted">
-                    Showing {Math.min(totalItems, (currentPage - 1) * pageSize + 1)}-{Math.min(totalItems, currentPage * pageSize)} of {totalItems} transactions
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 border-t border-border-subtle pt-3.5">
+                  <span className="text-xs tabular-nums text-text-muted whitespace-nowrap">
+                    {Math.min(totalItems, (currentPage - 1) * pageSize + 1)}–{Math.min(totalItems, currentPage * pageSize)} of {totalItems}
                   </span>
-                  <div className="flex gap-1.5">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     <button
                       disabled={currentPage === 1}
                       onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-                      className={`${BTN_SECONDARY} px-2.5 py-1 text-[11px]`}
+                      className={`${BTN_SECONDARY} px-2.5 py-1 text-[11px] whitespace-nowrap`}
                     >
-                      Previous
+                      Prev
                     </button>
-                    <span className="mx-1.5 self-center text-[11px] font-semibold text-text-secondary">
-                      Page {currentPage} of {totalPages}
+                    <span className="mx-1 self-center text-[11px] font-semibold tabular-nums text-text-secondary whitespace-nowrap">
+                      {currentPage} / {totalPages}
                     </span>
                     <button
                       disabled={currentPage === totalPages}
                       onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-                      className={`${BTN_SECONDARY} px-2.5 py-1 text-[11px]`}
+                      className={`${BTN_SECONDARY} px-2.5 py-1 text-[11px] whitespace-nowrap`}
                     >
                       Next
                     </button>
@@ -1326,6 +1606,147 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
           }}
         />
       )}
+
+      {mounted && (() => {
+        const selectedMobileExp = expandedMobileExpenseId
+          ? filteredExpenses.find((e) => e.id === expandedMobileExpenseId) || null
+          : null;
+        if (!selectedMobileExp) return null;
+        const isIncome = selectedMobileExp.type === "income";
+        const isSettledSplitLog = Boolean(selectedMobileExp.tags?.includes("split-settled"));
+        const displayTitle = isSettledSplitLog
+          ? selectedMobileExp.title.replace(/\s*\(settled with [^)]+\)$/i, "")
+          : selectedMobileExp.title;
+        const displayNotes =
+          isSettledSplitLog && selectedMobileExp.notes
+            ? selectedMobileExp.notes.replace(/^Settled shared split with\s+/i, "Split with ")
+            : selectedMobileExp.notes;
+        const visibleTags = (selectedMobileExp.tags || []).filter((t) => t !== "split-settled");
+        const splits = selectedMobileExp.splits || [];
+
+        return createPortal(
+          <AnimatePresence>
+            <motion.div
+              key="mobile-tx-sheet-backdrop"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.16, ease: "easeOut" }}
+              className="fixed inset-0 z-[99998] flex items-end justify-center bg-black/45 backdrop-blur-sm md:hidden"
+              onClick={() => setExpandedMobileExpenseId(null)}
+            >
+              <motion.div
+                key="mobile-tx-sheet-panel"
+                initial={{ y: "100%" }}
+                animate={{ y: 0 }}
+                exit={{ y: "100%" }}
+                transition={{ type: "spring", stiffness: 380, damping: 36 }}
+                className="flex max-h-[82vh] w-full flex-col gap-3.5 overflow-y-auto rounded-t-2xl border-t border-border-subtle bg-bg-card px-4 pt-3 pb-[calc(20px+env(safe-area-inset-bottom))] shadow-subtle"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="mx-auto h-1 w-10 rounded-full bg-border-hover/70" />
+
+                <div className="flex items-start justify-between gap-3 border-b border-border-subtle pb-3">
+                  <div className="min-w-0 flex-1">
+                    <h4 className="text-base font-semibold text-text-primary leading-snug">{displayTitle}</h4>
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5 font-mono text-[11px] tabular-nums text-text-muted">
+                      {selectedMobileExp.category && (
+                        <span className="rounded-full border border-border-subtle bg-bg-secondary px-2 py-0.5 uppercase text-text-secondary">
+                          {selectedMobileExp.category}
+                        </span>
+                      )}
+                      {selectedMobileExp.date && <span>{selectedMobileExp.date}</span>}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className={`text-xl font-bold tabular-nums ${isIncome ? "text-emerald-600" : "text-text-primary"}`}>
+                      {isIncome ? "+" : ""}{currency}{(selectedMobileExp.amount || 0).toLocaleString()}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setExpandedMobileExpenseId(null)}
+                      aria-label="Close details"
+                      className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-text-muted hover:bg-bg-secondary hover:text-text-primary"
+                    >
+                      <X size={16} />
+                    </button>
+                  </div>
+                </div>
+
+                {displayNotes && (
+                  <p className="rounded-xl bg-bg-primary/60 px-3 py-2.5 text-xs leading-relaxed text-text-secondary">
+                    {displayNotes}
+                  </p>
+                )}
+
+                {visibleTags.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {visibleTags.map((tag) => (
+                      <span key={tag} className="rounded-full border border-border-subtle bg-bg-secondary px-2.5 py-0.5 font-mono text-[10px] text-text-muted">
+                        #{tag}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                {splits.length > 0 && (
+                  <div className="flex flex-col gap-1.5">
+                    <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-text-muted">Splits</span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {splits.map((s, idx) => (
+                        <span
+                          key={`${s.label}-${idx}`}
+                          className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-medium ${
+                            s.status === "settled"
+                              ? "border-emerald-600/25 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 line-through opacity-80"
+                              : "border-border-subtle bg-bg-secondary text-text-primary"
+                          }`}
+                        >
+                          {s.status === "settled" ? (
+                            <CheckCircle2 size={11} className="text-emerald-600" />
+                          ) : (
+                            <Clock size={11} className="text-amber-600" />
+                          )}
+                          <span>{s.label}</span>
+                          <span className="font-mono tabular-nums text-text-secondary">{currency}{s.amount.toLocaleString()}</span>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const target = selectedMobileExp;
+                      setExpandedMobileExpenseId(null);
+                      setEditingExpense(target);
+                    }}
+                    className="flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-border-subtle bg-bg-primary text-xs font-semibold text-text-primary active:scale-[0.98]"
+                  >
+                    <Pencil size={14} />
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const targetId = selectedMobileExp.id;
+                      setExpandedMobileExpenseId(null);
+                      deleteExpense(targetId);
+                    }}
+                    className="flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-rose-500/25 bg-rose-500/10 text-xs font-semibold text-rose-600 dark:text-rose-400 active:scale-[0.98]"
+                  >
+                    <Trash2 size={14} />
+                    Archive
+                  </button>
+                </div>
+              </motion.div>
+            </motion.div>
+          </AnimatePresence>,
+          document.body
+        );
+      })()}
 
       {mounted && undoState && createPortal(
         <div className="fixed bottom-24 left-4 right-4 z-[99998] flex items-center justify-between gap-3 rounded-lg border border-border-subtle bg-bg-card px-4 py-2.5 text-xs text-text-primary shadow-subtle sm:left-auto sm:right-6 sm:justify-start md:bottom-6">

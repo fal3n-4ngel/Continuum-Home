@@ -2,11 +2,11 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { Mail, Wallet, TrendingUp, RefreshCw, Coins, CalendarClock, Banknote, Trash2, Palette, Check, Shield, ExternalLink, Sliders, Type, Sparkles, Loader2 } from "lucide-react";
+import { Mail, Wallet, TrendingUp, RefreshCw, Coins, CalendarClock, Banknote, Trash2, Palette, Check, Shield, ExternalLink, Sliders, Type, Sparkles, Loader2, Bell, User } from "lucide-react";
 import { useTheme, CardRadiusOption, CardShadowOption, HeadingFontOption } from "@/lib/theme/use-theme";
 import { ThemeDefinition } from "@/lib/theme/themes";
 import { AUTHOR } from "@/lib/utils";
-import { FriendsDirectory } from "@/features/friends";
+import { ThemedSelect } from "@/components/ui/ThemedSelect";
 
 export interface EmailSubscriptions {
   expenses: boolean;
@@ -34,11 +34,11 @@ interface SettingsTabProps {
 
 type SettingsSubTab = "general" |  "appearance" | "notifications" | "account";
 
-const BENTO_CARD = "rounded-sm border border-border-subtle bg-bg-card shadow-subtle overflow-hidden";
+const BENTO_CARD = "rounded-card border border-border-subtle bg-bg-card shadow-subtle overflow-hidden";
 const CARD_HEADER = "flex items-center justify-between border-b border-border-subtle bg-bg-primary/30 px-5 py-3.5";
 const CARD_BODY = "flex flex-col gap-4 p-5 max-sm:p-4";
 const FIELD_LABEL = "mb-1.5 block text-[11px] font-semibold text-text-secondary uppercase font-mono tracking-[0.5px]";
-const SELECT_CLASS = "w-full rounded-sm border border-border-subtle bg-bg-card px-3.5 py-2 text-xs font-mono text-text-primary outline-none transition-all duration-200 focus:border-border-hover focus:shadow-focus shadow-2xs cursor-pointer";
+const SELECT_CLASS = "w-full rounded-xl border border-border-subtle bg-bg-card px-3.5 py-2 text-xs font-mono text-text-primary outline-none transition-all duration-200 focus:border-border-hover focus:shadow-focus shadow-2xs cursor-pointer";
 
 const CURRENCIES = [
   { symbol: "₹", label: "INR (₹)" },
@@ -126,6 +126,8 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
     setCardShadow,
     headingFont,
     setHeadingFont,
+    amoledDark,
+    setAmoledDark,
   } = useTheme();
   const [activeSubTab, setActiveSubTab] = useState<SettingsSubTab>("general");
   const [themeFilter, setThemeFilter] = useState<"all" | "light" | "dark" | "colored">("all");
@@ -202,70 +204,37 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
   const displayedThemes = themeFilter === "all" ? themes : themes.filter((t) => t.type === themeFilter);
 
   return (
-    <div className="flex flex-col gap-6 w-full max-w-7xl animate-[fadeIn_0.4s_cubic-bezier(0.16,1,0.3,1)_forwards]">
-      <div>
-        <h1 className="font-serif text-3xl italic font-medium tracking-wide text-text-primary mb-1">Settings</h1>
+    <div className="flex flex-col gap-5 w-full max-w-7xl animate-[fadeIn_0.4s_cubic-bezier(0.16,1,0.3,1)_forwards]">
+      <div className="hidden md:block">
+        <h1 className="font-serif text-2xl font-bold tracking-tight text-text-primary mb-0.5">Settings</h1>
         <p className="text-[13px] text-text-muted">Manage your preferences, appearance, and notifications.</p>
       </div>
 
-      <div className="flex gap-6 border-b border-border-subtle max-sm:gap-4 max-sm:overflow-x-auto max-sm:scrollbar-none">
-       
-        <button
-          type="button"
-          onClick={() => setActiveSubTab("general")}
-          className={`relative pb-3 text-[13px] font-medium transition-all cursor-pointer ${
-            activeSubTab === "general"
-              ? "text-text-primary font-semibold"
-              : "text-text-muted hover:text-text-primary"
-          }`}
-        >
-          General
-          {activeSubTab === "general" && (
-            <span className="absolute bottom-0 left-0 right-0 h-px bg-text-primary" />
-          )}
-        </button>
-         <button
-          type="button"
-          onClick={() => setActiveSubTab("appearance")}
-          className={`relative pb-3 text-[13px] font-medium transition-all cursor-pointer ${
-            activeSubTab === "appearance"
-              ? "text-text-primary font-semibold"
-              : "text-text-muted hover:text-text-primary"
-          }`}
-        >
-          Appearance
-          {activeSubTab === "appearance" && (
-            <span className="absolute bottom-0 left-0 right-0 h-px bg-text-primary" />
-          )}
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveSubTab("notifications")}
-          className={`relative pb-3 text-[13px] font-medium transition-all cursor-pointer ${
-            activeSubTab === "notifications"
-              ? "text-text-primary font-semibold"
-              : "text-text-muted hover:text-text-primary"
-          }`}
-        >
-          Notifications
-          {activeSubTab === "notifications" && (
-            <span className="absolute bottom-0 left-0 right-0 h-px bg-text-primary" />
-          )}
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveSubTab("account")}
-          className={`relative pb-3 text-[13px] font-medium transition-all cursor-pointer ${
-            activeSubTab === "account"
-              ? "text-text-primary font-semibold"
-              : "text-text-muted hover:text-text-primary"
-          }`}
-        >
-          Account
-          {activeSubTab === "account" && (
-            <span className="absolute bottom-0 left-0 right-0 h-px bg-text-primary" />
-          )}
-        </button>
+      <div className="flex w-fit max-w-full overflow-x-auto gap-0.5 rounded-full border border-border-subtle bg-bg-secondary/75 p-1 max-sm:w-full max-sm:justify-between hide-scrollbar">
+        {(
+          [
+            { id: "general", label: "General", Icon: Sliders },
+            { id: "appearance", label: "Appearance", Icon: Palette },
+            { id: "notifications", label: "Notifications", Icon: Bell },
+            { id: "account", label: "Account", Icon: User },
+          ] as const
+        ).map(({ id, label, Icon }) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => setActiveSubTab(id)}
+            aria-label={label}
+            title={label}
+            className={`cursor-pointer whitespace-nowrap rounded-full px-3.5 max-sm:px-2.5 max-sm:flex-1 py-1.5 md:py-1 text-[11.5px] font-semibold transition-all duration-150 inline-flex items-center justify-center gap-1.5 ${
+              activeSubTab === id
+                ? "bg-bg-card text-text-primary shadow-xs border border-border-subtle/70 dark:bg-white/10"
+                : "border border-transparent text-text-secondary hover:text-text-primary"
+            }`}
+          >
+            <Icon size={15} className="md:hidden" />
+            <span className="hidden md:inline">{label}</span>
+          </button>
+        ))}
       </div>
 
       {activeSubTab === "appearance" && (
@@ -394,6 +363,18 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
                       </button>
                     );
                   })}
+                </div>
+
+                <div className="mt-2 flex items-center justify-between gap-3 rounded-xl border border-border-subtle bg-bg-primary/40 px-3.5 py-2.5">
+                  <div>
+                    <span className="block text-xs font-semibold text-text-primary">Pure Black (AMOLED)</span>
+                    <span className="block text-[11px] text-text-muted">Use true #000000 black background across all dark themes</span>
+                  </div>
+                  <Toggle
+                    checked={amoledDark}
+                    onChange={() => setAmoledDark(!amoledDark)}
+                    label="Pure Black (AMOLED)"
+                  />
                 </div>
               </div>
             </div>
@@ -585,10 +566,10 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
       {activeSubTab === "general" && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 animate-[fadeIn_0.3s_ease_forwards] items-start">
           <div className="flex flex-col gap-6">
-            <div className={`${BENTO_CARD} border-t-2 border-t-accent-blue`}>
+            <div className={BENTO_CARD}>
               <div className={CARD_HEADER}>
                 <h2 className="flex items-center gap-2.5 text-[13px] font-bold tracking-tight text-text-primary">
-                  <div className="flex h-7 w-7 items-center justify-center rounded-sm bg-accent-blue/20 text-text-primary border border-border-subtle shadow-2xs">
+                  <div className="flex h-7 w-7 items-center justify-center rounded-xl bg-accent-blue/20 text-text-primary border border-border-subtle">
                     <Coins size={14} />
                   </div>
                   Display Currency
@@ -597,13 +578,13 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
               <div className={CARD_BODY}>
                 <div className="max-w-xs">
                   <label className={FIELD_LABEL}>Currency Symbol</label>
-                  <select value={currency} onChange={(e) => setCurrency(e.target.value)} className={SELECT_CLASS}>
-                    {CURRENCIES.map((c) => (
-                      <option key={c.symbol} value={c.symbol}>
-                        {c.label}
-                      </option>
-                    ))}
-                  </select>
+                  <ThemedSelect
+                    value={currency}
+                    onChange={setCurrency}
+                    ariaLabel="Currency Symbol"
+                    className="w-full h-9 text-xs font-mono bg-bg-card"
+                    options={CURRENCIES.map((c) => ({ value: c.symbol, label: c.label }))}
+                  />
                 </div>
                 <p className="text-[11px] leading-relaxed text-text-muted">
                   Changes the symbol shown next to amounts across the dashboard. Amounts themselves are not converted.
@@ -611,10 +592,10 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
               </div>
             </div>
 
-            <div className={`${BENTO_CARD} border-t-2 border-t-accent-yellow`}>
+            <div className={BENTO_CARD}>
               <div className={CARD_HEADER}>
                 <h2 className="flex items-center gap-2.5 text-[13px] font-bold tracking-tight text-text-primary">
-                  <div className="flex h-7 w-7 items-center justify-center rounded-sm bg-accent-yellow/20 text-text-primary border border-border-subtle shadow-2xs">
+                  <div className="flex h-7 w-7 items-center justify-center rounded-xl bg-accent-yellow/20 text-text-primary border border-border-subtle">
                     <CalendarClock size={14} />
                   </div>
                   Income &amp; Pay Cycle
@@ -623,14 +604,16 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
               <div className={CARD_BODY}>
                 <div className="max-w-xs">
                   <label className={FIELD_LABEL}>Payday</label>
-                  <select value={salaryDay} onChange={(e) => setSalaryDay(parseInt(e.target.value, 10))} className={SELECT_CLASS}>
-                    {Array.from({ length: 28 }, (_, i) => i + 1).map((day) => (
-                      <option key={day} value={day}>
-                        {day}
-                        {day === 1 ? "st" : day === 2 ? "nd" : day === 3 ? "rd" : "th"} of month
-                      </option>
-                    ))}
-                  </select>
+                  <ThemedSelect
+                    value={String(salaryDay)}
+                    onChange={(val) => setSalaryDay(parseInt(val, 10))}
+                    ariaLabel="Payday"
+                    className="w-full h-9 text-xs font-mono bg-bg-card"
+                    options={Array.from({ length: 28 }, (_, i) => i + 1).map((day) => ({
+                      value: String(day),
+                      label: `${day}${day === 1 ? "st" : day === 2 ? "nd" : day === 3 ? "rd" : "th"} of month`,
+                    }))}
+                  />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
@@ -762,7 +745,6 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
 
       {activeSubTab === "account" && (
         <div className="flex flex-col gap-6 animate-[fadeIn_0.3s_ease_forwards]">
-          <FriendsDirectory title="Friends & Shared Contacts" />
           {isAdmin && onOpenAdmin && (
             <div className={`${BENTO_CARD} border-t-2 border-t-accent-blue`}>
               <div className={CARD_HEADER}>

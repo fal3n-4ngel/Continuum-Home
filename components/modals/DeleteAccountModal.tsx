@@ -38,13 +38,14 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/45 backdrop-blur-sm apple-backdrop-fade"
+      className="fixed inset-0 z-[99999] flex items-end md:items-center justify-center bg-black/45 backdrop-blur-sm apple-backdrop-fade"
       onClick={onClose}
     >
       <div
-        className="m-4 flex w-full max-w-[420px] flex-col gap-4 rounded-card border border-border-subtle bg-bg-card p-6 shadow-subtle apple-modal-spring"
+        className="md:m-4 flex w-full md:max-w-[420px] flex-col gap-4 rounded-t-2xl md:rounded-2xl border border-border-subtle bg-bg-card px-5 pt-3 pb-[calc(20px+env(safe-area-inset-bottom))] md:p-6 shadow-subtle apple-modal-spring max-h-[88vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
+        <div className="mx-auto h-1 w-10 rounded-full bg-border-hover/70 md:hidden shrink-0" />
         <div className="flex items-center gap-3 border-b border-border-subtle pb-3.5">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xs border border-border-subtle bg-bg-primary text-text-primary">
             <Trash2 size={16} />

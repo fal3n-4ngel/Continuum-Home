@@ -14,7 +14,7 @@ interface AssetSummaryCardsProps {
   todaysPnlPct: number;
 }
 
-const STAT_CARD = "flex flex-col gap-1 rounded-sm border border-border-subtle bg-bg-card p-5 shadow-subtle relative overflow-hidden transition-all duration-150 hover:border-border-hover";
+const STAT_CARD = "flex flex-col gap-1 rounded-card border border-border-subtle bg-bg-card p-5 shadow-subtle relative overflow-hidden transition-all duration-150 hover:border-border-hover";
 const LABEL_MONO = "font-mono text-[10px] font-semibold tracking-[0.8px] text-text-secondary uppercase";
 const STAT_VALUE = "text-[28px] font-bold tracking-tight text-text-primary";
 const STAT_SUBTEXT = "mt-1 text-[11px] text-text-muted";
@@ -33,7 +33,7 @@ export const AssetSummaryCards: React.FC<AssetSummaryCardsProps> = ({
 }) => {
   return (
     <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
-      <div className={`${STAT_CARD} border-t-2 border-t-accent-blue/80`}>
+      <div className={STAT_CARD}>
         <span className={LABEL_MONO}>PORTFOLIO VALUE</span>
         <span className={STAT_VALUE}>{currency}{totalValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
         <span className={STAT_SUBTEXT}>Current market valuation</span>
@@ -41,14 +41,14 @@ export const AssetSummaryCards: React.FC<AssetSummaryCardsProps> = ({
           <DollarSign className="h-full w-full" />
         </div>
       </div>
-      <div className={`${STAT_CARD} border-t-2 border-t-text-primary/60`}>
+      <div className={STAT_CARD}>
         <span className={LABEL_MONO}>TOTAL INVESTED</span>
         <span className={STAT_VALUE}>{currency}{totalInvested.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
         <span className={STAT_SUBTEXT}>Total net capital inputs</span>
       </div>
-      <div className={`${STAT_CARD} border-t-2 ${totalProfit >= 0 ? "border-t-[#2e7d32]/70" : "border-t-[#b3666b]/80"}`}>
+      <div className={STAT_CARD}>
         <span className={LABEL_MONO}>UNREALIZED P&amp;L</span>
-        <span className={STAT_VALUE} style={{ color: totalProfit >= 0 ? "#2e7d32" : "#b3666b" }}>
+        <span className={`${STAT_VALUE} ${totalProfit >= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-rose-700 dark:text-rose-400"}`}>
           {totalProfit >= 0 ? "+" : ""}{currency}{totalProfit.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
         </span>
         <div className="mt-1.5 flex items-center gap-1.5">

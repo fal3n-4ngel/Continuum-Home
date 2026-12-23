@@ -62,13 +62,14 @@ export const CalendarSyncModal: React.FC<CalendarSyncModalProps> = ({ isOpen, on
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center bg-text-primary/40 backdrop-blur-[4px] p-4"
+      className="fixed inset-0 z-[9999] flex items-end md:items-center justify-center bg-black/45 backdrop-blur-sm md:p-4"
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-[460px] rounded-card border border-border-subtle bg-bg-card p-6 shadow-2xl flex flex-col gap-4"
+        className="relative w-full md:max-w-[460px] rounded-t-2xl md:rounded-2xl border border-border-subtle bg-bg-card px-5 pt-3 pb-[calc(20px+env(safe-area-inset-bottom))] md:p-6 shadow-2xl flex flex-col gap-4 max-h-[88vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
+        <div className="mx-auto h-1 w-10 rounded-full bg-border-hover/70 md:hidden shrink-0" />
         <div className="flex items-center justify-between border-b border-border-subtle pb-3">
           <div className="flex items-center gap-2">
             <Calendar className="h-4 w-4 text-accent-terracotta" />

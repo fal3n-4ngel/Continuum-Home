@@ -410,11 +410,19 @@ export const MediaDetailsModal: React.FC<MediaDetailsModalProps> = ({ item, onCl
   }, [item, user.idToken]);
 
   return (
-    <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/45 backdrop-blur-sm apple-backdrop-fade">
-      <div className="flex w-[500px] max-w-[90%] flex-col gap-4 rounded-card border border-border-subtle bg-bg-card p-6 shadow-2xl text-text-primary relative max-h-[85vh] overflow-y-auto apple-modal-spring">
+    <div
+      className="fixed inset-0 z-[1000] flex items-end md:items-center justify-center bg-black/45 backdrop-blur-sm apple-backdrop-fade"
+      onClick={onClose}
+    >
+      <div
+        className="flex w-full md:w-[500px] md:max-w-[90%] flex-col gap-4 rounded-t-2xl md:rounded-2xl border border-border-subtle bg-bg-card px-5 pt-3 pb-[calc(20px+env(safe-area-inset-bottom))] md:p-6 shadow-2xl text-text-primary relative max-h-[88vh] overflow-y-auto apple-modal-spring"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mx-auto h-1 w-10 rounded-full bg-border-hover/70 md:hidden shrink-0" />
         <button
           onClick={onClose}
-          className="absolute top-4.5 right-4.5 cursor-pointer border-none bg-transparent p-1 text-base text-text-secondary hover:text-text-primary transition-colors"
+          aria-label="Close"
+          className="absolute top-3.5 right-4 cursor-pointer border-none bg-transparent p-1.5 text-base text-text-secondary hover:text-text-primary transition-colors"
         >
           ✕
         </button>

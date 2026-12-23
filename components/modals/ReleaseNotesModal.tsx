@@ -47,11 +47,11 @@ export const ReleaseNotesModal: React.FC<ReleaseNotesModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="release-notes-title"
-      className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm apple-backdrop-fade"
+      className="fixed inset-0 z-[9999] flex items-end md:items-center justify-center bg-black/50 md:p-4 backdrop-blur-sm apple-backdrop-fade"
       onClick={onClose}
     >
       <div
-        className="flex max-h-[88vh] w-full max-w-[560px] flex-col overflow-hidden rounded-sm border border-border-subtle bg-bg-card shadow-2xl apple-modal-spring"
+        className="flex max-h-[88vh] w-full md:max-w-[560px] flex-col overflow-hidden rounded-t-2xl md:rounded-2xl border border-border-subtle bg-bg-card shadow-2xl apple-modal-spring pb-[env(safe-area-inset-bottom)] md:pb-0"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4 border-b border-border-subtle p-6 pb-4 bg-bg-primary/40">

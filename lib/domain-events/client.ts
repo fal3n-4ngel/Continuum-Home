@@ -12,7 +12,6 @@ const MAX_QUEUED_EVENTS = 50;
 const ALERT_THROTTLE_MS = 15 * 60 * 1000;
 
 let mutedUntil = 0;
-let lastWarnSentAt = 0;
 let lastAlertSentAt = 0;
 const recentEvents = new Map<string, number>();
 const DUP_WINDOW_MS = 500;
@@ -42,31 +41,6 @@ function queueFailedEvent(event: DomainEvent): void {
     }
     pendingEvents.push(event);
   }
-}
-
-function triggerColdStartWarn(
-  endpoint: string,
-  event: DomainEvent,
-  reason: string,
-  status: number
-): void {
-  const now = Date.now();
-  if (now - lastWarnSentAt < ALERT_THROTTLE_MS) return;
-  lastWarnSentAt = now;
-
-  notifyError({
-    context: "Monolith Domain Event Postback (Cold Start)",
-    error: new Error(`Initial postback attempt failed, retrying: ${reason}`),
-    status,
-    isCritical: false,
-    userId: event.userId,
-    userEmail: event.userEmail ?? null,
-    extraFields: {
-      Endpoint: endpoint,
-      "Failed Event": event.eventType,
-      Attempt: "1/2 (Retrying)",
-    },
-  });
 }
 
 function triggerPostbackAlert(
@@ -199,9 +173,8 @@ async function dispatchPostback(event: DomainEvent): Promise<boolean> {
     return false;
   }
 
-  // First attempt failed with transient/cold-start error: emit non-critical warning and retry once
+  // First attempt failed with transient/cold-start error: retry once silently before alerting
   if (verbose) console.warn("[DomainEvent] Cold-start / transient attempt failed, retrying:", first.reason);
-  triggerColdStartWarn(endpoint, event, first.reason, first.status);
 
   await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
 
@@ -243,7 +216,6 @@ export function getPendingDomainEventsCount(): number {
 
 export function resetDomainEventStateForTesting(): void {
   pendingEvents.length = 0;
-  lastWarnSentAt = 0;
   lastAlertSentAt = 0;
   mutedUntil = 0;
   recentEvents.clear();

@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { AssetRow } from "./AssetRow";
 import { AssetSummaryCards } from "./AssetSummaryCards";
+import { ThemedSelect } from "@/components/ui/ThemedSelect";
 
 interface InvestmentsTabProps {
   investments: InvestmentAsset[];
@@ -58,14 +59,14 @@ interface InvestmentsTabProps {
   selectSuggestion: (s: InvestmentQuote) => void;
 }
 
-const STAT_CARD = "flex flex-col gap-1 rounded-sm border border-border-subtle bg-bg-card p-5 shadow-subtle relative overflow-hidden transition-all duration-150 hover:border-border-hover";
+const STAT_CARD = "flex flex-col gap-1 rounded-card border border-border-subtle bg-bg-card p-5 shadow-subtle relative overflow-hidden transition-all duration-150 hover:border-border-hover";
 const LABEL_MONO = "font-mono text-[10px] font-semibold tracking-[0.8px] text-text-secondary uppercase";
 const STAT_VALUE = "text-[28px] font-bold tracking-tight text-text-primary";
 const STAT_SUBTEXT = "mt-1 text-[11px] text-text-muted";
-const BENTO_CARD = "rounded-sm border border-border-subtle bg-bg-card p-6 shadow-subtle";
-const BTN_PRIMARY = "cursor-pointer rounded-sm border border-accent-terracotta bg-accent-terracotta px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider text-[#FAF8F5] shadow-xs transition-all duration-150 hover:opacity-90 disabled:opacity-50";
-const BTN_SECONDARY = "cursor-pointer rounded-sm border border-border-subtle bg-bg-card px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider text-text-primary shadow-2xs transition-all duration-150 hover:bg-bg-primary hover:border-border-hover disabled:opacity-50";
-const INPUT_CLASS = "w-full rounded-sm border border-border-subtle bg-bg-card px-3.5 py-2 font-mono text-xs font-medium text-text-primary outline-none transition-all duration-150 focus:border-accent-terracotta shadow-2xs";
+const BENTO_CARD = "rounded-card border border-border-subtle bg-bg-card p-5 md:p-6 shadow-subtle";
+const BTN_PRIMARY = "cursor-pointer rounded-full border border-text-primary bg-text-primary px-4 py-2 text-xs font-semibold text-bg-primary shadow-xs transition-all duration-150 hover:opacity-90 active:scale-[0.97] disabled:opacity-50";
+const BTN_SECONDARY = "cursor-pointer rounded-full border border-border-subtle bg-bg-card px-4 py-2 text-xs font-semibold text-text-primary shadow-2xs transition-all duration-150 hover:bg-bg-primary hover:border-border-hover disabled:opacity-50";
+const INPUT_CLASS = "w-full rounded-xl border border-border-subtle bg-bg-card px-3.5 py-2 text-base md:text-[13px] font-medium text-text-primary outline-none transition-all duration-150 focus:border-border-hover shadow-2xs";
 const LEDGER_TH = "border-b border-border-subtle bg-bg-card px-3.5 py-3.5 font-mono text-[10px] font-bold tracking-[0.8px] text-text-secondary uppercase";
 const LEDGER_TD = "border-b border-border-subtle px-3.5 py-4 align-middle text-[13px] text-text-primary";
 
@@ -450,17 +451,17 @@ export const InvestmentsTab: React.FC<InvestmentsTabProps> = ({
 
   return (
     <div className="flex flex-col gap-6 animate-[fadeIn_0.4s_cubic-bezier(0.16,1,0.3,1)_forwards]">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-serif text-3xl italic font-medium tracking-wide text-text-primary">Wealth & Portfolio Management</h1>
-          <p className="mt-1 text-xs text-text-secondary">
+          <h1 className="hidden md:block text-2xl font-bold tracking-tight text-text-primary">Wealth & Portfolio</h1>
+          <p className="hidden md:block mt-0.5 text-xs text-text-secondary">
             Manage your holdings, learn investment principles, and optimize asset allocation.
           </p>
         </div>
         <button
           onClick={updateMarketPrices}
           disabled={isUpdatingPrices || holdingsCount === 0}
-          className={`${BTN_PRIMARY} flex items-center gap-1.5 px-4 py-2 text-xs`}
+          className={`${BTN_PRIMARY} flex items-center gap-1.5 px-4 py-2 text-xs max-md:w-full max-md:justify-center`}
         >
           <RotateCw className={`h-3.5 w-3.5 ${isUpdatingPrices ? "animate-spin" : ""}`} />
           {isUpdatingPrices ? "Updating Market..." : "Sync Live Prices"}
@@ -480,8 +481,8 @@ export const InvestmentsTab: React.FC<InvestmentsTabProps> = ({
         todaysPnlPct={todaysPnlPct}
       />
 
-      <div className="grid grid-cols-[1.3fr_1fr] gap-5 max-md:grid-cols-1">
-        <div className={`${BENTO_CARD} border-t-2 border-t-accent-blue/80`}>
+      <div className="grid grid-cols-1 lg:grid-cols-[1.3fr_1fr] gap-5">
+        <div className={BENTO_CARD}>
           <div className="flex items-center justify-between border-b border-border-subtle pb-3 mb-4">
             <h2 className="text-[14px] font-bold tracking-tight text-text-primary flex items-center gap-1.5">
               <Compass className="h-4.5 w-4.5 text-text-secondary" /> Current Asset Allocation
@@ -578,7 +579,7 @@ export const InvestmentsTab: React.FC<InvestmentsTabProps> = ({
           )}
         </div>
 
-        <div className={`${BENTO_CARD} border-t-2 border-t-[#2e7d32]/70`}>
+        <div className={BENTO_CARD}>
           <div className="flex items-center justify-between border-b border-border-subtle pb-3 mb-4">
             <div className="flex items-center gap-1 rounded-full bg-bg-secondary p-1 border border-border-subtle/40 shadow-2xs">
               <button
@@ -729,8 +730,8 @@ export const InvestmentsTab: React.FC<InvestmentsTabProps> = ({
         </div>
       </div>
 
-      <div className="grid grid-cols-[290px_1fr] items-start gap-5 max-md:grid-cols-1">
-        <div className={`${BENTO_CARD} relative border-t-2 border-t-text-primary/60`}>
+      <div className="grid grid-cols-1 xl:grid-cols-[290px_1fr] items-start gap-5">
+        <div className={`${BENTO_CARD} relative`}>
           <div className="flex items-center gap-1.5 border-b border-border-subtle pb-3 mb-4">
             <Plus className="h-4.5 w-4.5 text-text-secondary" />
             <span className={LABEL_MONO}>Add Investment</span>
@@ -781,20 +782,22 @@ export const InvestmentsTab: React.FC<InvestmentsTabProps> = ({
 
             <div className="flex flex-col gap-1">
               <span className="text-[10px] font-semibold text-text-secondary uppercase px-0.5">Asset Category</span>
-              <select
+              <ThemedSelect
                 value={invCategory}
-                onChange={(e) => setInvCategory(e.target.value as InvestmentCategory)}
-                className={`${INPUT_CLASS} cursor-pointer text-xs`}
-              >
-                <option value="equity">Equity (Stocks)</option>
-                <option value="mutual_fund">Mutual Fund</option>
-                <option value="sip">SIP (Recurring MF)</option>
-                <option value="fixed_deposit">Fixed Deposit (FD)</option>
-                <option value="cash">Cash / Savings</option>
-                <option value="crypto">Cryptocurrency</option>
-                <option value="gold">Gold</option>
-                <option value="other">Other Asset</option>
-              </select>
+                onChange={(val) => setInvCategory(val as InvestmentCategory)}
+                ariaLabel="Asset Category"
+                className="h-9 text-xs font-medium bg-bg-card"
+                options={[
+                  { value: "equity", label: "Equity (Stocks)" },
+                  { value: "mutual_fund", label: "Mutual Fund" },
+                  { value: "sip", label: "SIP (Recurring MF)" },
+                  { value: "fixed_deposit", label: "Fixed Deposit (FD)" },
+                  { value: "cash", label: "Cash / Savings" },
+                  { value: "crypto", label: "Cryptocurrency" },
+                  { value: "gold", label: "Gold" },
+                  { value: "other", label: "Other Asset" },
+                ]}
+              />
             </div>
 
             <div className="flex flex-col gap-1">
@@ -857,15 +860,16 @@ export const InvestmentsTab: React.FC<InvestmentsTabProps> = ({
 
                 <div className="flex flex-col gap-1">
                   <span className="text-[10px] font-semibold text-text-secondary uppercase px-0.5">Compounding Frequency</span>
-                  <select
+                  <ThemedSelect
                     value={invCompounding}
-                    onChange={(e) => setInvCompounding(e.target.value as FdCompounding)}
-                    className={`${INPUT_CLASS} cursor-pointer text-xs`}
-                  >
-                    {(Object.keys(FD_COMPOUNDING_LABELS) as FdCompounding[]).map((key) => (
-                      <option key={key} value={key}>{FD_COMPOUNDING_LABELS[key]}</option>
-                    ))}
-                  </select>
+                    onChange={(val) => setInvCompounding(val as FdCompounding)}
+                    ariaLabel="Compounding Frequency"
+                    className="h-9 text-xs font-medium bg-bg-card"
+                    options={(Object.keys(FD_COMPOUNDING_LABELS) as FdCompounding[]).map((key) => ({
+                      value: key,
+                      label: FD_COMPOUNDING_LABELS[key],
+                    }))}
+                  />
                 </div>
 
                 {invAmount && invInterestRate && invStartDate && invMaturityDate && (
@@ -967,7 +971,7 @@ export const InvestmentsTab: React.FC<InvestmentsTabProps> = ({
         </div>
 
         <div className="flex flex-col gap-5 overflow-hidden">
-          <div className={`${BENTO_CARD} p-5 border-t-2 border-t-[#e39282]/80`}>
+          <div className={`${BENTO_CARD} p-5`}>
             <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border-subtle pb-3.5 mb-4">
               <div className="flex items-center gap-2">
                 <span className={LABEL_MONO}>Active Holdings Ledger</span>
@@ -983,18 +987,19 @@ export const InvestmentsTab: React.FC<InvestmentsTabProps> = ({
                     onChange={(e) => setHoldingSearch(e.target.value)}
                     className={`${INPUT_CLASS} !w-[150px] max-md:!w-auto max-md:flex-1 py-1 text-xs`}
                   />
-                  <select
+                  <ThemedSelect
                     value={holdingCategoryFilter}
-                    onChange={(e) => setHoldingCategoryFilter(e.target.value as "all" | InvestmentCategory)}
-                    className={`${INPUT_CLASS} !w-auto cursor-pointer py-1 text-xs`}
-                  >
-                    <option value="all">All Categories</option>
-                    {Array.from(new Set(activeInvestments.map((a) => a.category))).map((cat) => (
-                      <option key={cat} value={cat}>
-                        {categoryLabels[cat] || cat}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(val) => setHoldingCategoryFilter(val as "all" | InvestmentCategory)}
+                    ariaLabel="Filter holdings by category"
+                    className="h-8 rounded-full px-3 py-0.5 text-xs font-medium bg-bg-card"
+                    options={[
+                      { value: "all", label: "All Categories" },
+                      ...Array.from(new Set(activeInvestments.map((a) => a.category))).map((cat) => ({
+                        value: cat,
+                        label: categoryLabels[cat] || cat,
+                      })),
+                    ]}
+                  />
                 </div>
               )}
             </div>
@@ -1063,7 +1068,7 @@ export const InvestmentsTab: React.FC<InvestmentsTabProps> = ({
           </div>
 
           {soldInvestments.length > 0 && (
-            <div className={`${BENTO_CARD} p-5 border-t-2 border-t-[#2e7d32]/70`}>
+            <div className={`${BENTO_CARD} p-5`}>
               <div className="flex items-center justify-between border-b border-border-subtle pb-3.5 mb-4">
                 <div className="flex items-center gap-2">
                   <span className="rounded-full bg-[#E6F4EA] border border-[#2e7d32]/20 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#2e7d32] uppercase">Realized History</span>

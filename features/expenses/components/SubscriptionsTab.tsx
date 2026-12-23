@@ -6,6 +6,7 @@ import { getOwnerSubscriptionCost, getSubLogoUrl } from "@/lib/finance";
 import { isValidEmail } from "@/lib/firebase/validate";
 import { useExpensesStore } from "@/lib/stores/expenses-store";
 import { CalendarSyncModal } from "@/components/modals/CalendarSyncModal";
+import { ThemedSelect } from "@/components/ui/ThemedSelect";
 
 const DEFAULT_SUB_CATEGORIES = [
   "Subscriptions",
@@ -63,13 +64,13 @@ interface SubscriptionsTabProps {
   isFetchingSubscriptions: boolean;
 }
 
-const STAT_CARD = "flex flex-col gap-1 rounded-card border border-border-subtle bg-bg-card p-5 shadow-subtle relative overflow-hidden transition-all duration-200 hover:shadow-hover hover:-translate-y-0.5";
+const STAT_CARD = "flex flex-col gap-1 rounded-card border border-border-subtle bg-bg-card p-5 shadow-subtle relative overflow-hidden transition-all duration-200 hover:shadow-hover";
 const LABEL_MONO = "font-mono text-[10px] font-semibold tracking-[0.8px] text-text-secondary uppercase";
 const STAT_VALUE = "text-[28px] font-bold tracking-[-0.5px] text-text-primary";
 const STAT_SUBTEXT = "mt-1 text-[11px] text-text-muted";
-const BENTO_CARD = "rounded-card border border-border-subtle bg-bg-card p-6 shadow-subtle";
+const BENTO_CARD = "rounded-card border border-border-subtle bg-bg-card p-5 md:p-6 shadow-subtle";
 const BTN_PRIMARY = "rounded-full border border-text-primary bg-text-primary px-4 py-2 text-[13px] font-semibold text-bg-primary transition-all duration-200 hover:opacity-90";
-const INPUT_CLASS = "rounded-lg border border-border-subtle bg-bg-card px-3 py-2 text-[13px] text-text-primary outline-none transition-all duration-200 focus:border-border-hover focus:shadow-focus";
+const INPUT_CLASS = "rounded-xl border border-border-subtle bg-bg-card px-3 py-2 text-base md:text-[13px] text-text-primary outline-none transition-all duration-200 focus:border-border-hover focus:shadow-focus";
 
 interface FamilyMembersEditorProps {
   members: FamilyMember[];
@@ -394,52 +395,49 @@ export const SubscriptionsTab: React.FC<SubscriptionsTabProps> = ({
     setEditingSubId(null);
   };
 
+  const monthlyBurn = subscriptions.filter((s) => s.type !== "income").reduce((acc, sub) => {
+    const ownerCost = getOwnerSubscriptionCost(sub);
+    return acc + (sub.billingCycle === "yearly" ? ownerCost / 12 : ownerCost);
+  }, 0);
+  const yearlyTotal = subscriptions.filter((s) => s.type !== "income").reduce((acc, sub) => {
+    const ownerCost = getOwnerSubscriptionCost(sub);
+    return acc + (sub.billingCycle === "yearly" ? ownerCost : ownerCost * 12);
+  }, 0);
+  const nextSub = subscriptions.length > 0
+    ? subscriptions.slice().sort((a, b) => new Date(a.nextBillingDate).getTime() - new Date(b.nextBillingDate).getTime())[0]
+    : null;
+  const nextDueDays = nextSub ? Math.ceil((new Date(nextSub.nextBillingDate).getTime() - now) / 86400000) : null;
+
   return (
-    <div className="flex flex-col gap-6 animate-[fadeIn_0.4s_cubic-bezier(0.16,1,0.3,1)_forwards]"><h1 className="font-serif text-3xl italic font-medium tracking-wide text-text-primary mb-2">Active Subscriptions</h1>
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-4 max-md:grid-cols-2 max-md:gap-2.5">
-        <div className={STAT_CARD}>
-          <span className={LABEL_MONO}>Monthly Burn</span>
-          <span className={STAT_VALUE}>
-            {currency}{subscriptions.filter((s) => s.type !== "income").reduce((acc, sub) => {
-              const ownerCost = getOwnerSubscriptionCost(sub);
-              return acc + (sub.billingCycle === "yearly" ? ownerCost / 12 : ownerCost);
-            }, 0).toFixed(0)}
-          </span>
-          <span className={STAT_SUBTEXT}>per month (your share)</span>
-        </div>
-        <div className={STAT_CARD}>
-          <span className={LABEL_MONO}>Yearly Total</span>
-          <span className={STAT_VALUE}>
-            {currency}{subscriptions.filter((s) => s.type !== "income").reduce((acc, sub) => {
-              const ownerCost = getOwnerSubscriptionCost(sub);
-              return acc + (sub.billingCycle === "yearly" ? ownerCost : ownerCost * 12);
-            }, 0).toFixed(0)}
-          </span>
-          <span className={STAT_SUBTEXT}>annual commitment</span>
-        </div>
-        <div className={STAT_CARD}>
-          <span className={LABEL_MONO}>Active Plans</span>
-          <span className={STAT_VALUE}>{subscriptions.length}</span>
-          <span className={STAT_SUBTEXT}>subscriptions tracked</span>
-        </div>
-        <div className={STAT_CARD}>
-          <span className={LABEL_MONO}>Next Due</span>
-          <span className={`${STAT_VALUE} mt-2 overflow-hidden text-ellipsis whitespace-nowrap text-lg`}>
-            {(() => {
-              if (subscriptions.length === 0) return "—";
-              const next = subscriptions.slice().sort((a, b) => new Date(a.nextBillingDate).getTime() - new Date(b.nextBillingDate).getTime())[0];
-              return next?.name ?? "—";
-            })()}
-          </span>
-          <span className={STAT_SUBTEXT}>
-            {(() => {
-              if (subscriptions.length === 0) return "";
-              const next = subscriptions.slice().sort((a, b) => new Date(a.nextBillingDate).getTime() - new Date(b.nextBillingDate).getTime())[0];
-              if (!next) return "";
-              const d = Math.ceil((new Date(next.nextBillingDate).getTime() - now) / 86400000);
-              return d === 0 ? "due today" : `in ${d} day${d === 1 ? "" : "s"}`;
-            })()}
-          </span>
+    <div className="flex flex-col gap-5 animate-[fadeIn_0.4s_cubic-bezier(0.16,1,0.3,1)_forwards]">
+      <h1 className="hidden md:block text-2xl font-bold tracking-tight text-text-primary">Active Subscriptions</h1>
+      <div className="rounded-card border border-border-subtle bg-bg-card p-4 md:p-5 shadow-subtle">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span className={LABEL_MONO}>Monthly Burn (Your Share)</span>
+            <div className="mt-1 text-3xl font-bold tracking-tight tabular-nums text-amber-700 dark:text-amber-400">
+              {currency}{monthlyBurn.toFixed(0)}
+            </div>
+          </div>
+          <div className="grid grid-cols-3 gap-4 sm:gap-6">
+            <div>
+              <span className="block font-mono text-[9.5px] uppercase tracking-wider text-text-muted">Yearly</span>
+              <span className="mt-0.5 block text-lg font-bold tabular-nums text-text-primary">{currency}{yearlyTotal.toFixed(0)}</span>
+            </div>
+            <div>
+              <span className="block font-mono text-[9.5px] uppercase tracking-wider text-text-muted">Plans</span>
+              <span className="mt-0.5 block text-lg font-bold tabular-nums text-emerald-700 dark:text-emerald-400">{subscriptions.length}</span>
+            </div>
+            <div className="min-w-0">
+              <span className="block font-mono text-[9.5px] uppercase tracking-wider text-text-muted">Next Due</span>
+              <span className="mt-0.5 block truncate text-sm font-bold text-text-primary">{nextSub?.name ?? "—"}</span>
+              {nextDueDays !== null && (
+                <span className={`block font-mono text-[10px] ${nextDueDays <= 3 ? "text-amber-700 dark:text-amber-400 font-semibold" : "text-text-muted"}`}>
+                  {nextDueDays === 0 ? "due today" : `in ${nextDueDays}d`}
+                </span>
+              )}
+            </div>
+          </div>
         </div>
       </div>
 
@@ -482,10 +480,16 @@ export const SubscriptionsTab: React.FC<SubscriptionsTabProps> = ({
           </div>
           <div className="col-span-1 md:col-span-1 flex flex-col gap-1.5">
             <span className="text-[10px] font-semibold text-text-secondary uppercase md:hidden">Cycle</span>
-            <select value={subCycle} onChange={(e) => setSubCycle(e.target.value as "monthly" | "yearly")} className={`${INPUT_CLASS} cursor-pointer w-full`}>
-              <option value="monthly">Monthly</option>
-              <option value="yearly">Yearly</option>
-            </select>
+            <ThemedSelect
+              value={subCycle}
+              onChange={(val) => setSubCycle(val as "monthly" | "yearly")}
+              ariaLabel="Billing Cycle"
+              className="w-full h-[38px] text-[13px] bg-bg-card"
+              options={[
+                { value: "monthly", label: "Monthly" },
+                { value: "yearly", label: "Yearly" },
+              ]}
+            />
           </div>
           <div className="col-span-1 md:col-span-1 flex flex-col gap-1.5">
             <span className="text-[10px] font-semibold text-text-secondary uppercase md:hidden">Next Due</span>
@@ -497,24 +501,28 @@ export const SubscriptionsTab: React.FC<SubscriptionsTabProps> = ({
           {(setSubType || setSubAutoPost || setSubCategory) && (
             <div className="col-span-2 md:col-span-6 mt-1 flex flex-wrap items-center gap-3 text-xs text-text-secondary">
               {setSubType && (
-                <select value={subType} onChange={(e) => setSubType(e.target.value as "expense" | "income")} className={`${INPUT_CLASS} py-1.5 text-xs`}>
-                  <option value="expense">Recurring Expense</option>
-                  <option value="income">Recurring Income / Salary</option>
-                </select>
+                <ThemedSelect
+                  value={subType}
+                  onChange={(val) => setSubType(val as "expense" | "income")}
+                  ariaLabel="Subscription Type"
+                  className="h-8 text-xs bg-bg-card"
+                  options={[
+                    { value: "expense", label: "Recurring Expense" },
+                    { value: "income", label: "Recurring Income / Salary" },
+                  ]}
+                />
               )}
               {setSubCategory && (
-                <select
+                <ThemedSelect
                   value={subCategory}
-                  onChange={(e) => setSubCategory(e.target.value)}
-                  className={`${INPUT_CLASS} cursor-pointer py-1.5 text-xs`}
-                >
-                  <option value="">Category (optional)</option>
-                  {categoryOptions.map((cat) => (
-                    <option key={cat} value={cat}>
-                      {cat}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setSubCategory}
+                  ariaLabel="Subscription Category"
+                  className="h-8 text-xs bg-bg-card"
+                  options={[
+                    { value: "", label: "Category (optional)" },
+                    ...categoryOptions.map((cat) => ({ value: cat, label: cat })),
+                  ]}
+                />
               )}
               {setSubAutoPost && (
                 <label className="flex cursor-pointer items-center gap-1.5 select-none">
@@ -555,7 +563,7 @@ export const SubscriptionsTab: React.FC<SubscriptionsTabProps> = ({
         </form>
       </div>
 
-      <div className="grid grid-cols-[1fr_300px] items-start gap-6 max-md:grid-cols-1">
+      <div className="grid grid-cols-1 xl:grid-cols-[1fr_300px] items-start gap-6">
         <div className="flex flex-col gap-6 min-w-0">
           <div className={BENTO_CARD}>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
@@ -657,14 +665,16 @@ export const SubscriptionsTab: React.FC<SubscriptionsTabProps> = ({
                         required
                         className={`${INPUT_CLASS} py-1.5 text-xs`}
                       />
-                      <select
+                      <ThemedSelect
                         value={editDraft.billingCycle}
-                        onChange={(e) => setEditDraft((prev) => ({ ...prev, billingCycle: e.target.value as "monthly" | "yearly" }))}
-                        className={`${INPUT_CLASS} cursor-pointer py-1.5 text-xs`}
-                      >
-                        <option value="monthly">Monthly</option>
-                        <option value="yearly">Yearly</option>
-                      </select>
+                        onChange={(val) => setEditDraft((prev) => ({ ...prev, billingCycle: val as "monthly" | "yearly" }))}
+                        ariaLabel="Edit Billing Cycle"
+                        className="h-8 text-xs bg-bg-card"
+                        options={[
+                          { value: "monthly", label: "Monthly" },
+                          { value: "yearly", label: "Yearly" },
+                        ]}
+                      />
                       <input
                         type="date"
                         lang="en-CA"
@@ -676,26 +686,26 @@ export const SubscriptionsTab: React.FC<SubscriptionsTabProps> = ({
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-2.5">
                       <div className="flex flex-wrap items-center gap-2.5 text-xs text-text-secondary">
-                        <select
+                        <ThemedSelect
                           value={editDraft.type}
-                          onChange={(e) => setEditDraft((prev) => ({ ...prev, type: e.target.value as "expense" | "income" }))}
-                          className={`${INPUT_CLASS} cursor-pointer py-1.5 text-xs`}
-                        >
-                          <option value="expense">Recurring Expense</option>
-                          <option value="income">Recurring Income / Salary</option>
-                        </select>
-                        <select
+                          onChange={(val) => setEditDraft((prev) => ({ ...prev, type: val as "expense" | "income" }))}
+                          ariaLabel="Edit Subscription Type"
+                          className="h-8 text-xs bg-bg-card"
+                          options={[
+                            { value: "expense", label: "Recurring Expense" },
+                            { value: "income", label: "Recurring Income / Salary" },
+                          ]}
+                        />
+                        <ThemedSelect
                           value={editDraft.category}
-                          onChange={(e) => setEditDraft((prev) => ({ ...prev, category: e.target.value }))}
-                          className={`${INPUT_CLASS} cursor-pointer py-1.5 text-xs`}
-                        >
-                          <option value="">Category (optional)</option>
-                          {categoryOptions.map((cat) => (
-                            <option key={cat} value={cat}>
-                              {cat}
-                            </option>
-                          ))}
-                        </select>
+                          onChange={(val) => setEditDraft((prev) => ({ ...prev, category: val }))}
+                          ariaLabel="Edit Subscription Category"
+                          className="h-8 text-xs bg-bg-card"
+                          options={[
+                            { value: "", label: "Category (optional)" },
+                            ...categoryOptions.map((cat) => ({ value: cat, label: cat })),
+                          ]}
+                        />
                         <label className="flex cursor-pointer items-center gap-1.5 select-none">
                           <input
                             type="checkbox"

@@ -49,7 +49,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({ confirmDlg, setConfi
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.18, ease: "easeOut" }}
-          className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/45 backdrop-blur-sm"
+          className="fixed inset-0 z-[99999] flex items-end md:items-center justify-center bg-black/45 backdrop-blur-sm"
           onClick={() => setConfirmDlg((prev) => ({ ...prev, isOpen: false }))}
         >
           <motion.div
@@ -58,13 +58,14 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({ confirmDlg, setConfi
             aria-modal="true"
             aria-labelledby="confirm-modal-title"
             aria-describedby="confirm-modal-description"
-            initial={{ opacity: 0, scale: 0.95, y: 8 }}
+            initial={{ opacity: 0, scale: 0.96, y: 16 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: 6 }}
-            transition={{ type: "spring", bounce: 0, duration: 0.28 }}
-            className="m-4 flex w-full max-w-[400px] flex-col gap-4 rounded-card border border-border-subtle bg-bg-card p-7 shadow-subtle"
+            exit={{ opacity: 0, scale: 0.97, y: 12 }}
+            transition={{ type: "spring", bounce: 0, duration: 0.25 }}
+            className="m-0 md:m-4 flex w-full md:max-w-[400px] flex-col gap-4 rounded-t-2xl md:rounded-card border border-border-subtle bg-bg-card px-5 pt-3 pb-[calc(20px+env(safe-area-inset-bottom))] md:p-7 shadow-subtle"
             onClick={(e) => e.stopPropagation()}
           >
+            <div className="mx-auto h-1 w-10 rounded-full bg-border-hover/70 md:hidden" />
             <div className="flex items-start gap-3.5">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xs" style={{ backgroundColor: iconBg }}>
                 {tone === "danger" && (

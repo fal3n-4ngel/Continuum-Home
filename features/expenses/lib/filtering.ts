@@ -164,6 +164,33 @@ export interface DailyTrendOptions {
   endDate?: string;
 }
 
+const RECURRING_CATEGORIES = new Set(["rent", "housing", "subscriptions", "subscription"]);
+
+/** Returns true for rent, housing, or subscription-linked recurring expenses. */
+export function isRecurringExpense(
+  expense: Expense,
+  subscriptions: Array<{ name?: string | null }> = []
+): boolean {
+  const cat = (expense.category || "").trim().toLowerCase();
+  if (RECURRING_CATEGORIES.has(cat)) return true;
+
+  const notes = (expense.notes || "").toLowerCase();
+  if (notes.includes("logged automatically from subscription") || notes.includes("recurring")) {
+    return true;
+  }
+
+  if (expense.tags?.some((t) => RECURRING_CATEGORIES.has(t.trim().toLowerCase()) || t.trim().toLowerCase() === "recurring")) {
+    return true;
+  }
+
+  const title = (expense.title || "").trim().toLowerCase();
+  if (title && subscriptions.some((s) => s.name && title.includes(s.name.trim().toLowerCase()))) {
+    return true;
+  }
+
+  return false;
+}
+
 export function calculateDailyTrend(
   expenses: Expense[],
   options: DailyTrendOptions = {}

@@ -26,13 +26,14 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/45 p-4 backdrop-blur-sm apple-backdrop-fade"
+      className="fixed inset-0 z-[9999] flex items-end md:items-center justify-center bg-black/45 md:p-4 backdrop-blur-sm apple-backdrop-fade"
       onClick={() => setShowOnboarding(false)}
     >
       <div
-        className="flex max-h-[88vh] w-full max-w-[540px] flex-col gap-5 overflow-y-auto rounded-sm border border-border-subtle bg-bg-card p-6 sm:p-7 shadow-subtle apple-modal-spring"
+        className="flex max-h-[88vh] w-full md:max-w-[540px] flex-col gap-5 overflow-y-auto rounded-t-2xl md:rounded-2xl border border-border-subtle bg-bg-card px-5 pt-3 pb-[calc(20px+env(safe-area-inset-bottom))] md:p-7 shadow-subtle apple-modal-spring"
         onClick={(e) => e.stopPropagation()}
       >
+        <div className="mx-auto h-1 w-10 rounded-full bg-border-hover/70 md:hidden shrink-0" />
         <div className="flex items-start justify-between gap-4 border-b border-border-subtle pb-4">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm border border-border-subtle bg-bg-secondary text-text-primary shadow-2xs">

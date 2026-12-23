@@ -35,7 +35,7 @@ export function LogoMark({ size = 22, color, className }: LogoMarkProps) {
   const cell = (size - gap * 3) / 2;
   const r = size * 0.14;
   const primary = color ?? "var(--text-primary, #26211F)";
-  const accent = isUat ? "#DC2626" : (color ?? "var(--accent-yellow, #D99419)");
+  const accent = isUat ? "#DC2626" : (color ?? "var(--logo-accent, var(--accent-yellow, #D99419))");
   const accentOpacity = !isUat && color ? "0.55" : undefined;
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
@@ -53,7 +53,7 @@ interface LogoProps extends LogoMarkProps {
   gap?: number;
 }
 
-export function Logo({ size = 22, color = "currentColor", className, showWordmark = true, wordmarkClassName = "text-base font-medium tracking-tight text-text-primary", gap = 10 }: LogoProps) {
+export function Logo({ size = 22, color, className, showWordmark = true, wordmarkClassName = "text-base font-medium tracking-tight text-text-primary", gap = 10 }: LogoProps) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap }} className={className}>
       <LogoMark size={size} color={color} />

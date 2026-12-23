@@ -13,6 +13,7 @@ const PREF_DARK_KEY = 'continuum_preferred_dark';
 const RADIUS_KEY = 'continuum_card_radius';
 const SHADOW_KEY = 'continuum_card_shadow';
 const FONT_KEY = 'continuum_heading_font';
+const AMOLED_KEY = 'continuum_amoled_dark';
 
 const EVENT_NAME = 'continuum-theme-change';
 const APPEARANCE_EVENT_NAME = 'continuum-appearance-change';
@@ -21,7 +22,7 @@ const RADIUS_MAP: Record<CardRadiusOption, { card: string; button: string }> = {
   sharp: { card: '0px', button: '0px' },
   subtle: { card: '4px', button: '2px' },
   rounded: { card: '8px', button: '4px' },
-  soft: { card: '14px', button: '8px' },
+  soft: { card: '16px', button: '10px' },
 };
 
 const FONT_MAP: Record<HeadingFontOption, string> = {
@@ -54,6 +55,15 @@ function applyHeadingFont(f: HeadingFontOption) {
   document.documentElement.style.setProperty('--font-serif', font);
 }
 
+function applyAmoledDark(enabled: boolean) {
+  if (typeof document === 'undefined') return;
+  if (enabled) {
+    document.documentElement.setAttribute('data-amoled', 'true');
+  } else {
+    document.documentElement.removeAttribute('data-amoled');
+  }
+}
+
 export interface ThemeTransitionOrigin {
   x: number;
   y: number;
@@ -64,6 +74,7 @@ export function useTheme() {
   const [cardRadius, setCardRadiusState] = useState<CardRadiusOption>('subtle');
   const [cardShadow, setCardShadowState] = useState<CardShadowOption>('subtle');
   const [headingFont, setHeadingFontState] = useState<HeadingFontOption>('serif');
+  const [amoledDark, setAmoledDarkState] = useState<boolean>(false);
   const [mounted, setMounted] = useState(false);
 
   const applyTheme = useCallback((id: string, animate = false, origin?: ThemeTransitionOrigin) => {
@@ -166,6 +177,9 @@ export function useTheme() {
         setHeadingFontState(storedFont);
         applyHeadingFont(storedFont);
       }
+      const storedAmoled = safeLocalStorage.getItem(AMOLED_KEY) === 'true';
+      setAmoledDarkState(storedAmoled);
+      applyAmoledDark(storedAmoled);
     } catch {}
 
     setThemeIdState(initial);
@@ -192,6 +206,9 @@ export function useTheme() {
         applyCardShadow(s);
         setHeadingFontState(f);
         applyHeadingFont(f);
+        const amoled = safeLocalStorage.getItem(AMOLED_KEY) === 'true';
+        setAmoledDarkState(amoled);
+        applyAmoledDark(amoled);
       } catch {}
     };
 
@@ -201,7 +218,7 @@ export function useTheme() {
         setThemeIdState(canonical);
         applyTheme(canonical, true);
       }
-      if ([RADIUS_KEY, SHADOW_KEY, FONT_KEY].includes(e.key || '')) {
+      if ([RADIUS_KEY, SHADOW_KEY, FONT_KEY, AMOLED_KEY].includes(e.key || '')) {
         handleAppearanceSync();
       }
     };
@@ -268,8 +285,33 @@ export function useTheme() {
     window.dispatchEvent(new CustomEvent(APPEARANCE_EVENT_NAME));
   }, []);
 
+  const setAmoledDark = useCallback((enabled: boolean) => {
+    setAmoledDarkState(enabled);
+    applyAmoledDark(enabled);
+    try {
+      safeLocalStorage.setItem(AMOLED_KEY, String(enabled));
+    } catch {}
+    window.dispatchEvent(new CustomEvent(APPEARANCE_EVENT_NAME));
+  }, []);
+
   const toggleTheme = useCallback((originOrEvent?: React.MouseEvent | MouseEvent | ThemeTransitionOrigin) => {
     const current = getTheme(themeId);
+    const pairMap: Record<string, string> = {
+      'swiss-sage': 'swiss-sage-dark',
+      'swiss-sage-dark': 'swiss-sage',
+      'nordic-slate': 'nordic-slate-dark',
+      'nordic-slate-dark': 'nordic-slate',
+      'kyoto-linen': 'kyoto-linen-dark',
+      'kyoto-linen-dark': 'kyoto-linen',
+      'graphite-mono': 'graphite-mono-dark',
+      'graphite-mono-dark': 'graphite-mono',
+      'dusk-clay': 'dusk-clay-dark',
+      'dusk-clay-dark': 'dusk-clay',
+    };
+    if (pairMap[current.id]) {
+      setTheme(pairMap[current.id], originOrEvent);
+      return;
+    }
     if (current.mode === 'light') {
       let preferredDark = 'continuum-dark';
       try {
@@ -299,6 +341,8 @@ export function useTheme() {
     setCardShadow,
     headingFont,
     setHeadingFont,
+    amoledDark,
+    setAmoledDark,
     mounted,
   };
 }

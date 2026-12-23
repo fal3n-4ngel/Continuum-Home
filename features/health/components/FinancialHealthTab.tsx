@@ -113,7 +113,7 @@ const STAT_CARD =
 const LABEL_MONO = "font-mono text-[10px] font-semibold tracking-[0.8px] text-text-secondary uppercase";
 const STAT_VALUE = "text-[24px] font-bold tracking-tight text-text-primary";
 const STAT_SUBTEXT = "text-[11px] text-text-muted";
-const BENTO_CARD = "rounded-card border border-border-subtle bg-bg-card p-6 shadow-subtle flex flex-col justify-between";
+const BENTO_CARD = "rounded-card border border-border-subtle bg-bg-card p-5 md:p-6 shadow-subtle flex flex-col justify-between";
 const BTN_PRIMARY =
   "cursor-pointer rounded-full border border-accent-terracotta bg-accent-terracotta px-4 py-2 font-mono text-xs font-semibold tracking-wider text-[#FAF8F5] uppercase shadow-xs transition-all duration-100 ease-out hover:opacity-90 active:scale-[0.97] disabled:opacity-50";
 const BTN_SECONDARY =
@@ -424,7 +424,7 @@ const AiHealthAnalytics: React.FC<AiHealthAnalyticsProps> = ({
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-4 max-md:grid-cols-1">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {report.spendTrends && report.spendTrends.length > 0 && (
               <div className="rounded-sm border border-border-subtle bg-bg-primary/40 p-4">
                 <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.8px] text-text-secondary flex items-center gap-1.5 mb-2.5">
@@ -679,50 +679,49 @@ export const FinancialHealthTab: React.FC<FinancialHealthTabProps> = ({
   if (healthView === "analytics") {
     return (
       <div className="flex flex-col gap-6 animate-[fadeIn_0.4s_cubic-bezier(0.16,1,0.3,1)_forwards] w-full">
-        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border-subtle pb-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="font-serif text-3xl italic font-medium tracking-wide text-text-primary">
-                Financial Health
-              </h1>
-              {!isProUser && (
-                <span className="inline-flex shrink-0 items-center rounded-sm border border-border-subtle bg-bg-secondary px-2 py-0.5 font-mono text-[9px] font-semibold tracking-wider text-text-muted uppercase">
-                  Pro
-                </span>
-              )}
-            </div>
-            <p className="mt-1 text-sm text-text-muted">
-              Target-driven daily spending limits, pay-cycle pace, cash reconciliation, and liquidity runway.
-            </p>
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2">
+            <h1 className="hidden md:block font-serif text-2xl font-bold tracking-tight text-text-primary">
+              Financial Health
+            </h1>
+            {!isProUser && (
+              <span className="inline-flex shrink-0 items-center rounded-full border border-border-subtle bg-bg-secondary px-2.5 py-0.5 font-mono text-[9.5px] font-semibold tracking-wider text-text-muted uppercase">
+                Pro
+              </span>
+            )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="flex items-center gap-1 rounded-sm bg-bg-secondary p-1 border border-border-subtle shadow-2xs">
+          <div className="flex flex-wrap items-center gap-2 max-md:w-full">
+            <div className="flex items-center gap-0.5 rounded-full bg-bg-secondary/75 p-1 border border-border-subtle max-md:w-full">
               <button
                 type="button"
                 onClick={() => setHealthView("overview")}
-                className="flex items-center gap-1.5 rounded-sm px-3.5 py-1 font-mono text-xs uppercase tracking-wider font-medium transition-all duration-150 cursor-pointer bg-transparent text-text-secondary hover:text-text-primary"
+                aria-label="Overview"
+                title="Overview"
+                className="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 md:py-1 text-[11.5px] font-semibold transition-all duration-150 cursor-pointer border border-transparent bg-transparent text-text-secondary hover:text-text-primary"
               >
-                <HeartPulse size={13} />
-                <span>Overview &amp; Burn Rate</span>
+                <HeartPulse size={15} />
+                <span className="hidden md:inline">Overview</span>
               </button>
               <button
                 type="button"
                 onClick={() => setHealthView("analytics")}
-                className="flex items-center gap-1.5 rounded-sm px-3.5 py-1 font-mono text-xs uppercase tracking-wider font-semibold transition-all duration-150 cursor-pointer bg-bg-card text-text-primary shadow-xs border border-border-subtle/80"
+                aria-label="Cycle Analytics"
+                title="Cycle Analytics"
+                className="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 md:py-1 text-[11.5px] font-semibold transition-all duration-150 cursor-pointer bg-bg-card text-text-primary shadow-xs border border-border-subtle/70 dark:bg-white/10"
               >
-                <BarChart3 size={13} className="text-accent-terracotta" />
-                <span>Cycle &amp; Monthly Analytics</span>
+                <BarChart3 size={15} />
+                <span className="hidden md:inline">Cycle Analytics</span>
                 {!isProUser && (
-                  <span className="font-mono text-[9px] font-bold text-text-muted px-1.5 py-0.2 bg-bg-primary rounded-xs border border-border-subtle">
+                  <span className="font-mono text-[9px] font-bold opacity-80 px-1.5 py-0.2 bg-bg-primary/20 rounded-full">
                     PRO
                   </span>
                 )}
               </button>
             </div>
 
-            <span className="font-mono text-[10.5px] font-semibold text-text-secondary bg-bg-secondary px-3 py-1 rounded-sm border border-border-subtle shadow-2xs uppercase tracking-wider">
-              Cycle {fmtDate(payCycle.startStr)} – {fmtDate(payCycle.endStr)}
+            <span className="font-mono text-[10.5px] font-semibold text-text-secondary bg-bg-card px-3 py-1 rounded-full border border-border-subtle uppercase tracking-wider">
+              {fmtDate(payCycle.startStr)} – {fmtDate(payCycle.endStr)}
             </span>
           </div>
         </div>
@@ -747,52 +746,42 @@ export const FinancialHealthTab: React.FC<FinancialHealthTabProps> = ({
   if (!isProUser) {
     return (
       <div className="flex flex-col gap-6 animate-[fadeIn_0.4s_cubic-bezier(0.16,1,0.3,1)_forwards] w-full">
-        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border-subtle pb-4">
-          <div className="flex items-center gap-3">
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="font-serif text-3xl italic font-medium tracking-wide text-text-primary">
-                  Financial Health
-                </h1>
-                <span className="inline-flex shrink-0 items-center rounded-sm border border-border-subtle bg-bg-secondary px-2 py-0.5 font-mono text-[9px] font-semibold tracking-wider text-text-muted uppercase">
-                  Pro
-                </span>
-              </div>
-              <p className="mt-1 text-sm text-text-muted">
-                Target-driven daily spending limits, pay-cycle pace, cash reconciliation, and liquidity runway.
-              </p>
-            </div>
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2">
+            <h1 className="hidden md:block font-serif text-2xl font-bold tracking-tight text-text-primary">
+              Financial Health
+            </h1>
+            <span className="inline-flex shrink-0 items-center rounded-full border border-border-subtle bg-bg-secondary px-2.5 py-0.5 font-mono text-[9.5px] font-semibold tracking-wider text-text-muted uppercase">
+              Pro Preview
+            </span>
           </div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="flex items-center gap-1 rounded-sm bg-bg-secondary p-1 border border-border-subtle shadow-2xs">
+          <div className="flex flex-wrap items-center gap-2 max-md:w-full">
+            <div className="flex items-center gap-0.5 rounded-full bg-bg-secondary/75 p-1 border border-border-subtle max-md:w-full">
               <button
                 type="button"
                 onClick={() => setHealthView("overview")}
-                className="flex items-center gap-1.5 rounded-sm px-3.5 py-1 font-mono text-xs uppercase tracking-wider font-semibold transition-all duration-150 cursor-pointer bg-bg-card text-text-primary shadow-xs border border-border-subtle/80"
+                aria-label="Overview"
+                title="Overview"
+                className="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 md:py-1 text-[11.5px] font-semibold transition-all duration-150 cursor-pointer bg-bg-card text-text-primary shadow-xs border border-border-subtle/70 dark:bg-white/10"
               >
-                <HeartPulse size={13} className="text-accent-terracotta" />
-                <span>Overview &amp; Burn Rate</span>
+                <HeartPulse size={15} />
+                <span className="hidden md:inline">Overview</span>
               </button>
               <button
                 type="button"
                 onClick={() => setHealthView("analytics")}
-                className="flex items-center gap-1.5 rounded-sm px-3.5 py-1 font-mono text-xs uppercase tracking-wider font-medium transition-all duration-150 cursor-pointer bg-transparent text-text-secondary hover:text-text-primary"
+                aria-label="Cycle Analytics"
+                title="Cycle Analytics"
+                className="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 md:py-1 text-[11.5px] font-semibold transition-all duration-150 cursor-pointer border border-transparent bg-transparent text-text-secondary hover:text-text-primary"
               >
-                <BarChart3 size={13} />
-                <span>Cycle &amp; Monthly Analytics</span>
-                <span className="font-mono text-[9px] font-bold text-text-muted px-1.5 py-0.2 bg-bg-primary rounded-xs border border-border-subtle">
-                  PRO
-                </span>
+                <BarChart3 size={15} />
+                <span className="hidden md:inline">Cycle Analytics</span>
               </button>
             </div>
-            <span className="font-mono text-[10.5px] font-semibold text-text-secondary bg-bg-secondary px-3 py-1 rounded-sm border border-border-subtle shadow-2xs flex items-center gap-1.5 uppercase tracking-wider">
-              <span className="h-1.5 w-1.5 rounded-full bg-text-muted" />
-              Sample Preview · Mock Data
-            </span>
           </div>
         </div>
 
-        <div className="rounded-sm border border-border-subtle bg-bg-card p-5 sm:p-7 shadow-subtle flex flex-col md:flex-row items-start md:items-center justify-between gap-5 relative overflow-hidden">
+        <div className="rounded-card border border-border-subtle bg-bg-card p-5 sm:p-7 shadow-subtle flex flex-col md:flex-row items-start md:items-center justify-between gap-5 relative overflow-hidden">
           <div className="flex flex-col gap-2 max-w-2xl">
             <span className="font-mono text-[9.5px] font-semibold uppercase tracking-[1.2px] text-accent-terracotta">
               Supporter Feature
@@ -997,41 +986,40 @@ export const FinancialHealthTab: React.FC<FinancialHealthTabProps> = ({
 
   return (
     <div className="flex flex-col gap-6 animate-[fadeIn_0.4s_cubic-bezier(0.16,1,0.3,1)_forwards] w-full">
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border-subtle pb-4">
-        <div>
-          <h1 className="font-serif text-3xl italic font-medium tracking-wide text-text-primary">Financial Health</h1>
-          <p className="mt-1 text-sm text-text-muted">
-            Target-driven daily spending limits, pay-cycle pace, cash reconciliation, and liquidity runway.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex items-center gap-1 rounded-sm bg-bg-secondary p-1 border border-border-subtle shadow-2xs">
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <h1 className="hidden md:block font-serif text-2xl font-bold tracking-tight text-text-primary">Financial Health</h1>
+        <div className="flex flex-wrap items-center gap-2 max-md:w-full">
+          <div className="flex items-center gap-0.5 rounded-full bg-bg-secondary/75 p-1 border border-border-subtle max-md:w-full">
             <button
               type="button"
               onClick={() => setHealthView("overview")}
-              className="flex items-center gap-1.5 rounded-sm px-3.5 py-1 font-mono text-xs uppercase tracking-wider font-semibold transition-all duration-150 cursor-pointer bg-bg-card text-text-primary shadow-xs border border-border-subtle/80 dark:bg-white/10 dark:border-white/15"
+              aria-label="Overview"
+              title="Overview"
+              className="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 md:py-1 text-[11.5px] font-semibold transition-all duration-150 cursor-pointer bg-bg-card text-text-primary shadow-xs border border-border-subtle/70 dark:bg-white/10"
             >
-              <HeartPulse size={13} className="text-accent-terracotta" />
-              <span>Overview &amp; Burn Rate</span>
+              <HeartPulse size={15} />
+              <span className="hidden md:inline">Overview</span>
             </button>
             <button
               type="button"
               onClick={() => setHealthView("analytics")}
-              className="flex items-center gap-1.5 rounded-sm px-3.5 py-1 font-mono text-xs uppercase tracking-wider font-medium transition-all duration-150 cursor-pointer bg-transparent text-text-secondary hover:text-text-primary"
+              aria-label="Cycle Analytics"
+              title="Cycle Analytics"
+              className="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 md:py-1 text-[11.5px] font-semibold transition-all duration-150 cursor-pointer border border-transparent bg-transparent text-text-secondary hover:text-text-primary"
             >
-              <BarChart3 size={13} />
-              <span>Cycle &amp; Monthly Analytics</span>
+              <BarChart3 size={15} />
+              <span className="hidden md:inline">Cycle Analytics</span>
             </button>
           </div>
-          <span className="font-mono text-[10.5px] font-semibold text-text-secondary bg-bg-secondary px-3 py-1 rounded-sm border border-border-subtle shadow-2xs uppercase tracking-wider">
-            Cycle {fmtDate(payCycle.startStr)} – {fmtDate(payCycle.endStr)}
+          <span className="font-mono text-[10.5px] font-semibold text-text-secondary bg-bg-card px-3 py-1 rounded-full border border-border-subtle uppercase tracking-wider">
+            {fmtDate(payCycle.startStr)} – {fmtDate(payCycle.endStr)}
           </span>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-border-subtle bg-bg-card p-4 shadow-subtle">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border-subtle bg-bg-card p-4 md:p-5 shadow-subtle">
         <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-sm border border-border-subtle bg-bg-secondary text-accent-terracotta shadow-2xs">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-border-subtle bg-bg-secondary text-accent-terracotta">
             <PiggyBank size={18} />
           </div>
           <div>
@@ -1189,7 +1177,7 @@ export const FinancialHealthTab: React.FC<FinancialHealthTabProps> = ({
       </div>
 
       <div className="grid grid-cols-2 gap-5 max-lg:grid-cols-1">
-        <div className={`${BENTO_CARD} border-t-2 border-t-accent-blue/80`}>
+        <div className={BENTO_CARD}>
           <div>
             <div className="flex items-center justify-between border-b border-border-subtle pb-3">
               <h2 className="flex items-center gap-2 font-serif text-xl font-semibold tracking-tight text-text-primary">
@@ -1304,7 +1292,7 @@ export const FinancialHealthTab: React.FC<FinancialHealthTabProps> = ({
           )}
         </div>
 
-        <div className={`${BENTO_CARD} border-t-2 border-t-border-subtle`}>
+        <div className={BENTO_CARD}>
           <div>
             <div className="flex items-center justify-between border-b border-border-subtle pb-3">
               <div className="flex items-center gap-1 rounded-sm bg-bg-secondary p-1 border border-border-subtle shadow-2xs">
@@ -1607,7 +1595,7 @@ export const FinancialHealthTab: React.FC<FinancialHealthTabProps> = ({
       />
 
       <div className="grid grid-cols-2 gap-5 max-lg:grid-cols-1">
-        <div className={`${BENTO_CARD} border-t-2 border-t-border-subtle`}>
+        <div className={BENTO_CARD}>
           <div>
             <div className="flex items-center justify-between border-b border-border-subtle pb-3">
               <h2 className="flex items-center gap-2 font-serif text-xl font-semibold tracking-tight text-text-primary">
@@ -1658,7 +1646,7 @@ export const FinancialHealthTab: React.FC<FinancialHealthTabProps> = ({
           </div>
         </div>
 
-        <div className={`${BENTO_CARD} border-t-2 border-t-text-primary/60`}>
+        <div className={BENTO_CARD}>
           <div>
             <div className="flex items-center justify-between border-b border-border-subtle pb-3">
               <h2 className="flex items-center gap-2 font-serif text-xl font-semibold tracking-tight text-text-primary">

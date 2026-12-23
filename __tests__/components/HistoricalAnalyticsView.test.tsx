@@ -193,7 +193,7 @@ describe("HistoricalAnalyticsView Component Integration Tests", () => {
       { id: "e2", amount: 4000, category: "Housing", date: "2026-02-15", title: "Rent" },
     ];
 
-    const { container } = render(
+    render(
       <HistoricalAnalyticsView
         expenses={limitedExpenses}
         salaryDay={1}
@@ -206,9 +206,10 @@ describe("HistoricalAnalyticsView Component Integration Tests", () => {
       />
     );
 
-    const select = container.querySelector("select");
-    expect(select).toBeInTheDocument();
-    const options = select ? Array.from(select.querySelectorAll("option")) : [];
+    const selectTrigger = screen.getByLabelText("Select period");
+    expect(selectTrigger).toBeInTheDocument();
+    fireEvent.click(selectTrigger);
+    const options = screen.getAllByRole("option");
     expect(options.length).toBeLessThan(12);
     expect(options.length).toBeGreaterThanOrEqual(1);
   });

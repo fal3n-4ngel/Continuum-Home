@@ -119,18 +119,19 @@ export const EditExpenseModal: React.FC<EditExpenseModalProps> = ({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.18, ease: "easeOut" }}
-          className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/45 backdrop-blur-sm"
+          className="fixed inset-0 z-[99999] flex items-end md:items-center justify-center bg-black/45 backdrop-blur-sm"
           onClick={onClose}
         >
           <motion.div
             key="edit-expense-card"
-            initial={{ opacity: 0, scale: 0.95, y: 8 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: 6 }}
-            transition={{ type: "spring", bounce: 0, duration: 0.28 }}
-            className="m-3 sm:m-4 flex max-h-[90vh] w-full max-w-[440px] flex-col gap-4 overflow-y-auto rounded-card border border-border-subtle bg-bg-card p-4 sm:p-6 shadow-subtle"
+            initial={{ opacity: 0, y: 28 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 24 }}
+            transition={{ type: "spring", stiffness: 380, damping: 34 }}
+            className="md:m-4 flex max-h-[90vh] w-full md:max-w-[440px] flex-col gap-4 overflow-y-auto rounded-t-2xl md:rounded-2xl border border-border-subtle bg-bg-card px-4 pt-3 pb-[calc(20px+env(safe-area-inset-bottom))] md:p-6 shadow-subtle"
             onClick={(e) => e.stopPropagation()}
           >
+        <div className="mx-auto h-1 w-10 rounded-full bg-border-hover/70 md:hidden shrink-0" />
 
         <div className="flex items-center justify-between border-b border-border-subtle pb-3.5">
           <div className="flex items-center gap-2.5">

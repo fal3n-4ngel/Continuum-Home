@@ -303,31 +303,34 @@ export const BooksTab: React.FC<BooksTabProps> = ({
   const finishedCount = books.filter((i) => i.status === "completed").length;
 
   return (
-    <div className="flex flex-col gap-6 animate-[fadeIn_0.4s_cubic-bezier(0.16,1,0.3,1)_forwards]"><h1 className="font-serif text-3xl italic font-medium tracking-wide text-text-primary mb-2">Book Library</h1>
-      <div className="grid grid-cols-4 max-md:grid-cols-2 gap-4">
-        <div className={`${STAT_CARD} border-t-2 border-t-accent-blue/80`}>
-          <span className={LABEL_MONO}>READING NOW</span>
-          <span className={STAT_VALUE}>{readingCount}</span>
-          <span className={STAT_SUBTEXT}>In progress</span>
-        </div>
-        <div className={`${STAT_CARD} border-t-2 border-t-[#e39282]/80`}>
-          <span className={LABEL_MONO}>TO READ</span>
-          <span className={STAT_VALUE} style={{ color: "#e39282" }}>{toReadCount}</span>
-          <span className={STAT_SUBTEXT}>On the shelf</span>
-        </div>
-        <div className={`${STAT_CARD} border-t-2 border-t-[#b3666b]/80`}>
-          <span className={LABEL_MONO}>FINISHED</span>
-          <span className={STAT_VALUE} style={{ color: "#b3666b" }}>{finishedCount}</span>
-          <span className={STAT_SUBTEXT}>Books read</span>
-        </div>
-        <div className={`${STAT_CARD} border-t-2 border-t-text-secondary/40`}>
-          <span className={LABEL_MONO}>TOTAL IN LIBRARY</span>
-          <span className={STAT_VALUE}>{books.length}</span>
-          <span className={STAT_SUBTEXT}>All books</span>
+    <div className="flex flex-col gap-5 animate-[fadeIn_0.4s_cubic-bezier(0.16,1,0.3,1)_forwards]">
+      <div className="rounded-card border border-border-subtle bg-bg-card p-4 md:p-5 shadow-subtle">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span className={LABEL_MONO}>Reading Now</span>
+            <div className="mt-1 flex items-baseline gap-2.5">
+              <span className="text-3xl font-bold tracking-tight tabular-nums text-text-primary">{readingCount}</span>
+              <span className="font-mono text-[10.5px] text-text-secondary">In progress</span>
+            </div>
+          </div>
+          <div className="grid grid-cols-3 gap-4 sm:gap-6">
+            <div>
+              <span className="block font-mono text-[9.5px] uppercase tracking-wider text-text-muted">To Read</span>
+              <span className="mt-0.5 block text-lg font-bold tabular-nums text-amber-700/90 dark:text-amber-400/90">{toReadCount}</span>
+            </div>
+            <div>
+              <span className="block font-mono text-[9.5px] uppercase tracking-wider text-text-muted">Finished</span>
+              <span className="mt-0.5 block text-lg font-bold tabular-nums text-emerald-700/90 dark:text-emerald-400/90">{finishedCount}</span>
+            </div>
+            <div>
+              <span className="block font-mono text-[9.5px] uppercase tracking-wider text-text-muted">Total</span>
+              <span className="mt-0.5 block text-lg font-bold tabular-nums text-text-primary">{books.length}</span>
+            </div>
+          </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-[260px_minmax(0,1fr)] items-start gap-5 max-md:grid-cols-1">
+      <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)] items-start gap-5">
         <div className="flex flex-col gap-5">
           <div className="rounded-card border border-border-subtle bg-bg-card p-4.5 shadow-subtle flex flex-col gap-3">
             <span className={`${LABEL_MONO} mb-1 block`}>Search Google Books</span>

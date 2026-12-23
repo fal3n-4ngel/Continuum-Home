@@ -3,7 +3,7 @@ import { FirebaseUser, AniListUser, TraktUser } from "@/types";
 import { isSafeImageUrl } from "@/lib/utils";
 import { AUTHOR, SITE_NAME } from "@/lib/utils";
 import { LogoMark } from "@/components/Logo";
-import { Sun, Moon, Calendar } from "lucide-react";
+import { Sun, Moon, Calendar, Users } from "lucide-react";
 import { useTheme } from "@/lib/theme/use-theme";
 import { clearClientAuthSession } from "@/lib/auth/session-cookie";
 import { CalendarSyncModal } from "@/components/modals/CalendarSyncModal";
@@ -46,10 +46,10 @@ interface SidebarProps {
 }
 
 const navLinkClass = (active: boolean) =>
-  `mb-1 flex w-full text-left cursor-pointer items-center gap-3 rounded-md px-3.5 py-2 text-[13px] font-medium no-underline transition-all duration-150 active:scale-[0.98] ${
+  `mb-1 flex w-full text-left cursor-pointer items-center gap-3 rounded-xl px-3.5 py-2.5 text-[13px] font-medium no-underline transition-all duration-150 active:scale-[0.98] ${
     active
-      ? "bg-bg-primary/90 font-semibold text-text-primary dark:bg-white/[0.07]"
-      : "bg-transparent text-text-secondary hover:bg-bg-primary/60 hover:text-text-primary dark:hover:bg-white/[0.04]"
+      ? "border border-border-subtle bg-bg-card font-semibold text-text-primary shadow-2xs dark:bg-white/[0.08]"
+      : "border border-transparent bg-transparent text-text-secondary hover:bg-bg-card/70 hover:text-text-primary dark:hover:bg-white/[0.05]"
   }`;
 
 const sidebarActionBtnClass =
@@ -88,6 +88,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const { theme, toggleTheme } = useTheme();
   const [showCalendarModal, setShowCalendarModal] = React.useState(false);
   const [shortcutLabel, setShortcutLabel] = React.useState("⌘K");
+  const connectedCount = [anilistUser, traktUser, letterboxdUsername].filter(Boolean).length;
+  const [showIntegrations, setShowIntegrations] = React.useState(connectedCount > 0);
 
   React.useEffect(() => {
     if (typeof navigator !== "undefined" && !/mac/i.test(navigator.platform)) {
@@ -96,7 +98,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   }, []);
 
   return (
-    <aside className="fixed top-0 bottom-0 left-0 z-[100] flex w-[250px] flex-col justify-between border-r border-border-subtle bg-bg-sidebar px-4 py-6 max-md:hidden min-[769px]:max-[1100px]:w-[210px]">
+    <aside className="fixed top-0 bottom-0 left-0 z-[100] flex w-[250px] flex-col justify-between border-r border-border-subtle bg-bg-sidebar px-4 py-6 max-md:hidden md:max-[1100px]:w-[210px]">
       <div className="mb-4 flex items-center gap-2.5 px-2">
         <LogoMark size={22} className="text-text-primary shrink-0" />
         <span className="text-xl font-medium tracking-tight text-text-primary">{SITE_NAME}</span>
@@ -149,6 +151,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <span>Investments</span>
           </button>
         )}
+        <button
+          type="button"
+          onClick={() => setActiveTab("friends")}
+          aria-current={activeTab === "friends" ? "page" : undefined}
+          className={navLinkClass(activeTab === "friends")}
+        >
+          <Users size={15} aria-hidden="true" />
+          <span>Friends</span>
+        </button>
 
         <div className="my-2 border-t border-border-subtle" />
 
@@ -167,22 +178,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
           aria-current={activeTab === "reports" ? "page" : undefined}
           className={navLinkClass(activeTab === "reports")}
         >
-          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v18h18"/><rect x="7" y="10" width="3" height="7" rx="0.5"/><rect x="12" y="6" width="3" height="11" rx="0.5"/><rect x="17" y="13" width="3" height="4" rx="0.5"/></svg>
           <span>Reports</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab("agent")}
-          aria-current={activeTab === "agent" ? "page" : undefined}
-          className={navLinkClass(activeTab === "agent")}
-        >
-          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 8V4H8"/><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/></svg>
-          <span>AI Agent</span>
-          {!isProUser && (
-            <span className="ml-auto inline-flex shrink-0 items-center rounded-sm border border-border-subtle bg-bg-secondary px-1.5 py-[0.5px] font-mono text-[8.5px] font-semibold text-accent-yellow tracking-wider uppercase">
-              PRO
-            </span>
-          )}
         </button>
         <button
           type="button"
@@ -207,7 +204,30 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </nav>
 
         <div className="mt-5 flex flex-col gap-1.5 border-t border-border-subtle pt-3.5">
-          <span className="block px-2 pb-1 font-mono text-[10px] font-semibold uppercase tracking-[0.8px] text-text-secondary">Integrations</span>
+          <button
+            type="button"
+            onClick={() => setShowIntegrations((prev) => !prev)}
+            aria-expanded={showIntegrations}
+            className="flex w-full cursor-pointer items-center justify-between px-2 pb-1 text-left font-mono text-[10px] font-semibold uppercase tracking-[0.8px] text-text-secondary hover:text-text-primary transition-colors"
+          >
+            <span>Integrations{connectedCount > 0 ? ` (${connectedCount})` : ""}</span>
+            <svg
+              width="12"
+              height="12"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className={`transition-transform duration-150 ${showIntegrations ? "rotate-180" : ""}`}
+            >
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </button>
+
+          {showIntegrations && (
+            <>
 
           {anilistUser ? (
             <div className="mb-1 flex cursor-default items-center justify-between gap-3 rounded-lg px-3.5 py-1.5 text-[13px] font-medium text-text-secondary transition-all duration-200 hover:bg-bg-primary hover:text-text-primary">
@@ -347,6 +367,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </span>
             <span>Connect Calendar</span>
           </button>
+            </>
+          )}
         </div>
       </div>
 
