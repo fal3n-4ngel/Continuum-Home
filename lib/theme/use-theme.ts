@@ -270,6 +270,14 @@ export function useTheme() {
 
   const toggleTheme = useCallback((originOrEvent?: React.MouseEvent | MouseEvent | ThemeTransitionOrigin) => {
     const current = getTheme(themeId);
+    if (current.id === 'swiss-sage') {
+      setTheme('swiss-sage-dark', originOrEvent);
+      return;
+    }
+    if (current.id === 'swiss-sage-dark') {
+      setTheme('swiss-sage', originOrEvent);
+      return;
+    }
     if (current.mode === 'light') {
       let preferredDark = 'continuum-dark';
       try {
