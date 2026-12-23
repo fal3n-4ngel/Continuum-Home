@@ -37,7 +37,7 @@ describe("Domain Events Client Resilience & Retry Queue", () => {
     }
   });
 
-  it("emits cold-start warn on first failure, retries, and escalates to critical alert if retry fails", async () => {
+  it("retries silently on first cold-start failure and escalates to critical alert only if retry fails", async () => {
     globalThis.fetch = vi.fn().mockResolvedValue({
       ok: false,
       status: 503,
@@ -54,18 +54,8 @@ describe("Domain Events Client Resilience & Retry Queue", () => {
     await new Promise((r) => setTimeout(r, 50));
 
     expect(getPendingDomainEventsCount()).toBe(1);
-    expect(errorNotifier.notifyError).toHaveBeenCalledTimes(2);
-    expect(errorNotifier.notifyError).toHaveBeenNthCalledWith(
-      1,
-      expect.objectContaining({
-        context: "Monolith Domain Event Postback (Cold Start)",
-        status: 503,
-        isCritical: false,
-        userId: "user-123",
-      })
-    );
-    expect(errorNotifier.notifyError).toHaveBeenNthCalledWith(
-      2,
+    expect(errorNotifier.notifyError).toHaveBeenCalledTimes(1);
+    expect(errorNotifier.notifyError).toHaveBeenCalledWith(
       expect.objectContaining({
         context: "Monolith Domain Event Postback",
         status: 503,
@@ -75,7 +65,7 @@ describe("Domain Events Client Resilience & Retry Queue", () => {
     );
   });
 
-  it("only emits cold-start warning when retry succeeds after initial timeout", async () => {
+  it("does not emit any alert when retry succeeds after initial cold-start timeout", async () => {
     globalThis.fetch = vi
       .fn()
       .mockRejectedValueOnce(new Error("The operation was aborted due to timeout"))
@@ -94,15 +84,7 @@ describe("Domain Events Client Resilience & Retry Queue", () => {
     await new Promise((r) => setTimeout(r, 50));
 
     expect(getPendingDomainEventsCount()).toBe(0);
-    expect(errorNotifier.notifyError).toHaveBeenCalledTimes(1);
-    expect(errorNotifier.notifyError).toHaveBeenCalledWith(
-      expect.objectContaining({
-        context: "Monolith Domain Event Postback (Cold Start)",
-        status: 503,
-        isCritical: false,
-        userId: "user-cold",
-      })
-    );
+    expect(errorNotifier.notifyError).not.toHaveBeenCalled();
   });
 
   it("throttles Discord error alert so duplicate events within 15 minutes do not spam alerts", async () => {
@@ -127,7 +109,7 @@ describe("Domain Events Client Resilience & Retry Queue", () => {
     await new Promise((r) => setTimeout(r, 50));
 
     expect(getPendingDomainEventsCount()).toBe(2);
-    expect(errorNotifier.notifyError).toHaveBeenCalledTimes(2);
+    expect(errorNotifier.notifyError).toHaveBeenCalledTimes(1);
   });
 
   it("flushes pending events successfully when postback service recovers", async () => {
