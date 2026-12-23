@@ -23,12 +23,12 @@ interface ExpensesTabProps {
 
 const STAT_CARD = "flex flex-col gap-1 rounded-card border border-border-subtle bg-bg-card p-5 shadow-subtle relative overflow-hidden transition-all duration-200 hover:shadow-hover hover:-translate-y-0.5";
 const LABEL_MONO = "font-mono text-[10px] font-semibold tracking-[0.06em] text-text-secondary uppercase";
-const STAT_VALUE = "text-[28px] font-bold tracking-[-0.02em] text-text-primary";
+const STAT_VALUE = "text-[28px] font-bold tracking-[-0.02em] tabular-nums text-text-primary";
 const STAT_SUBTEXT = "mt-1 text-[11px] text-text-muted";
 const BENTO_CARD = "rounded-card border border-border-subtle bg-bg-card p-6 shadow-subtle";
 const BTN_PRIMARY = "cursor-pointer rounded-full border border-text-primary bg-text-primary px-4 py-2 text-[13px] font-semibold text-bg-primary transition-transform duration-100 ease-out hover:opacity-90 active:scale-[0.97] dark:border-zinc-200 dark:bg-zinc-200 dark:text-zinc-950";
 const BTN_SECONDARY = "cursor-pointer rounded-md border border-border-subtle bg-transparent text-[13px] font-medium text-text-primary transition-transform duration-100 ease-out hover:bg-bg-primary active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50";
-const INPUT_CLASS = "rounded-lg border border-border-subtle bg-bg-card px-3 py-2 text-[13px] text-text-primary outline-none transition-all duration-200 focus:border-border-hover focus:shadow-focus";
+const INPUT_CLASS = "rounded-lg border border-border-subtle bg-bg-card px-3 py-2 text-base md:text-[13px] text-text-primary outline-none transition-all duration-200 focus:border-border-hover focus:shadow-focus";
 const LEDGER_TH = "border-b border-border-subtle bg-bg-card px-3 max-md:px-2 py-2.5 font-mono text-[11px] max-md:text-[10px] font-semibold tracking-[0.5px] text-text-muted uppercase whitespace-nowrap";
 const LEDGER_TD = "border-b border-border-subtle px-3 py-3 align-middle text-[13px] text-text-primary";
 
@@ -732,7 +732,13 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
           <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4 max-md:grid-cols-2 max-md:gap-2.5">
             <div className={`${STAT_CARD} border-t-2 border-t-accent-blue/80`}>
               <span className={LABEL_MONO}>Total Spent</span>
-              <span className={STAT_VALUE}>{isLedgerLoading ? "—" : `${currency}${totalSpent.toLocaleString()}`}</span>
+              <span className={STAT_VALUE}>
+                {isLedgerLoading ? (
+                  <span className="inline-block h-7 w-24 animate-pulse rounded bg-bg-secondary align-middle" />
+                ) : (
+                  `${currency}${totalSpent.toLocaleString()}`
+                )}
+              </span>
               <span className={STAT_SUBTEXT}>
                 {isWaitingForPayCycle
                   ? "Loading pay cycle..."
@@ -754,7 +760,13 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
             )}
             <div className={`${STAT_CARD} border-t-2 border-t-accent-yellow/80`}>
               <span className={LABEL_MONO}>Charges Logged</span>
-              <span className={STAT_VALUE}>{isLedgerLoading ? "—" : filteredExpenses.length}</span>
+              <span className={STAT_VALUE}>
+                {isLedgerLoading ? (
+                  <span className="inline-block h-7 w-12 animate-pulse rounded bg-bg-secondary align-middle" />
+                ) : (
+                  filteredExpenses.length
+                )}
+              </span>
               <span className={STAT_SUBTEXT}>Transactions</span>
             </div>
             <div className={`${STAT_CARD} border-t-2 border-t-accent-terracotta/80`}>
@@ -1195,8 +1207,22 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
                     )}
                     {!isLedgerLoading && totalItems === 0 && (
                       <tr>
-                        <td colSpan={5} className="border-b border-border-subtle p-6 text-center text-text-muted">
-                          No transactions match your filter.
+                        <td colSpan={5} className="border-b border-border-subtle px-6 py-10 text-center">
+                          <p className="text-sm font-medium text-text-primary">No transactions match your filter</p>
+                          <p className="mt-1 text-xs text-text-muted">Try widening your date range or clearing active filters.</p>
+                          {(expenseSearch || ledgerCategoryFilter !== "all" || timeFilter !== "all") && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setExpenseSearch("");
+                                setLedgerCategoryFilter("all");
+                                handleTimeFilterChange("all");
+                              }}
+                              className="mt-3 inline-flex cursor-pointer items-center rounded-full border border-border-subtle bg-bg-secondary px-3.5 py-1.5 text-xs font-medium text-text-primary transition-colors hover:border-border-hover"
+                            >
+                              Reset Filters
+                            </button>
+                          )}
                         </td>
                       </tr>
                     )}

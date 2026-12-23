@@ -110,11 +110,11 @@ export const ExpenseRow: React.FC<ExpenseRowProps> = ({ exp, currency, deleteExp
           </span>
         ) : "—"}
       </td>
-      <td className={`${LEDGER_TD} whitespace-nowrap text-[11px] text-text-secondary`}>{exp.date || "—"}</td>
-      <td className={`${LEDGER_TD} whitespace-nowrap text-right font-semibold ${isIncome ? "text-emerald-600" : ""}`}>
+      <td className={`${LEDGER_TD} whitespace-nowrap font-mono text-[11px] tabular-nums text-text-secondary`}>{exp.date || "—"}</td>
+      <td className={`${LEDGER_TD} whitespace-nowrap text-right font-semibold tabular-nums ${isIncome ? "text-emerald-600" : ""}`}>
         <div>{isIncome ? "+" : ""}{currency}{(exp.amount || 0).toLocaleString()}</div>
         {netShare !== null && (
-          <div className="mt-0.5 font-mono text-[10px] font-normal text-text-muted">
+          <div className="mt-0.5 font-mono text-[10px] font-normal tabular-nums text-text-muted">
             Your share: {currency}{netShare.toLocaleString()}
           </div>
         )}
