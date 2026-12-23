@@ -35,7 +35,7 @@ interface SettingsTabProps {
 
 type SettingsSubTab = "general" |  "appearance" | "notifications" | "account";
 
-const BENTO_CARD = "rounded-[22px] border border-border-subtle bg-bg-card shadow-subtle overflow-hidden";
+const BENTO_CARD = "rounded-2xl border border-border-subtle bg-bg-card shadow-subtle overflow-hidden";
 const CARD_HEADER = "flex items-center justify-between border-b border-border-subtle bg-bg-primary/30 px-5 py-3.5";
 const CARD_BODY = "flex flex-col gap-4 p-5 max-sm:p-4";
 const FIELD_LABEL = "mb-1.5 block text-[11px] font-semibold text-text-secondary uppercase font-mono tracking-[0.5px]";

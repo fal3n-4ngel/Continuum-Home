@@ -2,7 +2,7 @@ import React from "react";
 import { createPortal } from "react-dom";
 import Papa from "papaparse";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronRight, Pencil, Trash2, Users, CheckCircle2, Clock } from "lucide-react";
+import { ChevronRight, Pencil, Trash2, Users, CheckCircle2, Clock, X } from "lucide-react";
 import { Expense, Subscription } from "@/types";
 import { downloadCsv, getAuthHeaders, resolvePayCycle, toLocalDateStr } from "@/lib/utils";
 
@@ -25,7 +25,7 @@ interface ExpensesTabProps {
 }
 
 const LABEL_MONO = "font-mono text-[10.5px] font-semibold tracking-[0.06em] text-text-secondary uppercase";
-const BENTO_CARD = "rounded-[22px] border border-border-subtle bg-bg-card p-5 md:p-6 shadow-subtle";
+const BENTO_CARD = "rounded-2xl border border-border-subtle bg-bg-card p-5 md:p-6 shadow-subtle";
 const BTN_PRIMARY = "cursor-pointer rounded-full border border-text-primary bg-text-primary px-4 py-2 text-[13px] font-semibold text-bg-primary transition-transform duration-100 ease-out hover:opacity-90 active:scale-[0.97] dark:border-zinc-200 dark:bg-zinc-200 dark:text-zinc-950";
 const BTN_SECONDARY = "cursor-pointer rounded-md border border-border-subtle bg-transparent text-[13px] font-medium text-text-primary transition-transform duration-100 ease-out hover:bg-bg-primary active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50";
 const INPUT_CLASS = "rounded-lg border border-border-subtle bg-bg-card px-3 py-2 text-base md:text-[13px] text-text-primary outline-none transition-all duration-200 focus:border-border-hover focus:shadow-focus";
@@ -773,7 +773,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
               </div>
             </div>
 
-            <div className="rounded-[18px] bg-bg-primary/70 dark:bg-white/[0.03] p-4">
+            <div className="rounded-xl bg-bg-primary/70 dark:bg-white/[0.03] p-4">
               <div className="mb-3 flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
@@ -1280,25 +1280,18 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
                     const displayTitle = isSettledSplitLog
                       ? exp.title.replace(/\s*\(settled with [^)]+\)$/i, "")
                       : exp.title;
-                    const displayNotes =
-                      isSettledSplitLog && exp.notes
-                        ? exp.notes.replace(/^Settled shared split with\s+/i, "Split with ")
-                        : exp.notes;
-                    const visibleTags = (exp.tags || []).filter((t) => t !== "split-settled");
                     const splits = exp.splits || [];
                     const openTotal = splits
                       .filter((s) => (s.status || "open") === "open")
                       .reduce((sum, s) => sum + s.amount, 0);
                     const netShare = exp.amount !== null && openTotal > 0 ? Math.max(0, exp.amount - openTotal) : null;
-                    const isExpanded = expandedMobileExpenseId === exp.id;
 
                     return (
-                      <div key={exp.id} className="py-1">
+                      <div key={exp.id} className="py-0.5">
                         <motion.button
                           type="button"
                           whileTap={{ scale: 0.985 }}
-                          aria-expanded={isExpanded}
-                          onClick={() => setExpandedMobileExpenseId(isExpanded ? null : exp.id)}
+                          onClick={() => setExpandedMobileExpenseId(exp.id)}
                           className="flex w-full cursor-pointer items-center justify-between gap-3 py-2.5 text-left transition-colors active:bg-bg-secondary/60"
                         >
                           <div className="min-w-0 flex-1">
@@ -1338,86 +1331,9 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
                                 </div>
                               )}
                             </div>
-                            <ChevronRight
-                              size={15}
-                              className={`text-text-muted/70 transition-transform duration-150 ${isExpanded ? "rotate-90 text-text-primary" : ""}`}
-                            />
+                            <ChevronRight size={15} className="text-text-muted/70" />
                           </div>
                         </motion.button>
-
-                        <AnimatePresence initial={false}>
-                          {isExpanded && (
-                            <motion.div
-                              key="mobile-row-details"
-                              initial={{ opacity: 0, height: 0 }}
-                              animate={{ opacity: 1, height: "auto" }}
-                              exit={{ opacity: 0, height: 0 }}
-                              transition={{ duration: 0.18, ease: "easeOut" }}
-                              className="overflow-hidden"
-                            >
-                              <div className="mb-2.5 flex flex-col gap-2.5 rounded-md border border-border-subtle/70 bg-bg-primary/60 p-3">
-                                {displayNotes && (
-                                  <p className="text-xs text-text-secondary">{displayNotes}</p>
-                                )}
-
-                                {visibleTags.length > 0 && (
-                                  <div className="flex flex-wrap gap-1.5">
-                                    {visibleTags.map((tag) => (
-                                      <span key={tag} className="rounded-full border border-border-subtle bg-bg-secondary px-2 py-0.5 font-mono text-[10px] text-text-muted">
-                                        #{tag}
-                                      </span>
-                                    ))}
-                                  </div>
-                                )}
-
-                                {splits.length > 0 && (
-                                  <div className="flex flex-wrap gap-1.5">
-                                    {splits.map((s, idx) => (
-                                      <span
-                                        key={`${s.label}-${idx}`}
-                                        className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-medium ${
-                                          s.status === "settled"
-                                            ? "border-emerald-600/25 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 line-through opacity-80"
-                                            : "border-border-subtle bg-bg-secondary text-text-primary"
-                                        }`}
-                                      >
-                                        {s.status === "settled" ? (
-                                          <CheckCircle2 size={10} className="text-emerald-600" />
-                                        ) : (
-                                          <Clock size={10} className="text-amber-600" />
-                                        )}
-                                        <span>{s.label}</span>
-                                        <span className="font-mono tabular-nums text-text-secondary">{currency}{s.amount.toLocaleString()}</span>
-                                      </span>
-                                    ))}
-                                  </div>
-                                )}
-
-                                <div className="flex items-center gap-2 pt-0.5">
-                                  <button
-                                    type="button"
-                                    onClick={() => setEditingExpense(exp)}
-                                    className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-border-subtle bg-bg-card py-2 text-xs font-medium text-text-primary active:scale-[0.98]"
-                                  >
-                                    <Pencil size={13} />
-                                    Edit
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setExpandedMobileExpenseId(null);
-                                      deleteExpense(exp.id);
-                                    }}
-                                    className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-rose-500/25 bg-rose-500/10 py-2 text-xs font-medium text-rose-600 dark:text-rose-400 active:scale-[0.98]"
-                                  >
-                                    <Trash2 size={13} />
-                                    Archive
-                                  </button>
-                                </div>
-                              </div>
-                            </motion.div>
-                          )}
-                        </AnimatePresence>
                       </div>
                     );
                   })
@@ -1604,6 +1520,147 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
           }}
         />
       )}
+
+      {mounted && (() => {
+        const selectedMobileExp = expandedMobileExpenseId
+          ? filteredExpenses.find((e) => e.id === expandedMobileExpenseId) || null
+          : null;
+        if (!selectedMobileExp) return null;
+        const isIncome = selectedMobileExp.type === "income";
+        const isSettledSplitLog = Boolean(selectedMobileExp.tags?.includes("split-settled"));
+        const displayTitle = isSettledSplitLog
+          ? selectedMobileExp.title.replace(/\s*\(settled with [^)]+\)$/i, "")
+          : selectedMobileExp.title;
+        const displayNotes =
+          isSettledSplitLog && selectedMobileExp.notes
+            ? selectedMobileExp.notes.replace(/^Settled shared split with\s+/i, "Split with ")
+            : selectedMobileExp.notes;
+        const visibleTags = (selectedMobileExp.tags || []).filter((t) => t !== "split-settled");
+        const splits = selectedMobileExp.splits || [];
+
+        return createPortal(
+          <AnimatePresence>
+            <motion.div
+              key="mobile-tx-sheet-backdrop"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.16, ease: "easeOut" }}
+              className="fixed inset-0 z-[99998] flex items-end justify-center bg-black/45 backdrop-blur-sm md:hidden"
+              onClick={() => setExpandedMobileExpenseId(null)}
+            >
+              <motion.div
+                key="mobile-tx-sheet-panel"
+                initial={{ y: "100%" }}
+                animate={{ y: 0 }}
+                exit={{ y: "100%" }}
+                transition={{ type: "spring", stiffness: 380, damping: 36 }}
+                className="flex max-h-[82vh] w-full flex-col gap-3.5 overflow-y-auto rounded-t-2xl border-t border-border-subtle bg-bg-card px-4 pt-3 pb-[calc(20px+env(safe-area-inset-bottom))] shadow-subtle"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="mx-auto h-1 w-10 rounded-full bg-border-hover/70" />
+
+                <div className="flex items-start justify-between gap-3 border-b border-border-subtle pb-3">
+                  <div className="min-w-0 flex-1">
+                    <h4 className="text-base font-semibold text-text-primary leading-snug">{displayTitle}</h4>
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5 font-mono text-[11px] tabular-nums text-text-muted">
+                      {selectedMobileExp.category && (
+                        <span className="rounded-full border border-border-subtle bg-bg-secondary px-2 py-0.5 uppercase text-text-secondary">
+                          {selectedMobileExp.category}
+                        </span>
+                      )}
+                      {selectedMobileExp.date && <span>{selectedMobileExp.date}</span>}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className={`text-xl font-bold tabular-nums ${isIncome ? "text-emerald-600" : "text-text-primary"}`}>
+                      {isIncome ? "+" : ""}{currency}{(selectedMobileExp.amount || 0).toLocaleString()}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setExpandedMobileExpenseId(null)}
+                      aria-label="Close details"
+                      className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-text-muted hover:bg-bg-secondary hover:text-text-primary"
+                    >
+                      <X size={16} />
+                    </button>
+                  </div>
+                </div>
+
+                {displayNotes && (
+                  <p className="rounded-xl bg-bg-primary/60 px-3 py-2.5 text-xs leading-relaxed text-text-secondary">
+                    {displayNotes}
+                  </p>
+                )}
+
+                {visibleTags.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {visibleTags.map((tag) => (
+                      <span key={tag} className="rounded-full border border-border-subtle bg-bg-secondary px-2.5 py-0.5 font-mono text-[10px] text-text-muted">
+                        #{tag}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                {splits.length > 0 && (
+                  <div className="flex flex-col gap-1.5">
+                    <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-text-muted">Splits</span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {splits.map((s, idx) => (
+                        <span
+                          key={`${s.label}-${idx}`}
+                          className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-medium ${
+                            s.status === "settled"
+                              ? "border-emerald-600/25 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 line-through opacity-80"
+                              : "border-border-subtle bg-bg-secondary text-text-primary"
+                          }`}
+                        >
+                          {s.status === "settled" ? (
+                            <CheckCircle2 size={11} className="text-emerald-600" />
+                          ) : (
+                            <Clock size={11} className="text-amber-600" />
+                          )}
+                          <span>{s.label}</span>
+                          <span className="font-mono tabular-nums text-text-secondary">{currency}{s.amount.toLocaleString()}</span>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const target = selectedMobileExp;
+                      setExpandedMobileExpenseId(null);
+                      setEditingExpense(target);
+                    }}
+                    className="flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-border-subtle bg-bg-primary text-xs font-semibold text-text-primary active:scale-[0.98]"
+                  >
+                    <Pencil size={14} />
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const targetId = selectedMobileExp.id;
+                      setExpandedMobileExpenseId(null);
+                      deleteExpense(targetId);
+                    }}
+                    className="flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-rose-500/25 bg-rose-500/10 text-xs font-semibold text-rose-600 dark:text-rose-400 active:scale-[0.98]"
+                  >
+                    <Trash2 size={14} />
+                    Archive
+                  </button>
+                </div>
+              </motion.div>
+            </motion.div>
+          </AnimatePresence>,
+          document.body
+        );
+      })()}
 
       {mounted && undoState && createPortal(
         <div className="fixed bottom-24 left-4 right-4 z-[99998] flex items-center justify-between gap-3 rounded-lg border border-border-subtle bg-bg-card px-4 py-2.5 text-xs text-text-primary shadow-subtle sm:left-auto sm:right-6 sm:justify-start md:bottom-6">

@@ -113,7 +113,7 @@ const STAT_CARD =
 const LABEL_MONO = "font-mono text-[10px] font-semibold tracking-[0.8px] text-text-secondary uppercase";
 const STAT_VALUE = "text-[24px] font-bold tracking-tight text-text-primary";
 const STAT_SUBTEXT = "text-[11px] text-text-muted";
-const BENTO_CARD = "rounded-[22px] border border-border-subtle bg-bg-card p-5 md:p-6 shadow-subtle flex flex-col justify-between";
+const BENTO_CARD = "rounded-2xl border border-border-subtle bg-bg-card p-5 md:p-6 shadow-subtle flex flex-col justify-between";
 const BTN_PRIMARY =
   "cursor-pointer rounded-full border border-accent-terracotta bg-accent-terracotta px-4 py-2 font-mono text-xs font-semibold tracking-wider text-[#FAF8F5] uppercase shadow-xs transition-all duration-100 ease-out hover:opacity-90 active:scale-[0.97] disabled:opacity-50";
 const BTN_SECONDARY =
@@ -773,7 +773,7 @@ export const FinancialHealthTab: React.FC<FinancialHealthTabProps> = ({
           </div>
         </div>
 
-        <div className="rounded-[22px] border border-border-subtle bg-bg-card p-5 sm:p-7 shadow-subtle flex flex-col md:flex-row items-start md:items-center justify-between gap-5 relative overflow-hidden">
+        <div className="rounded-2xl border border-border-subtle bg-bg-card p-5 sm:p-7 shadow-subtle flex flex-col md:flex-row items-start md:items-center justify-between gap-5 relative overflow-hidden">
           <div className="flex flex-col gap-2 max-w-2xl">
             <span className="font-mono text-[9.5px] font-semibold uppercase tracking-[1.2px] text-accent-terracotta">
               Supporter Feature
@@ -1005,7 +1005,7 @@ export const FinancialHealthTab: React.FC<FinancialHealthTabProps> = ({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[22px] border border-border-subtle bg-bg-card p-4 md:p-5 shadow-subtle">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border-subtle bg-bg-card p-4 md:p-5 shadow-subtle">
         <div className="flex items-center gap-3">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-border-subtle bg-bg-secondary text-accent-terracotta">
             <PiggyBank size={18} />

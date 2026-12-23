@@ -395,7 +395,7 @@ export const WatchlistTab: React.FC<WatchlistTabProps> = ({
 
   return (
     <div className="flex flex-col gap-5 animate-[fadeIn_0.4s_cubic-bezier(0.16,1,0.3,1)_forwards]">
-      <div className="rounded-[22px] border border-border-subtle bg-bg-card p-4 md:p-5 shadow-subtle">
+      <div className="rounded-2xl border border-border-subtle bg-bg-card p-4 md:p-5 shadow-subtle">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <span className={LABEL_MONO}>Watching Now</span>

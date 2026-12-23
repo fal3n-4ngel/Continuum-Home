@@ -59,11 +59,11 @@ interface InvestmentsTabProps {
   selectSuggestion: (s: InvestmentQuote) => void;
 }
 
-const STAT_CARD = "flex flex-col gap-1 rounded-[22px] border border-border-subtle bg-bg-card p-5 shadow-subtle relative overflow-hidden transition-all duration-150 hover:border-border-hover";
+const STAT_CARD = "flex flex-col gap-1 rounded-2xl border border-border-subtle bg-bg-card p-5 shadow-subtle relative overflow-hidden transition-all duration-150 hover:border-border-hover";
 const LABEL_MONO = "font-mono text-[10px] font-semibold tracking-[0.8px] text-text-secondary uppercase";
 const STAT_VALUE = "text-[28px] font-bold tracking-tight text-text-primary";
 const STAT_SUBTEXT = "mt-1 text-[11px] text-text-muted";
-const BENTO_CARD = "rounded-[22px] border border-border-subtle bg-bg-card p-5 md:p-6 shadow-subtle";
+const BENTO_CARD = "rounded-2xl border border-border-subtle bg-bg-card p-5 md:p-6 shadow-subtle";
 const BTN_PRIMARY = "cursor-pointer rounded-full border border-text-primary bg-text-primary px-4 py-2 text-xs font-semibold text-bg-primary shadow-xs transition-all duration-150 hover:opacity-90 active:scale-[0.97] disabled:opacity-50";
 const BTN_SECONDARY = "cursor-pointer rounded-full border border-border-subtle bg-bg-card px-4 py-2 text-xs font-semibold text-text-primary shadow-2xs transition-all duration-150 hover:bg-bg-primary hover:border-border-hover disabled:opacity-50";
 const INPUT_CLASS = "w-full rounded-xl border border-border-subtle bg-bg-card px-3.5 py-2 text-base md:text-[13px] font-medium text-text-primary outline-none transition-all duration-150 focus:border-border-hover shadow-2xs";
