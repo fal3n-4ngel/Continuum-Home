@@ -415,7 +415,7 @@ export const SubscriptionsTab: React.FC<SubscriptionsTabProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <span className={LABEL_MONO}>Monthly Burn (Your Share)</span>
-            <div className="mt-1 text-3xl font-bold tracking-tight tabular-nums text-text-primary">
+            <div className="mt-1 text-3xl font-bold tracking-tight tabular-nums text-amber-700 dark:text-amber-400">
               {currency}{monthlyBurn.toFixed(0)}
             </div>
           </div>
@@ -426,13 +426,13 @@ export const SubscriptionsTab: React.FC<SubscriptionsTabProps> = ({
             </div>
             <div>
               <span className="block font-mono text-[9.5px] uppercase tracking-wider text-text-muted">Plans</span>
-              <span className="mt-0.5 block text-lg font-bold tabular-nums text-text-primary">{subscriptions.length}</span>
+              <span className="mt-0.5 block text-lg font-bold tabular-nums text-emerald-700 dark:text-emerald-400">{subscriptions.length}</span>
             </div>
             <div className="min-w-0">
               <span className="block font-mono text-[9.5px] uppercase tracking-wider text-text-muted">Next Due</span>
               <span className="mt-0.5 block truncate text-sm font-bold text-text-primary">{nextSub?.name ?? "—"}</span>
               {nextDueDays !== null && (
-                <span className="block font-mono text-[10px] text-text-muted">
+                <span className={`block font-mono text-[10px] ${nextDueDays <= 3 ? "text-amber-700 dark:text-amber-400 font-semibold" : "text-text-muted"}`}>
                   {nextDueDays === 0 ? "due today" : `in ${nextDueDays}d`}
                 </span>
               )}

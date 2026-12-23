@@ -409,11 +409,11 @@ export const WatchlistTab: React.FC<WatchlistTabProps> = ({
           <div className="grid grid-cols-3 gap-4 sm:gap-6">
             <div>
               <span className="block font-mono text-[9.5px] uppercase tracking-wider text-text-muted">Plan</span>
-              <span className="mt-0.5 block text-lg font-bold tabular-nums text-[#e39282]">{planTotal}</span>
+              <span className="mt-0.5 block text-lg font-bold tabular-nums text-amber-700/90 dark:text-amber-400/90">{planTotal}</span>
             </div>
             <div>
               <span className="block font-mono text-[9.5px] uppercase tracking-wider text-text-muted">Done</span>
-              <span className="mt-0.5 block text-lg font-bold tabular-nums text-[#b3666b]">{completedTotal}</span>
+              <span className="mt-0.5 block text-lg font-bold tabular-nums text-emerald-700/90 dark:text-emerald-400/90">{completedTotal}</span>
             </div>
             <div>
               <span className="block font-mono text-[9.5px] uppercase tracking-wider text-text-muted">Total</span>

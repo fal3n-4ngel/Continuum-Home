@@ -316,11 +316,11 @@ export const BooksTab: React.FC<BooksTabProps> = ({
           <div className="grid grid-cols-3 gap-4 sm:gap-6">
             <div>
               <span className="block font-mono text-[9.5px] uppercase tracking-wider text-text-muted">To Read</span>
-              <span className="mt-0.5 block text-lg font-bold tabular-nums text-[#e39282]">{toReadCount}</span>
+              <span className="mt-0.5 block text-lg font-bold tabular-nums text-amber-700/90 dark:text-amber-400/90">{toReadCount}</span>
             </div>
             <div>
               <span className="block font-mono text-[9.5px] uppercase tracking-wider text-text-muted">Finished</span>
-              <span className="mt-0.5 block text-lg font-bold tabular-nums text-[#b3666b]">{finishedCount}</span>
+              <span className="mt-0.5 block text-lg font-bold tabular-nums text-emerald-700/90 dark:text-emerald-400/90">{finishedCount}</span>
             </div>
             <div>
               <span className="block font-mono text-[9.5px] uppercase tracking-wider text-text-muted">Total</span>
