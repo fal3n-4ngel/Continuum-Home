@@ -743,7 +743,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
         <div className="flex flex-col gap-5 md:gap-7 animate-[fadeIn_0.4s_cubic-bezier(0.16,1,0.3,1)_forwards]">
           <h1 className="text-[28px] sm:text-3xl font-semibold tracking-tight text-text-primary">Expenses Ledger</h1>
           <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4 max-md:grid-cols-2 max-md:gap-2.5">
-            <div className={`${STAT_CARD} bg-[#E4ECE3] dark:bg-emerald-950/35`}>
+            <div className={`${STAT_CARD} bg-bg-card`}>
               <span className={LABEL_MONO}>Total Spent</span>
               <span className={STAT_VALUE}>
                 {isLedgerLoading ? (
@@ -785,12 +785,12 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
             <div className={`${STAT_CARD} bg-bg-card`}>
               <span className="flex items-center justify-between">
                 <span className={LABEL_MONO}>Largest Charge</span>
-                <span className="h-2 w-2 rounded-full bg-[#F27D24]" />
+                <span className="h-2 w-2 rounded-full bg-accent-terracotta" />
               </span>
-              <span className={`${STAT_VALUE} overflow-hidden text-ellipsis whitespace-nowrap`}>{isLedgerLoading ? "—" : `${currency}${largestCharge.toLocaleString()}`}</span>
+              <span className={`${STAT_VALUE} overflow-hidden text-ellipsis whitespace-nowrap text-accent-terracotta`}>{isLedgerLoading ? "—" : `${currency}${largestCharge.toLocaleString()}`}</span>
               <span className={`${STAT_SUBTEXT} overflow-hidden text-ellipsis whitespace-nowrap`}>{isLedgerLoading ? "—" : (largestItem?.title || "—")}</span>
             </div>
-            <div className={`${STAT_CARD} bg-[#E2E9F0] dark:bg-slate-800/40`}>
+            <div className={`${STAT_CARD} bg-bg-card`}>
               <span className={LABEL_MONO}>Top Category</span>
               <span className={`${STAT_VALUE} overflow-hidden text-ellipsis whitespace-nowrap text-[20px] md:text-[22px]`}>{isLedgerLoading ? "—" : topCategory}</span>
               <span className={STAT_SUBTEXT}>Highest share</span>
@@ -864,7 +864,6 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
             {activeChart === "category" ? (() => {
               const catEntries = Object.entries(chartCatBreakdown).slice(0, 6);
               const fewCategories = catEntries.length <= 4;
-              const pillPalette = ["#989E7C", "#F2C238", "#E4C7CD", "#9FB3C8", "#73826A", "#D9A74A"];
               const maxAmt = Math.max(...Object.values(chartCatBreakdown), 1);
               return (
                 <div
@@ -876,7 +875,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
                     const barHeightPx = total > 0 ? Math.max(Math.round((total / maxAmt) * 145), 14) : 0;
                     const isSelected = ledgerCategoryFilter === cat;
                     const isInactive = ledgerCategoryFilter !== "" && !isSelected;
-                    const barColor = pillPalette[idx % pillPalette.length] || getThemeCategoryColor(themeId, cat, idx);
+                    const barColor = getThemeCategoryColor(themeId, cat, idx);
                     return (
                       <div
                         key={cat}
@@ -927,7 +926,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
                   const dayExpenses = filteredExpenses.filter((e) => e.date === date && e.type !== "income");
                   const segTotals = dayExpenses.slice(0, 3).map((e) => e.amount || 0);
                   const segSum = segTotals.reduce((a, b) => a + b, 0) || total || 1;
-                  const segColors = ["#989E7C", "#F2C238", "#E4C7CD"];
+                  const segColors = ["var(--accent-terracotta)", "var(--accent-yellow)", "var(--accent-blue)"];
 
                   return (
                     <div
@@ -965,7 +964,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
                             }`}
                             style={{
                               height: `${barHeightPx}px`,
-                              backgroundColor: "#989E7C",
+                              backgroundColor: "var(--accent-blue)",
                               opacity: isDayInactive ? 0.35 : 1,
                             }}
                           />

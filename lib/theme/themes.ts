@@ -12,11 +12,11 @@ export const THEMES: ThemeDefinition[] = [
   {
     id: 'continuum',
     name: 'Continuum',
-    description: 'Swiss off-white canvas with muted sage cards, slate-blue tiles, and pitch-black ink',
+    description: 'The signature architectural warm paper canvas, terracotta, and golden ochre',
     type: 'light',
     mode: 'light',
-    swatches: ['#F4F4F2', '#FFFFFF', '#B6C4B6', '#9FB3C8', '#111111'],
-    chartPalette: ['#111111', '#9FB3C8', '#B6C4B6', '#F27D24', '#5B615D', '#7E95AB', '#8FA490', '#2E3330', '#C5CECA', '#6B7C8C'],
+    swatches: ['#F3EFEA', '#FAF8F5', '#DDD5CB', '#D99419', '#9E5D48'],
+    chartPalette: ['#9E5D48', '#D99419', '#7C98A6', '#556B2F', '#CF7538', '#6A7B82', '#C5BFA0', '#B07A65', '#4A6D7C', '#8C4835'],
   },
   {
     id: 'continuum-dark',
