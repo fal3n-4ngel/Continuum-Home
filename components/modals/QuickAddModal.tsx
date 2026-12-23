@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { X, Plus, ArrowRight, Loader2 } from "lucide-react";
 import { toLocalDateStr } from "@/lib/utils";
 import { ThemedSelect } from "@/components/ui/ThemedSelect";
+import { ThemedDatePicker } from "@/components/ui/ThemedDatePicker";
 
 interface QuickAddModalProps {
   isOpen: boolean;
@@ -241,31 +242,30 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                 />
               )}
 
-              <button
-                type="button"
-                onClick={() => setShowMore((prev) => !prev)}
-                className="self-start cursor-pointer border-none bg-transparent p-0 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-text-muted hover:text-text-primary transition-colors"
-              >
-                {showMore ? "− Less Details" : "+ More (Date, Notes)"}
-              </button>
+              <div className="flex items-center gap-2">
+                <ThemedDatePicker
+                  value={date}
+                  onChange={setDate}
+                  ariaLabel="Transaction date"
+                  className="flex-1 h-[40px] md:h-[36px] text-[13px]"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowMore((prev) => !prev)}
+                  className="shrink-0 cursor-pointer rounded-xl border border-border-subtle bg-bg-primary px-3 h-[40px] md:h-[36px] font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-text-muted hover:border-border-hover hover:text-text-primary transition-colors"
+                >
+                  {showMore ? "− Notes" : "+ Notes"}
+                </button>
+              </div>
 
               {showMore && (
-                <div className="grid grid-cols-[140px_1fr] gap-2">
-                  <input
-                    type="date"
-                    value={date}
-                    onChange={(e) => setDate(e.target.value)}
-                    aria-label="Transaction date"
-                    className="rounded-xl border border-border-subtle bg-bg-primary px-3 py-2 text-base md:text-[13px] text-text-primary outline-none focus:border-border-hover"
-                  />
-                  <input
-                    type="text"
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    placeholder="Notes (optional)"
-                    className="rounded-xl border border-border-subtle bg-bg-primary px-3 py-2 text-base md:text-[13px] text-text-primary outline-none focus:border-border-hover"
-                  />
-                </div>
+                <input
+                  type="text"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="Notes (optional)"
+                  className="rounded-xl border border-border-subtle bg-bg-primary px-3 py-2 text-base md:text-[13px] text-text-primary outline-none focus:border-border-hover"
+                />
               )}
 
               <div className="flex gap-2">

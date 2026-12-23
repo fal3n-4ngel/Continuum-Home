@@ -19,6 +19,7 @@ import { ExpenseLedgerControls } from "./ExpenseLedgerControls";
 import { EditExpenseModal } from "./EditExpenseModal";
 import { filterExpensesBase, filterExpenses, calculateDailyTrend, isRecurringExpense } from "../lib/filtering";
 import { ThemedSelect } from "@/components/ui/ThemedSelect";
+import { ThemedDatePicker } from "@/components/ui/ThemedDatePicker";
 
 interface ExpensesTabProps {
   className?: string;
@@ -1184,12 +1185,19 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
                     ))}
                   </div>
 
+                  <ThemedDatePicker
+                    value={expenseDate || toLocalDateStr(new Date())}
+                    onChange={setExpenseDate}
+                    ariaLabel="Transaction date"
+                    className="w-full h-[38px] text-[13px] bg-bg-card"
+                  />
+
                   <button
                     type="button"
                     onClick={() => setShowMoreFields((prev) => !prev)}
                     className="self-start cursor-pointer border-none bg-transparent p-0 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-text-muted hover:text-text-primary transition-colors"
                   >
-                    {showMoreFields ? "− Less Details" : "+ More (Tags, Date, Notes)"}
+                    {showMoreFields ? "− Less Details" : "+ More (Tags, Notes)"}
                   </button>
 
                   {showMoreFields && (
@@ -1218,7 +1226,6 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
                         </button>
                       </div>
                       <input type="text" value={expenseTags} onChange={(e) => setExpenseTags(e.target.value)} placeholder="Tags (comma-separated, optional)" className={INPUT_CLASS} />
-                      <input type="date" lang="en-CA" value={expenseDate} onChange={(e) => setExpenseDate(e.target.value)} className={INPUT_CLASS} />
                       <input type="text" value={expenseNotes} onChange={(e) => setExpenseNotes(e.target.value)} placeholder="Notes" className={INPUT_CLASS} />
                     </div>
                   )}
