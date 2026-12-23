@@ -33,11 +33,12 @@ export const SyncPreviewModal: React.FC<SyncPreviewModalProps> = ({ preview, onC
   const total = preview.newItems.length + preview.updatedItems.length;
 
   return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/45 backdrop-blur-sm apple-backdrop-fade" onClick={onClose}>
+    <div className="fixed inset-0 z-[9999] flex items-end md:items-center justify-center bg-black/45 backdrop-blur-sm apple-backdrop-fade" onClick={onClose}>
       <div
-        className="m-4 flex max-h-[80vh] w-full max-w-[480px] flex-col gap-4 rounded-card border border-border-subtle bg-bg-card p-6 shadow-subtle apple-modal-spring"
+        className="md:m-4 flex max-h-[85vh] w-full md:max-w-[480px] flex-col gap-4 rounded-t-2xl md:rounded-2xl border border-border-subtle bg-bg-card px-5 pt-3 pb-[calc(20px+env(safe-area-inset-bottom))] md:p-6 shadow-subtle apple-modal-spring overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
+        <div className="mx-auto h-1 w-10 rounded-full bg-border-hover/70 md:hidden shrink-0" />
 
         <div>
           <p className="text-[15px] font-bold">{preview.title}</p>

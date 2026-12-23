@@ -55,13 +55,14 @@ export const GoodreadsModal: React.FC<GoodreadsModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/45 p-4 backdrop-blur-sm apple-backdrop-fade"
+      className="fixed inset-0 z-[1000] flex items-end md:items-center justify-center bg-black/45 md:p-4 backdrop-blur-sm apple-backdrop-fade"
       onClick={onClose}
     >
       <div
-        className="flex w-full max-w-[480px] flex-col gap-4 rounded-card border border-border-subtle bg-bg-card p-6 shadow-subtle apple-modal-spring"
+        className="flex w-full md:max-w-[480px] flex-col gap-4 rounded-t-2xl md:rounded-2xl border border-border-subtle bg-bg-card px-5 pt-3 pb-[calc(20px+env(safe-area-inset-bottom))] md:p-6 shadow-subtle apple-modal-spring max-h-[88vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
+        <div className="mx-auto h-1 w-10 rounded-full bg-border-hover/70 md:hidden shrink-0" />
         {/* Header */}
         <div className="flex items-center justify-between border-b border-border-subtle/70 pb-3.5">
           <div className="flex items-center gap-2.5">
