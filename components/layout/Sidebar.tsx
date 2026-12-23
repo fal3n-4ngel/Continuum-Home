@@ -48,8 +48,8 @@ interface SidebarProps {
 const navLinkClass = (active: boolean) =>
   `mb-1 flex w-full text-left cursor-pointer items-center gap-3 rounded-xl px-3.5 py-2.5 text-[13px] font-medium no-underline transition-all duration-150 active:scale-[0.98] ${
     active
-      ? "bg-text-primary font-semibold text-bg-primary shadow-xs"
-      : "bg-transparent text-text-secondary hover:bg-bg-card hover:text-text-primary dark:hover:bg-white/[0.06]"
+      ? "border border-border-subtle bg-bg-card font-semibold text-text-primary shadow-2xs dark:bg-white/[0.08]"
+      : "border border-transparent bg-transparent text-text-secondary hover:bg-bg-card/70 hover:text-text-primary dark:hover:bg-white/[0.05]"
   }`;
 
 const sidebarActionBtnClass =

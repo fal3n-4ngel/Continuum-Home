@@ -152,7 +152,7 @@ export const ThemedSelect: React.FC<ThemedSelectProps> = ({
                       }}
                       className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-[13px] transition-colors ${
                         isSelected
-                          ? "bg-text-primary font-semibold text-bg-primary"
+                          ? "bg-text-primary/[0.08] font-semibold text-text-primary"
                           : "text-text-primary hover:bg-bg-secondary/80"
                       }`}
                     >

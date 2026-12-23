@@ -69,12 +69,16 @@ const normalizeCsvDate = (dateStr: string): string => {
 
 const tabPillClass = (active: boolean) =>
   `cursor-pointer whitespace-nowrap rounded-full px-3 max-md:px-2.5 py-1 text-[11.5px] font-semibold transition-all duration-200 ${
-    active ? "bg-text-primary text-bg-primary shadow-2xs" : "border border-transparent bg-transparent text-text-secondary hover:text-text-primary"
+    active
+      ? "bg-bg-card text-text-primary shadow-xs border border-border-subtle/70 dark:bg-white/10"
+      : "border border-transparent bg-transparent text-text-secondary hover:text-text-primary"
   }`;
 
 const chartPillClass = (active: boolean) =>
   `cursor-pointer whitespace-nowrap rounded-full px-3 py-[5px] text-[11px] font-semibold transition-all duration-200 ${
-    active ? "bg-text-primary text-bg-primary shadow-2xs" : "border border-transparent bg-transparent text-text-secondary hover:text-text-primary"
+    active
+      ? "bg-bg-card text-text-primary shadow-xs border border-border-subtle/70 dark:bg-white/10"
+      : "border border-transparent bg-transparent text-text-secondary hover:text-text-primary"
   }`;
 
 const advanceBillingDate = (dateStr: string, cycle: "monthly" | "yearly"): string => {
@@ -654,7 +658,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
   return (
     <>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex max-w-full overflow-x-auto gap-0.5 rounded-full border border-border-subtle bg-bg-card p-0.5 max-md:w-full max-md:justify-between hide-scrollbar">
+        <div className="flex max-w-full overflow-x-auto gap-0.5 rounded-full border border-border-subtle bg-bg-secondary/75 p-0.5 max-md:w-full max-md:justify-between hide-scrollbar">
           <button onClick={() => setExpenseTab("ledger")} className={`${tabPillClass(expenseTab === "ledger")} max-md:flex-1`}>
             Ledger
           </button>
@@ -767,7 +771,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
                   </button>
                 )}
               </div>
-              <div className="flex max-w-full gap-1 overflow-x-auto rounded-full border border-border-subtle bg-bg-primary/60 p-1 hide-scrollbar">
+              <div className="flex max-w-full gap-1 overflow-x-auto rounded-full border border-border-subtle bg-bg-secondary/75 p-1 hide-scrollbar">
                 <button onClick={() => setActiveChart("category")} className={chartPillClass(activeChart === "category")}>
                   Category Distribution
                 </button>
@@ -860,7 +864,9 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
               return (
                 <div
                   className={`flex h-[205px] items-end pt-2 pb-1 ${
-                    fewCategories ? "justify-start gap-5 sm:gap-8" : "justify-between gap-2 sm:gap-3.5"
+                    fewCategories
+                      ? "justify-start gap-5 sm:gap-8"
+                      : "justify-between gap-2 sm:gap-4 md:justify-start md:gap-8"
                   }`}
                 >
                   {catEntries.map(([cat, total], idx) => {
@@ -873,14 +879,14 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
                         key={cat}
                         onClick={() => setLedgerCategoryFilter(isSelected ? "" : cat)}
                         className={`flex cursor-pointer flex-col items-center gap-1.5 ${
-                          fewCategories ? "w-[68px] shrink-0" : "min-w-0 flex-1"
+                          fewCategories ? "w-[68px] md:w-[76px] shrink-0" : "min-w-0 flex-1 md:flex-none md:w-[76px]"
                         }`}
                         title={isSelected ? "Click to clear filter" : `Filter ledger by ${cat}: ${currency}${total.toLocaleString()}`}
                       >
                         <span className={`text-[10px] font-semibold tabular-nums transition-colors duration-200 ${isInactive ? "text-text-muted/60" : "text-text-secondary"}`}>
                           {total >= 1000 ? `${currency}${(total / 1000).toFixed(1)}k` : `${currency}${total.toLocaleString()}`}
                         </span>
-                        <div className="flex h-[150px] w-full max-w-[42px] items-end justify-center">
+                        <div className="flex h-[150px] w-full max-w-[44px] md:max-w-[56px] items-end justify-center">
                           <div
                             className={`w-full rounded-[10px] transition-all duration-300 ${
                               isSelected ? "ring-2 ring-text-primary ring-offset-2 ring-offset-bg-primary" : ""
