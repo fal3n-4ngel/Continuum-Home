@@ -821,7 +821,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
                   </div>
                   <p className="mt-1 text-3xl sm:text-[32px] font-bold tracking-[-0.02em] tabular-nums text-text-primary leading-none">
                     {isLedgerLoading ? (
-                      <span className="inline-block h-8 w-32 animate-pulse rounded bg-bg-secondary align-middle" />
+                      <span className="skeleton-shimmer inline-block h-8 w-32 rounded-lg align-middle" />
                     ) : activeChart === "category" ? (
                       `${currency}${totalSpent.toLocaleString()}`
                     ) : (
@@ -1289,12 +1289,12 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
               <div className="md:hidden divide-y divide-border-subtle/70">
                 {isLedgerLoading ? (
                   Array.from({ length: 5 }).map((_, idx) => (
-                    <div key={idx} className="flex items-center justify-between gap-3 py-3.5 animate-pulse">
+                    <div key={idx} className="flex items-center justify-between gap-3 py-3.5">
                       <div className="flex flex-col gap-1.5">
-                        <div className="h-4 w-36 rounded bg-bg-secondary" />
-                        <div className="h-3 w-24 rounded bg-bg-secondary" />
+                        <div className="skeleton-shimmer h-4 w-36 rounded-md" />
+                        <div className="skeleton-shimmer h-3 w-24 rounded-md" />
                       </div>
-                      <div className="h-4 w-16 rounded bg-bg-secondary" />
+                      <div className="skeleton-shimmer h-4 w-16 rounded-md" />
                     </div>
                   ))
                 ) : totalItems === 0 ? (

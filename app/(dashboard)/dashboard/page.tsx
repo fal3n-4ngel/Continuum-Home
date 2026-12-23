@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { Film, BookOpen, Plug } from "lucide-react";
 import dynamic from "next/dynamic";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, MotionConfig } from "framer-motion";
 import { SITE_NAME, getAuthHeaders, toLocalDateStr, isUatDeployment } from "@/lib/utils";
 import { safeLocalStorage } from "@/lib/utils/storage";
 import { WatchlistItem, ReleaseNote } from "@/types";
@@ -366,32 +366,23 @@ export default function Dashboard() {
         ? expensesLoaded && subs.subscriptionsLoaded
         : expensesLoaded));
   const showLoader = authLoading || !isActiveTabReady;
-  const loaderAccentClass = isUatDeployment() ? "bg-[#DC2626]" : "bg-[#D99419]";
+  const loaderAccentClass = isUatDeployment()
+    ? "bg-[#DC2626]"
+    : "bg-[var(--logo-accent,var(--accent-yellow,#D99419))]";
 
   if (showLoader) {
     return (
       <div className="flex h-screen flex-col items-center justify-center bg-bg-primary text-text-primary">
-        <style>{`
-          @keyframes pulse-dot {
-            0%, 100% { opacity: 0.35; transform: scale(0.95); }
-            50% { opacity: 0.95; transform: scale(1.05); }
-          }
-          .bento-cell { animation: pulse-dot 1.4s ease-in-out infinite; }
-          .bento-cell-1 { animation-delay: 0s; }
-          .bento-cell-2 { animation-delay: 0.2s; }
-          .bento-cell-3 { animation-delay: 0.4s; }
-          .bento-cell-4 { animation-delay: 0.6s; }
-        `}</style>
         <div className="flex flex-col items-center gap-6">
           <div className="grid grid-cols-2 gap-1.5 w-11 h-11">
-            <div className="bento-cell bento-cell-1 rounded-[4px] bg-text-primary" />
-            <div className={`bento-cell bento-cell-2 rounded-[4px] ${loaderAccentClass}`} />
-            <div className={`bento-cell bento-cell-3 rounded-[4px] ${loaderAccentClass}`} />
-            <div className="bento-cell bento-cell-4 rounded-[4px] bg-text-primary" />
+            <div className="bento-cell bento-cell-1 rounded-[5px] bg-text-primary" />
+            <div className={`bento-cell bento-cell-2 rounded-[5px] ${loaderAccentClass}`} />
+            <div className={`bento-cell bento-cell-3 rounded-[5px] ${loaderAccentClass}`} />
+            <div className="bento-cell bento-cell-4 rounded-[5px] bg-text-primary" />
           </div>
-          <div className="flex flex-col items-center gap-1.5 text-center animate-[heroFadeUp_0.6s_ease-out_both]">
+          <div className="flex flex-col items-center gap-1.5 text-center animate-[heroFadeUp_0.5s_cubic-bezier(0.22,1,0.36,1)_both]">
             <span className="font-body font-semibold text-lg tracking-tight">{SITE_NAME}</span>
-            <span className="text-[12px] tracking-wide text-text-muted font-mono uppercase">
+            <span className="text-[11px] tracking-wider text-text-muted font-mono uppercase">
               {authLoading ? "Initializing security..." : "Fetching logs..."}
             </span>
           </div>
@@ -425,6 +416,7 @@ export default function Dashboard() {
   const adminEmail = process.env.NEXT_PUBLIC_ADMIN_EMAIL || "adiad.dev@gmail.com";
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="flex min-h-screen max-md:flex-col max-md:overflow-x-hidden">
       <MobileHeader
         activeTab={activeTab}
@@ -476,26 +468,42 @@ export default function Dashboard() {
 
       <main className="ml-[250px] flex w-full max-w-[1680px] min-w-0 flex-1 flex-col gap-7 px-10 py-8 min-[769px]:max-[1100px]:ml-[210px] min-[769px]:max-[1100px]:gap-[22px] min-[769px]:max-[1100px]:px-7 min-[769px]:max-[1100px]:py-6 max-md:ml-0 max-md:w-full max-md:max-w-full max-md:overflow-x-hidden max-md:gap-3.5 max-md:p-3.5 max-md:pb-[calc(130px+env(safe-area-inset-bottom))]">
         {!isDataLoaded && (
-          <div className="h-0.5 w-full overflow-hidden rounded-full bg-bg-secondary">
-            <div className="h-full w-1/3 animate-pulse rounded-full bg-accent-terracotta" />
+          <div className="h-[2px] w-full overflow-hidden rounded-full bg-bg-secondary/70">
+            <div className="animate-indeterminate h-full w-1/3 rounded-full bg-accent-terracotta" />
           </div>
         )}
-        <AnimatePresence initial={false}>
+        <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={activeTab}
-            initial={{ opacity: 0, y: 4 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.14, ease: "easeOut" }}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0, transition: { duration: 0.18, ease: [0.22, 1, 0.36, 1] } }}
+            exit={{ opacity: 0, y: -4, transition: { duration: 0.1, ease: "easeIn" } }}
             className="flex w-full flex-col gap-7 min-w-0"
           >
             {activeTab === "expenses" && (
               <>
                 <ExpensesTab />
 
-                {expenseTab === "splits" && <BalancesTab />}
+                <AnimatePresence mode="wait" initial={false}>
+                  {expenseTab === "splits" && (
+                    <motion.div
+                      key="exp-splits"
+                      initial={{ opacity: 0, y: 5 }}
+                      animate={{ opacity: 1, y: 0, transition: { duration: 0.16, ease: [0.22, 1, 0.36, 1] } }}
+                      exit={{ opacity: 0, y: -3, transition: { duration: 0.09 } }}
+                    >
+                      <BalancesTab />
+                    </motion.div>
+                  )}
 
-                {expenseTab === "subscriptions" && (
-                  <SubscriptionsTab
+                  {expenseTab === "subscriptions" && (
+                    <motion.div
+                      key="exp-subs"
+                      initial={{ opacity: 0, y: 5 }}
+                      animate={{ opacity: 1, y: 0, transition: { duration: 0.16, ease: [0.22, 1, 0.36, 1] } }}
+                      exit={{ opacity: 0, y: -3, transition: { duration: 0.09 } }}
+                    >
+                      <SubscriptionsTab
                     subscriptions={subs.subscriptions}
                     sharedSubscriptions={subs.sharedSubscriptions}
                     currency={settings.currency}
@@ -537,7 +545,9 @@ export default function Dashboard() {
                     isSyncingSubscriptions={subs.isSyncingSubscriptions}
                     isFetchingSubscriptions={subs.isFetchingSubscriptions}
                   />
-                )}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </>
             )}
 
@@ -892,5 +902,6 @@ export default function Dashboard() {
 
       <InstallBanner />
     </div>
+    </MotionConfig>
   );
 }
