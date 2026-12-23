@@ -70,13 +70,13 @@ const normalizeCsvDate = (dateStr: string): string => {
 };
 
 const tabPillClass = (active: boolean) =>
-  `cursor-pointer whitespace-nowrap rounded-md px-3.5 max-md:px-2.5 py-1.5 text-xs font-semibold transition-all duration-200 ${
-    active ? "bg-bg-card text-text-primary border border-border-subtle shadow-xs dark:bg-white/10 dark:border-white/15" : "border border-transparent bg-transparent text-text-secondary hover:text-text-primary"
+  `cursor-pointer whitespace-nowrap rounded-full px-3.5 max-md:px-3 py-1.5 text-xs font-semibold transition-all duration-200 ${
+    active ? "bg-accent-yellow text-[#1F1D1B] shadow-2xs" : "border border-transparent bg-transparent text-text-secondary hover:text-text-primary"
   }`;
 
 const chartPillClass = (active: boolean) =>
-  `cursor-pointer whitespace-nowrap rounded-md px-3 py-[5px] text-[11px] font-semibold transition-all duration-200 ${
-    active ? "bg-bg-card text-text-primary border border-border-subtle shadow-xs dark:bg-white/10 dark:border-white/15" : "border border-transparent bg-transparent text-text-secondary hover:text-text-primary"
+  `cursor-pointer whitespace-nowrap rounded-full px-3 py-[5px] text-[11px] font-semibold transition-all duration-200 ${
+    active ? "bg-accent-yellow text-[#1F1D1B] shadow-2xs" : "border border-transparent bg-transparent text-text-secondary hover:text-text-primary"
   }`;
 
 const advanceBillingDate = (dateStr: string, cycle: "monthly" | "yearly"): string => {
@@ -653,7 +653,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
     <>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-4 max-md:gap-2.5">
         <div className="flex flex-wrap items-center gap-3 max-md:w-full max-md:justify-between max-md:gap-2">
-          <div className="flex max-w-full overflow-x-auto gap-0.5 rounded-lg bg-bg-secondary p-[3px]">
+          <div className="flex max-w-full overflow-x-auto gap-1 rounded-full border border-border-subtle bg-bg-card p-1">
             <button onClick={() => setExpenseTab("ledger")} className={tabPillClass(expenseTab === "ledger")}>
               Ledger
             </button>
