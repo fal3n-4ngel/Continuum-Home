@@ -71,12 +71,12 @@ const normalizeCsvDate = (dateStr: string): string => {
 
 const tabPillClass = (active: boolean) =>
   `cursor-pointer whitespace-nowrap rounded-full px-3.5 max-md:px-3 py-1.5 text-xs font-semibold transition-all duration-200 ${
-    active ? "bg-accent-yellow text-[#1F1D1B] shadow-2xs" : "border border-transparent bg-transparent text-text-secondary hover:text-text-primary"
+    active ? "bg-text-primary text-bg-primary shadow-2xs" : "border border-transparent bg-transparent text-text-secondary hover:text-text-primary"
   }`;
 
 const chartPillClass = (active: boolean) =>
   `cursor-pointer whitespace-nowrap rounded-full px-3 py-[5px] text-[11px] font-semibold transition-all duration-200 ${
-    active ? "bg-accent-yellow text-[#1F1D1B] shadow-2xs" : "border border-transparent bg-transparent text-text-secondary hover:text-text-primary"
+    active ? "bg-text-primary text-bg-primary shadow-2xs" : "border border-transparent bg-transparent text-text-secondary hover:text-text-primary"
   }`;
 
 const advanceBillingDate = (dateStr: string, cycle: "monthly" | "yearly"): string => {
@@ -735,9 +735,9 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
 
       {expenseTab === "ledger" && (
         <div className="flex flex-col gap-5 md:gap-7 animate-[fadeIn_0.4s_cubic-bezier(0.16,1,0.3,1)_forwards]">
-          <h1 className="font-serif text-3xl italic font-medium tracking-wide text-text-primary">Expenses Ledger</h1>
+          <h1 className="text-[28px] sm:text-3xl font-semibold tracking-tight text-text-primary">Expenses Ledger</h1>
           <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4 max-md:grid-cols-2 max-md:gap-2.5">
-            <div className={STAT_CARD}>
+            <div className={`${STAT_CARD} bg-[#B6C4B6]/35 dark:bg-emerald-950/30`}>
               <span className={LABEL_MONO}>Total Spent</span>
               <span className={STAT_VALUE}>
                 {isLedgerLoading ? (
@@ -777,11 +777,14 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
               <span className={STAT_SUBTEXT}>Transactions</span>
             </div>
             <div className={STAT_CARD}>
-              <span className={LABEL_MONO}>Largest Charge</span>
-              <span className={`${STAT_VALUE} overflow-hidden text-ellipsis whitespace-nowrap text-accent-terracotta`}>{isLedgerLoading ? "—" : `${currency}${largestCharge.toLocaleString()}`}</span>
+              <span className="flex items-center justify-between">
+                <span className={LABEL_MONO}>Largest Charge</span>
+                <span className="h-2 w-2 rounded-full bg-[#F27D24]" />
+              </span>
+              <span className={`${STAT_VALUE} overflow-hidden text-ellipsis whitespace-nowrap`}>{isLedgerLoading ? "—" : `${currency}${largestCharge.toLocaleString()}`}</span>
               <span className={`${STAT_SUBTEXT} overflow-hidden text-ellipsis whitespace-nowrap`}>{isLedgerLoading ? "—" : (largestItem?.title || "—")}</span>
             </div>
-            <div className={STAT_CARD}>
+            <div className={`${STAT_CARD} bg-[#9FB3C8]/30 dark:bg-slate-800/35`}>
               <span className={LABEL_MONO}>Top Category</span>
               <span className={`${STAT_VALUE} overflow-hidden text-ellipsis whitespace-nowrap text-[20px] md:text-[22px]`}>{isLedgerLoading ? "—" : topCategory}</span>
               <span className={STAT_SUBTEXT}>Highest share</span>
@@ -859,17 +862,20 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
                           {currency}{(total/1000).toFixed(1)}k
                         </span>
                         <div
-                          className={`flex h-[200px] w-10 items-end rounded-t-md bg-bg-secondary transition-all duration-200 ${
+                          className={`flex h-[200px] w-10 items-end rounded-xl bg-bg-primary/60 transition-all duration-200 ${
                             isSelected ? "ring-2 ring-text-primary ring-offset-1 ring-offset-bg-card" : ""
                           }`}
                         >
                         <div
-                          className="w-full rounded-t-md transition-all duration-500 ease-in-out"
+                          className="w-full rounded-xl transition-all duration-500 ease-in-out"
                           style={{
                             height: `${pct}%`,
                             minHeight: total > 0 ? "4px" : "0px",
-                            backgroundColor: barColor,
-                            opacity: isInactive ? 0.25 : 1,
+                            backgroundColor: isSelected ? "var(--text-primary)" : barColor,
+                            backgroundImage: isInactive
+                              ? "repeating-linear-gradient(-45deg, transparent, transparent 4px, rgba(128,128,128,0.22) 4px, rgba(128,128,128,0.22) 8px)"
+                              : undefined,
+                            opacity: isInactive ? 0.45 : 1,
                           }}
                         ></div>
                       </div>
@@ -910,13 +916,22 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
                         {formattedTotal}
                       </span>
                       <div
-                        className={`flex h-[180px] w-full max-w-[28px] items-end rounded-t-sm bg-bg-secondary group-hover:bg-bg-secondary/80 transition-all ${
+                        className={`flex h-[180px] w-full max-w-[28px] items-end rounded-xl bg-bg-primary/60 group-hover:bg-bg-secondary/80 transition-all ${
                           isDaySelected ? "ring-2 ring-text-primary ring-offset-1 ring-offset-bg-card" : ""
                         }`}
                       >
                         <div
-                          className="w-full rounded-t-sm bg-accent-blue transition-[height,opacity] duration-500 ease-in-out group-hover:brightness-110"
-                          style={{ height: `${pct}%`, minHeight: total > 0 ? "2px" : "0px", opacity: isDayInactive ? 0.25 : 1 }}
+                          className={`w-full rounded-xl transition-[height,opacity] duration-500 ease-in-out group-hover:brightness-110 ${
+                            isDaySelected || total === maxDailyAmt ? "bg-text-primary" : "bg-accent-blue"
+                          }`}
+                          style={{
+                            height: `${pct}%`,
+                            minHeight: total > 0 ? "2px" : "0px",
+                            backgroundImage: isDayInactive
+                              ? "repeating-linear-gradient(-45deg, transparent, transparent 4px, rgba(128,128,128,0.22) 4px, rgba(128,128,128,0.22) 8px)"
+                              : undefined,
+                            opacity: isDayInactive ? 0.45 : 1,
+                          }}
                         ></div>
                       </div>
                       <span className={`w-full text-center font-mono text-[9px] transition-colors ${isDaySelected ? "font-bold text-text-primary" : "text-text-muted group-hover:text-text-primary"}`}>

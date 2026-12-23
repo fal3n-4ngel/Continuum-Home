@@ -12,11 +12,11 @@ export const THEMES: ThemeDefinition[] = [
   {
     id: 'continuum',
     name: 'Continuum',
-    description: 'Warm alabaster canvas with soft sage-stone surfaces and goldenrod accents',
+    description: 'Swiss off-white canvas with muted sage cards, slate-blue tiles, and pitch-black ink',
     type: 'light',
     mode: 'light',
-    swatches: ['#F2F1EC', '#FAF9F6', '#E9E7DF', '#F2C238', '#989E7C'],
-    chartPalette: ['#F2C238', '#989E7C', '#E4C7CD', '#7C98A6', '#9E5D48', '#B8A88A', '#73826A', '#D9A74A', '#6A7B82', '#C5BFA0'],
+    swatches: ['#F4F4F2', '#FFFFFF', '#B6C4B6', '#9FB3C8', '#111111'],
+    chartPalette: ['#111111', '#9FB3C8', '#B6C4B6', '#F27D24', '#5B615D', '#7E95AB', '#8FA490', '#2E3330', '#C5CECA', '#6B7C8C'],
   },
   {
     id: 'continuum-dark',

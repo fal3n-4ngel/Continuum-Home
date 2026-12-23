@@ -46,10 +46,10 @@ interface SidebarProps {
 }
 
 const navLinkClass = (active: boolean) =>
-  `mb-1 flex w-full text-left cursor-pointer items-center gap-3 rounded-xl px-3.5 py-2 text-[13px] font-medium no-underline transition-all duration-150 active:scale-[0.98] ${
+  `mb-1 flex w-full text-left cursor-pointer items-center gap-3 rounded-xl px-3.5 py-2.5 text-[13px] font-medium no-underline transition-all duration-150 active:scale-[0.98] ${
     active
-      ? "bg-accent-yellow/25 font-semibold text-text-primary dark:bg-accent-yellow/20"
-      : "bg-transparent text-text-secondary hover:bg-bg-primary/70 hover:text-text-primary dark:hover:bg-white/[0.04]"
+      ? "bg-text-primary font-semibold text-bg-primary shadow-xs"
+      : "bg-transparent text-text-secondary hover:bg-bg-card hover:text-text-primary dark:hover:bg-white/[0.06]"
   }`;
 
 const sidebarActionBtnClass =
