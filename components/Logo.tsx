@@ -35,7 +35,7 @@ export function LogoMark({ size = 22, color, className }: LogoMarkProps) {
   const cell = (size - gap * 3) / 2;
   const r = size * 0.14;
   const primary = color ?? "var(--text-primary, #26211F)";
-  const accent = isUat ? "#DC2626" : (color ?? "var(--accent-flame, var(--accent-yellow, #D99419))");
+  const accent = isUat ? "#DC2626" : (color ?? "var(--logo-accent, var(--accent-yellow, #D99419))");
   const accentOpacity = !isUat && color ? "0.55" : undefined;
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>

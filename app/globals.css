@@ -379,6 +379,7 @@
   --accent-yellow: #111111;
   --accent-flame: #F27D24;
   --accent-terracotta: #B6C4B6;
+  --logo-accent: #F27D24;
 
   --shadow-subtle: 0 1px 2px rgba(17, 17, 17, 0.03), 0 8px 24px -6px rgba(17, 17, 17, 0.04);
   --shadow-focus: 0 0 0 3px rgba(17, 17, 17, 0.12);
@@ -400,6 +401,7 @@
   --accent-yellow: #B6C4B6;
   --accent-flame: #F27D24;
   --accent-terracotta: #7E9481;
+  --logo-accent: #F27D24;
 
   --shadow-subtle: 0 4px 20px -2px rgba(0, 0, 0, 0.55);
   --shadow-focus: 0 0 0 3px rgba(182, 196, 182, 0.2);
