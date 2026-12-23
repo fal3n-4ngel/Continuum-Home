@@ -856,18 +856,18 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
               </div>
 
             {activeChart === "category" ? (() => {
-              const catEntries = Object.entries(chartCatBreakdown).slice(0, 8);
+              const catEntries = Object.entries(chartCatBreakdown).slice(0, 6);
               const fewCategories = catEntries.length <= 4;
-              const pillPalette = ["#989E7C", "#F2C238", "#E4C7CD", "#9FB3C8", "#73826A", "#D9A74A", "#C5BFA0", "#7C98A6"];
+              const pillPalette = ["#989E7C", "#F2C238", "#E4C7CD", "#9FB3C8", "#73826A", "#D9A74A"];
+              const maxAmt = Math.max(...Object.values(chartCatBreakdown), 1);
               return (
                 <div
-                  className={`flex h-[210px] items-end overflow-x-auto overflow-y-hidden pt-2 pb-1 ${
-                    fewCategories ? "justify-start gap-5 sm:gap-8" : "justify-between gap-2.5 sm:gap-3.5"
+                  className={`flex h-[205px] items-end pt-2 pb-1 ${
+                    fewCategories ? "justify-start gap-5 sm:gap-8" : "justify-between gap-2 sm:gap-3.5"
                   }`}
                 >
                   {catEntries.map(([cat, total], idx) => {
-                    const maxAmt = Math.max(...Object.values(chartCatBreakdown), 1);
-                    const pct = Math.max((total / maxAmt) * 100, total > 0 ? 10 : 0);
+                    const barHeightPx = total > 0 ? Math.max(Math.round((total / maxAmt) * 145), 14) : 0;
                     const isSelected = ledgerCategoryFilter === cat;
                     const isInactive = ledgerCategoryFilter !== "" && !isSelected;
                     const barColor = pillPalette[idx % pillPalette.length] || getThemeCategoryColor(themeId, cat, idx);
@@ -876,21 +876,20 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
                         key={cat}
                         onClick={() => setLedgerCategoryFilter(isSelected ? "" : cat)}
                         className={`flex cursor-pointer flex-col items-center gap-1.5 ${
-                          fewCategories ? "w-[68px] shrink-0" : "min-w-[44px] flex-1"
+                          fewCategories ? "w-[68px] shrink-0" : "min-w-0 flex-1"
                         }`}
                         title={isSelected ? "Click to clear filter" : `Filter ledger by ${cat}: ${currency}${total.toLocaleString()}`}
                       >
                         <span className={`text-[10px] font-semibold tabular-nums transition-colors duration-200 ${isInactive ? "text-text-muted/60" : "text-text-secondary"}`}>
                           {total >= 1000 ? `${currency}${(total / 1000).toFixed(1)}k` : `${currency}${total.toLocaleString()}`}
                         </span>
-                        <div className="flex h-[155px] w-full max-w-[40px] items-end">
+                        <div className="flex h-[150px] w-full max-w-[42px] items-end justify-center">
                           <div
                             className={`w-full rounded-[10px] transition-all duration-300 ${
                               isSelected ? "ring-2 ring-text-primary ring-offset-2 ring-offset-bg-primary" : ""
                             }`}
                             style={{
-                              height: `${pct}%`,
-                              minHeight: total > 0 ? "12px" : "0px",
+                              height: `${barHeightPx}px`,
                               backgroundColor: barColor,
                               opacity: isInactive ? 0.35 : 1,
                             }}
@@ -911,9 +910,9 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
                 </div>
               );
             })() : (
-              <div className="flex h-[210px] items-end justify-start gap-2.5 overflow-x-auto overflow-y-hidden pt-2 pb-1">
+              <div className="flex h-[205px] items-end justify-start gap-2.5 overflow-x-auto overflow-y-hidden pt-2 pb-1">
                 {dailyTrend.map(([date, total]) => {
-                  const pct = Math.max(Math.min((total / maxDailyAmt) * 100, 100), total > 0 ? 10 : 0);
+                  const barHeightPx = total > 0 ? Math.max(Math.round((total / maxDailyAmt) * 155), 14) : 0;
                   const dateParts = date.split("-");
                   const dateLabel = dateParts.length === 3 ? dateParts[2] : date;
                   const isDaySelected = ledgerStartDate === date && ledgerEndDate === date;
@@ -931,23 +930,23 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
                         setLedgerStartDate(isDaySelected ? "" : date);
                         setLedgerEndDate(isDaySelected ? "" : date);
                       }}
-                      className="group flex min-w-[36px] max-w-[46px] flex-1 shrink-0 cursor-pointer flex-col items-center gap-1.5"
+                      className="group flex min-w-[34px] max-w-[44px] flex-1 shrink-0 cursor-pointer flex-col items-center gap-1.5"
                       title={isDaySelected ? "Click to clear date filter" : `${date}: ${currency}${total.toLocaleString()} (click to filter)`}
                     >
-                      <div className="flex h-[170px] w-full max-w-[36px] flex-col justify-end gap-[3px]">
+                      <div className="flex h-[165px] w-full max-w-[34px] flex-col justify-end">
                         {total > 0 && (segTotals.length > 1 ? (
                           <div
                             className={`flex w-full flex-col-reverse gap-[3px] transition-opacity duration-300 ${
                               isDaySelected ? "ring-2 ring-text-primary ring-offset-2 ring-offset-bg-primary rounded-[10px]" : ""
                             }`}
-                            style={{ height: `${pct}%`, opacity: isDayInactive ? 0.35 : 1 }}
+                            style={{ height: `${barHeightPx}px`, opacity: isDayInactive ? 0.35 : 1 }}
                           >
                             {segTotals.map((amt, sIdx) => (
                               <div
                                 key={sIdx}
-                                className="w-full rounded-[8px]"
+                                className="w-full rounded-[7px]"
                                 style={{
-                                  height: `${Math.max((amt / segSum) * 100, 18)}%`,
+                                  height: `${Math.max(Math.round((amt / segSum) * (barHeightPx - (segTotals.length - 1) * 3)), 6)}px`,
                                   backgroundColor: segColors[sIdx % segColors.length],
                                 }}
                               />
@@ -959,8 +958,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
                               isDaySelected ? "ring-2 ring-text-primary ring-offset-2 ring-offset-bg-primary" : ""
                             }`}
                             style={{
-                              height: `${pct}%`,
-                              minHeight: "12px",
+                              height: `${barHeightPx}px`,
                               backgroundColor: "#989E7C",
                               opacity: isDayInactive ? 0.35 : 1,
                             }}
