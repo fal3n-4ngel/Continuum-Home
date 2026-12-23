@@ -58,18 +58,6 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
     return () => window.removeEventListener("keydown", onKey);
   }, [showAccountSheet]);
 
-  const tabTitles: Record<string, string> = {
-    expenses: "Ledger",
-    financial: "Health",
-    investments: "Invest",
-    media: "Library",
-    friends: "Friends",
-    reports: "Reports",
-    agent: "Agent",
-    settings: "Settings",
-    admin: "Admin",
-  };
-
   const navigateAndClose = (tab: string) => {
     setActiveTab(tab);
     setShowAccountSheet(false);
@@ -81,11 +69,6 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <LogoMark size={20} className="shrink-0 text-text-primary" />
           <span className="truncate text-[15px] font-medium tracking-tight text-text-primary">{SITE_NAME}</span>
-          {tabTitles[activeTab] && (
-            <span className="shrink-0 rounded-full border border-border-subtle bg-bg-primary/80 px-2 py-0.5 font-mono text-[10px] font-medium text-text-muted">
-              {tabTitles[activeTab]}
-            </span>
-          )}
         </div>
 
         <button
@@ -284,8 +267,8 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
             aria-label="Ledger"
             className={
               activeTab === "expenses"
-                ? "relative flex h-10 items-center justify-center gap-1.5 rounded-full px-3.5 text-xs font-semibold text-text-primary shrink-0 cursor-pointer select-none"
-                : "relative flex h-10 w-10 items-center justify-center rounded-full text-text-secondary transition-colors duration-150 hover:text-text-primary hover:bg-black/5 active:scale-95 shrink-0 cursor-pointer select-none dark:hover:bg-white/5"
+                ? "relative flex h-9 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold text-text-primary shrink-0 cursor-pointer select-none"
+                : "relative flex h-9 w-9 items-center justify-center rounded-full text-text-secondary transition-colors duration-150 hover:text-text-primary hover:bg-black/5 active:scale-95 shrink-0 cursor-pointer select-none dark:hover:bg-white/5"
             }
           >
             {activeTab === "expenses" && (
@@ -308,8 +291,8 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
             aria-label="Health"
             className={
               activeTab === "financial"
-                ? "relative flex h-10 items-center justify-center gap-1.5 rounded-full px-3.5 text-xs font-semibold text-text-primary shrink-0 cursor-pointer select-none"
-                : "relative flex h-10 w-10 items-center justify-center rounded-full text-text-secondary transition-colors duration-150 hover:text-text-primary hover:bg-black/5 active:scale-95 shrink-0 cursor-pointer select-none dark:hover:bg-white/5"
+                ? "relative flex h-9 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold text-text-primary shrink-0 cursor-pointer select-none"
+                : "relative flex h-9 w-9 items-center justify-center rounded-full text-text-secondary transition-colors duration-150 hover:text-text-primary hover:bg-black/5 active:scale-95 shrink-0 cursor-pointer select-none dark:hover:bg-white/5"
             }
           >
             {activeTab === "financial" && (
@@ -332,8 +315,8 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
               aria-label="Invest"
               className={
                 activeTab === "investments"
-                  ? "relative flex h-10 items-center justify-center gap-1.5 rounded-full px-3.5 text-xs font-semibold text-text-primary shrink-0 cursor-pointer select-none"
-                  : "relative flex h-10 w-10 items-center justify-center rounded-full text-text-secondary transition-colors duration-150 hover:text-text-primary hover:bg-black/5 active:scale-95 shrink-0 cursor-pointer select-none dark:hover:bg-white/5"
+                  ? "relative flex h-9 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold text-text-primary shrink-0 cursor-pointer select-none"
+                  : "relative flex h-9 w-9 items-center justify-center rounded-full text-text-secondary transition-colors duration-150 hover:text-text-primary hover:bg-black/5 active:scale-95 shrink-0 cursor-pointer select-none dark:hover:bg-white/5"
               }
             >
               {activeTab === "investments" && (
@@ -353,12 +336,33 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
 
           <button
             type="button"
+            onClick={() => setActiveTab("friends")}
+            aria-label="Friends"
+            className={
+              activeTab === "friends"
+                ? "relative flex h-9 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold text-text-primary shrink-0 cursor-pointer select-none"
+                : "relative flex h-9 w-9 items-center justify-center rounded-full text-text-secondary transition-colors duration-150 hover:text-text-primary hover:bg-black/5 active:scale-95 shrink-0 cursor-pointer select-none dark:hover:bg-white/5"
+            }
+          >
+            {activeTab === "friends" && (
+              <motion.div
+                layoutId="mobileNavActivePill"
+                className="absolute inset-0 rounded-full bg-text-primary shadow-xs"
+                transition={{ type: "spring", stiffness: 420, damping: 32 }}
+              />
+            )}
+            <Users size={18} strokeWidth={activeTab === "friends" ? 2.1 : 1.85} className={`shrink-0 ${activeTab === "friends" ? "relative -top-[0.5px] z-10 text-bg-primary" : ""}`} />
+            {activeTab === "friends" && <span className="relative z-10 text-xs font-semibold text-bg-primary whitespace-nowrap leading-none tracking-tight">Friends</span>}
+          </button>
+
+          <button
+            type="button"
             onClick={() => setActiveTab("media")}
             aria-label="Library"
             className={
               activeTab === "media"
-                ? "relative flex h-10 items-center justify-center gap-1.5 rounded-full px-3.5 text-xs font-semibold text-text-primary shrink-0 cursor-pointer select-none"
-                : "relative flex h-10 w-10 items-center justify-center rounded-full text-text-secondary transition-colors duration-150 hover:text-text-primary hover:bg-black/5 active:scale-95 shrink-0 cursor-pointer select-none dark:hover:bg-white/5"
+                ? "relative flex h-9 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold text-text-primary shrink-0 cursor-pointer select-none"
+                : "relative flex h-9 w-9 items-center justify-center rounded-full text-text-secondary transition-colors duration-150 hover:text-text-primary hover:bg-black/5 active:scale-95 shrink-0 cursor-pointer select-none dark:hover:bg-white/5"
             }
           >
             {activeTab === "media" && (
@@ -381,8 +385,8 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
             aria-label="Settings"
             className={
               activeTab === "settings"
-                ? "relative flex h-10 items-center justify-center gap-1.5 rounded-full px-3.5 text-xs font-semibold text-text-primary shrink-0 cursor-pointer select-none"
-                : "relative flex h-10 w-10 items-center justify-center rounded-full text-text-secondary transition-colors duration-150 hover:text-text-primary hover:bg-black/5 active:scale-95 shrink-0 cursor-pointer select-none dark:hover:bg-white/5"
+                ? "relative flex h-9 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold text-text-primary shrink-0 cursor-pointer select-none"
+                : "relative flex h-9 w-9 items-center justify-center rounded-full text-text-secondary transition-colors duration-150 hover:text-text-primary hover:bg-black/5 active:scale-95 shrink-0 cursor-pointer select-none dark:hover:bg-white/5"
             }
           >
             {activeTab === "settings" && (
