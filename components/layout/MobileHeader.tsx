@@ -364,27 +364,25 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
 
           <button
             type="button"
-            onClick={() => setActiveTab("agent")}
-            aria-label="Agent"
+            onClick={() => setActiveTab("settings")}
+            aria-label="Settings"
             className={
-              activeTab === "agent"
+              activeTab === "settings"
                 ? "relative flex h-10 items-center justify-center gap-1.5 rounded-full px-3.5 text-xs font-semibold text-text-primary shrink-0 cursor-pointer select-none"
                 : "relative flex h-10 w-10 items-center justify-center rounded-full text-text-secondary transition-colors duration-150 hover:text-text-primary hover:bg-black/5 active:scale-95 shrink-0 cursor-pointer select-none dark:hover:bg-white/5"
             }
           >
-            {activeTab === "agent" && (
+            {activeTab === "settings" && (
               <motion.div
                 layoutId="mobileNavActivePill"
                 className="absolute inset-0 rounded-full bg-bg-secondary shadow-xs"
                 transition={{ type: "spring", stiffness: 420, damping: 32 }}
               />
             )}
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={activeTab === "agent" ? "2.1" : "1.85"} strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 ${activeTab === "agent" ? "relative -top-[0.5px] z-10" : ""}`}>
-              <path d="M12 8V4H8" />
-              <rect x="4" y="8" width="16" height="12" rx="3" />
-              <path d="M2 14h2M20 14h2M15 13v2M9 13v2" />
-            </svg>
-            {activeTab === "agent" && <span className="relative z-10 text-xs font-semibold whitespace-nowrap leading-none tracking-tight">Agent</span>}
+            <Settings
+              className={`h-[19px] w-[19px] shrink-0 ${activeTab === "settings" ? "relative -top-[0.5px] z-10 stroke-[2.1]" : "stroke-[1.85]"}`}
+            />
+            {activeTab === "settings" && <span className="relative z-10 text-xs font-semibold whitespace-nowrap leading-none tracking-tight">Settings</span>}
           </button>
         </div>
 

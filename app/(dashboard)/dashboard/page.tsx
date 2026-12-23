@@ -31,7 +31,6 @@ import {
   QuickAddModal,
 } from "@/components/modals";
 import { InstallBanner } from "@/components/pwa";
-import { KirokuTab } from "@/features/assistant";
 
 const ExpensesTab = dynamic(() => import("@/features/expenses").then((mod) => mod.ExpensesTab));
 const SubscriptionsTab = dynamic(() => import("@/features/expenses").then((mod) => mod.SubscriptionsTab));
@@ -733,15 +732,6 @@ export default function Dashboard() {
                 isProUser={isProUser}
                 cycleHistory={cycleHistory}
                 reconciliations={settings.reconciliations}
-              />
-            )}
-
-            {activeTab === "agent" && (
-              <KirokuTab
-                idToken={user?.idToken}
-                onOpenUpgrade={() => setShowClaimPro(true)}
-                aiOptOut={settings.aiOptOut}
-                onOpenSettings={() => setActiveTab("settings")}
               />
             )}
 

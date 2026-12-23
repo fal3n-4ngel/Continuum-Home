@@ -174,20 +174,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </button>
         <button
           type="button"
-          onClick={() => setActiveTab("agent")}
-          aria-current={activeTab === "agent" ? "page" : undefined}
-          className={navLinkClass(activeTab === "agent")}
-        >
-          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 8V4H8"/><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/></svg>
-          <span>AI Agent</span>
-          {!isProUser && (
-            <span className="ml-auto inline-flex shrink-0 items-center rounded-sm border border-border-subtle bg-bg-secondary px-1.5 py-[0.5px] font-mono text-[8.5px] font-semibold text-accent-yellow tracking-wider uppercase">
-              PRO
-            </span>
-          )}
-        </button>
-        <button
-          type="button"
           onClick={() => setActiveTab("settings")}
           aria-current={activeTab === "settings" ? "page" : undefined}
           className={navLinkClass(activeTab === "settings")}
