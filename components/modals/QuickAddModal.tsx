@@ -84,6 +84,23 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
     { id: "settings", label: "Settings" },
   ];
 
+  const isJumpQuery = title.trim().startsWith(">");
+  const jumpQuery = isJumpQuery ? title.trim().slice(1).trim().toLowerCase() : "";
+  const filteredTargets = jumpQuery
+    ? navTargets.filter((t) => t.label.toLowerCase().includes(jumpQuery) || t.id.toLowerCase().includes(jumpQuery))
+    : navTargets;
+
+  const handleFormOrJumpSubmit = async (e: React.FormEvent) => {
+    if (isJumpQuery && filteredTargets.length > 0) {
+      e.preventDefault();
+      onNavigateTab(filteredTargets[0].id);
+      setTitle("");
+      onClose();
+      return;
+    }
+    await handleSubmit(e);
+  };
+
   return createPortal(
     <AnimatePresence>
       {isOpen && (
@@ -93,18 +110,20 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.16, ease: "easeOut" }}
-          className="fixed inset-0 z-[99999] flex items-start justify-center bg-black/45 px-3 pt-[8vh] sm:pt-[12vh] backdrop-blur-sm"
+          className="fixed inset-0 z-[99999] flex items-end md:items-start justify-center bg-black/45 md:px-3 md:pt-[12vh] backdrop-blur-sm"
           onClick={onClose}
         >
           <motion.div
             key="quick-add-card"
-            initial={{ opacity: 0, scale: 0.96, y: -6 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.97, y: -4 }}
-            transition={{ type: "spring", bounce: 0, duration: 0.25 }}
-            className="flex max-h-[84vh] w-full max-w-[480px] flex-col gap-4 overflow-y-auto rounded-card border border-border-subtle bg-bg-card p-4 sm:p-5 shadow-subtle"
+            initial={{ opacity: 0, y: 28 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 24 }}
+            transition={{ type: "spring", stiffness: 380, damping: 34 }}
+            className="flex max-h-[88vh] w-full md:max-w-[480px] flex-col gap-4 overflow-y-auto rounded-t-2xl md:rounded-card border border-border-subtle bg-bg-card px-4 pt-3 pb-[calc(18px+env(safe-area-inset-bottom))] md:p-5 shadow-subtle"
             onClick={(e) => e.stopPropagation()}
           >
+            <div className="mx-auto h-1 w-10 rounded-full bg-border-hover/70 md:hidden" />
+
             <div className="flex items-center justify-between border-b border-border-subtle pb-3">
               <div className="flex items-center gap-2">
                 <Plus size={15} className="text-accent-terracotta" />
@@ -115,20 +134,21 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="cursor-pointer rounded-md p-1 text-text-muted hover:bg-bg-primary hover:text-text-primary active:scale-[0.95] transition-transform duration-100"
+                aria-label="Close"
+                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-text-muted hover:bg-bg-primary hover:text-text-primary active:scale-[0.95] transition-transform duration-100"
               >
-                <X size={15} />
+                <X size={16} />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="flex flex-col gap-2.5">
+            <form onSubmit={handleFormOrJumpSubmit} className="flex flex-col gap-3">
               <div className="grid grid-cols-2 gap-1.5 rounded-lg bg-bg-secondary p-1">
                 {(["expense", "income"] as const).map((t) => (
                   <button
                     key={t}
                     type="button"
                     onClick={() => setEntryType(t)}
-                    className={`cursor-pointer rounded-md py-1 text-xs font-semibold capitalize transition-all ${
+                    className={`cursor-pointer rounded-md py-1.5 md:py-1 text-xs font-semibold capitalize transition-all ${
                       entryType === t
                         ? "bg-bg-card text-text-primary shadow-xs"
                         : "text-text-secondary hover:text-text-primary"
@@ -138,32 +158,53 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                   </button>
                 ))}
               </div>
-              <div className="grid grid-cols-[1fr_110px] gap-2">
+              <div className="grid grid-cols-[1fr_118px] gap-2">
                 <input
                   type="text"
                   autoFocus
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Description (e.g. Coffee)"
-                  required
-                  className="rounded-lg border border-border-subtle bg-bg-primary px-3 py-2 text-[13px] text-text-primary outline-none focus:border-border-hover"
+                  placeholder="Description or > jump"
+                  required={!isJumpQuery}
+                  className="rounded-lg border border-border-subtle bg-bg-primary px-3 py-2.5 md:py-2 text-base md:text-[13px] text-text-primary outline-none focus:border-border-hover"
                 />
                 <input
                   type="number"
+                  inputMode="decimal"
                   step="0.01"
                   min="0.01"
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
                   placeholder={`${currency}0`}
-                  required
-                  className="rounded-lg border border-border-subtle bg-bg-primary px-3 py-2 text-[13px] text-text-primary outline-none focus:border-border-hover"
+                  required={!isJumpQuery}
+                  className="rounded-lg border border-border-subtle bg-bg-primary px-3 py-2.5 md:py-2 text-base md:text-[13px] tabular-nums text-text-primary outline-none focus:border-border-hover"
                 />
               </div>
+
+              {categories.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {categories.slice(0, 5).map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setCategory((prev) => (prev === cat ? "" : cat))}
+                      className={`cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                        category === cat
+                          ? "border-text-primary bg-text-primary text-bg-primary"
+                          : "border-border-subtle bg-bg-primary text-text-secondary hover:border-border-hover"
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
+              )}
+
               <div className="flex gap-2">
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
-                  className="flex-1 rounded-lg border border-border-subtle bg-bg-primary px-3 py-2 text-[13px] text-text-primary outline-none focus:border-border-hover"
+                  className="flex-1 rounded-lg border border-border-subtle bg-bg-primary px-3 py-2.5 md:py-2 text-base md:text-[13px] text-text-primary outline-none focus:border-border-hover"
                 >
                   <option value="">Category (Optional)</option>
                   {categories.map((cat) => (
@@ -175,9 +216,9 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="flex cursor-pointer items-center gap-1.5 rounded-lg bg-text-primary px-4 py-2 text-xs font-semibold text-bg-primary transition-transform duration-100 ease-out hover:opacity-90 active:scale-[0.97] disabled:opacity-50"
+                  className="flex min-h-[42px] md:min-h-0 cursor-pointer items-center gap-1.5 rounded-lg bg-text-primary px-5 md:px-4 py-2 text-xs font-semibold text-bg-primary transition-transform duration-100 ease-out hover:opacity-90 active:scale-[0.97] disabled:opacity-50"
                 >
-                  {isSaving ? <Loader2 size={14} className="animate-spin" /> : "Log"}
+                  {isSaving ? <Loader2 size={14} className="animate-spin" /> : isJumpQuery ? "Go" : "Log"}
                 </button>
               </div>
             </form>
@@ -187,7 +228,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                 Jump to Section
               </span>
               <div className="flex flex-wrap gap-1.5">
-                {navTargets.map((item) => (
+                {filteredTargets.map((item) => (
                   <button
                     key={item.id}
                     type="button"
@@ -195,7 +236,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                       onNavigateTab(item.id);
                       onClose();
                     }}
-                    className="flex cursor-pointer items-center gap-1 rounded-md border border-border-subtle bg-bg-secondary/60 px-2.5 py-1 text-[11px] font-medium text-text-secondary transition-all duration-100 hover:border-border-hover hover:text-text-primary active:scale-[0.97]"
+                    className="flex cursor-pointer items-center gap-1 rounded-md border border-border-subtle bg-bg-secondary/60 px-2.5 py-1.5 md:py-1 text-[11px] font-medium text-text-secondary transition-all duration-100 hover:border-border-hover hover:text-text-primary active:scale-[0.97]"
                   >
                     <span>{item.label}</span>
                     <ArrowRight size={10} />

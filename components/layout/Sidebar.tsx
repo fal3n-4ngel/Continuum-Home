@@ -88,6 +88,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const { theme, toggleTheme } = useTheme();
   const [showCalendarModal, setShowCalendarModal] = React.useState(false);
   const [shortcutLabel, setShortcutLabel] = React.useState("⌘K");
+  const connectedCount = [anilistUser, traktUser, letterboxdUsername].filter(Boolean).length;
+  const [showIntegrations, setShowIntegrations] = React.useState(connectedCount > 0);
 
   React.useEffect(() => {
     if (typeof navigator !== "undefined" && !/mac/i.test(navigator.platform)) {
@@ -167,7 +169,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           aria-current={activeTab === "reports" ? "page" : undefined}
           className={navLinkClass(activeTab === "reports")}
         >
-          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v18h18"/><rect x="7" y="10" width="3" height="7" rx="0.5"/><rect x="12" y="6" width="3" height="11" rx="0.5"/><rect x="17" y="13" width="3" height="4" rx="0.5"/></svg>
           <span>Reports</span>
         </button>
         <button
@@ -207,7 +209,30 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </nav>
 
         <div className="mt-5 flex flex-col gap-1.5 border-t border-border-subtle pt-3.5">
-          <span className="block px-2 pb-1 font-mono text-[10px] font-semibold uppercase tracking-[0.8px] text-text-secondary">Integrations</span>
+          <button
+            type="button"
+            onClick={() => setShowIntegrations((prev) => !prev)}
+            aria-expanded={showIntegrations}
+            className="flex w-full cursor-pointer items-center justify-between px-2 pb-1 text-left font-mono text-[10px] font-semibold uppercase tracking-[0.8px] text-text-secondary hover:text-text-primary transition-colors"
+          >
+            <span>Integrations{connectedCount > 0 ? ` (${connectedCount})` : ""}</span>
+            <svg
+              width="12"
+              height="12"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className={`transition-transform duration-150 ${showIntegrations ? "rotate-180" : ""}`}
+            >
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </button>
+
+          {showIntegrations && (
+            <>
 
           {anilistUser ? (
             <div className="mb-1 flex cursor-default items-center justify-between gap-3 rounded-lg px-3.5 py-1.5 text-[13px] font-medium text-text-secondary transition-all duration-200 hover:bg-bg-primary hover:text-text-primary">
@@ -347,6 +372,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </span>
             <span>Connect Calendar</span>
           </button>
+            </>
+          )}
         </div>
       </div>
 
