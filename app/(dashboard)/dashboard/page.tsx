@@ -7,6 +7,7 @@ import { motion, AnimatePresence, MotionConfig } from "framer-motion";
 import { SITE_NAME, getAuthHeaders, toLocalDateStr, isUatDeployment } from "@/lib/utils";
 import { safeLocalStorage } from "@/lib/utils/storage";
 import { WatchlistItem, ReleaseNote } from "@/types";
+import { isWrappedSeasonActive } from "@/features/wrapped/wrapped-stats";
 import { useExpensesStore } from "@/lib/stores/expenses-store";
 import { useFriendsStore } from "@/lib/stores/friends-store";
 import { useUiStore } from "@/lib/stores/ui-store";
@@ -365,6 +366,7 @@ export default function Dashboard() {
 
   useEffect(() => {
     if (!user || !isDataLoaded || showReleaseNotesModal || showOnboarding) return;
+    if (!isWrappedSeasonActive()) return;
     if (expenses.length === 0 && media.watchlist.length === 0) return;
     if (safeLocalStorage.getItem("continuum_wrapped_2026_seen")) return;
     setShowWrappedModal(true);
@@ -486,8 +488,8 @@ export default function Dashboard() {
             <div className="animate-indeterminate h-full w-1/3 rounded-full bg-accent-terracotta" />
           </div>
         )}
-        {isDataLoaded && (expenses.length > 0 || media.watchlist.length > 0) && (
-          <div className="flex justify-end -mb-3 max-md:-mb-1">
+        {isDataLoaded && isWrappedSeasonActive() && (expenses.length > 0 || media.watchlist.length > 0) && (
+          <div className="hidden md:flex justify-end -mb-3">
             <button
               type="button"
               onClick={() => setShowWrappedModal(true)}
@@ -508,7 +510,13 @@ export default function Dashboard() {
           >
             {activeTab === "expenses" && (
               <>
-                <ExpensesTab />
+                <ExpensesTab
+                  onOpenWrapped={
+                    isWrappedSeasonActive() && (expenses.length > 0 || media.watchlist.length > 0)
+                      ? () => setShowWrappedModal(true)
+                      : undefined
+                  }
+                />
 
                 <AnimatePresence mode="wait" initial={false}>
                   {expenseTab === "splits" && (

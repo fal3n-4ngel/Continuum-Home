@@ -36,7 +36,7 @@ interface ContinuumWrappedModalProps {
   customContent?: WrappedCustomContent | null;
 }
 
-const SLIDE_COUNT = 7;
+type WrappedSlideId = "intro" | "spend" | "category" | "peaks" | "screen" | "books" | "summary";
 const SLIDE_DURATION_MS = 6500;
 
 export const ContinuumWrappedModal: React.FC<ContinuumWrappedModalProps> = ({
@@ -63,6 +63,17 @@ export const ContinuumWrappedModal: React.FC<ContinuumWrappedModalProps> = ({
     [expenses, subscriptions, investments, watchlist]
   );
 
+  const slides = useMemo<WrappedSlideId[]>(() => {
+    const list: WrappedSlideId[] = ["intro", "spend", "category", "peaks"];
+    if (stats.media.topScreen.length > 0) list.push("screen");
+    if (stats.media.topBooks.length > 0) list.push("books");
+    list.push("summary");
+    return list;
+  }, [stats.media.topScreen.length, stats.media.topBooks.length]);
+
+  const slideCount = slides.length;
+  const currentSlideId = slides[slideIdx] || "intro";
+
   const firstName = useMemo(() => {
     const raw = (userName || "").trim();
     if (!raw) return "there";
@@ -71,20 +82,20 @@ export const ContinuumWrappedModal: React.FC<ContinuumWrappedModalProps> = ({
 
   const goToSlide = useCallback((nextIdx: number) => {
     setSlideIdx((prev) => {
-      const clamped = Math.max(0, Math.min(SLIDE_COUNT - 1, nextIdx));
+      const clamped = Math.max(0, Math.min(slideCount - 1, nextIdx));
       setDirection(clamped >= prev ? 1 : -1);
       return clamped;
     });
-  }, []);
+  }, [slideCount]);
 
   const handleNext = useCallback(() => {
-    if (slideIdx >= SLIDE_COUNT - 1) {
+    if (slideIdx >= slideCount - 1) {
       onClose();
       return;
     }
     setDirection(1);
-    setSlideIdx((prev) => Math.min(SLIDE_COUNT - 1, prev + 1));
-  }, [slideIdx, onClose]);
+    setSlideIdx((prev) => Math.min(slideCount - 1, prev + 1));
+  }, [slideIdx, slideCount, onClose]);
 
   const handlePrev = useCallback(() => {
     if (slideIdx <= 0) return;
@@ -108,13 +119,13 @@ export const ContinuumWrappedModal: React.FC<ContinuumWrappedModalProps> = ({
 
   useEffect(() => {
     if (!isOpen || isPaused) return;
-    if (slideIdx >= SLIDE_COUNT - 1) return;
+    if (slideIdx >= slideCount - 1) return;
     const timer = window.setTimeout(() => {
       setDirection(1);
-      setSlideIdx((prev) => Math.min(SLIDE_COUNT - 1, prev + 1));
+      setSlideIdx((prev) => Math.min(slideCount - 1, prev + 1));
     }, SLIDE_DURATION_MS);
     return () => window.clearTimeout(timer);
-  }, [isOpen, isPaused, slideIdx]);
+  }, [isOpen, isPaused, slideIdx, slideCount]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -172,12 +183,12 @@ export const ContinuumWrappedModal: React.FC<ContinuumWrappedModalProps> = ({
         {/* Top story progress bars + controls */}
         <div className="relative z-20 flex flex-col gap-3 px-5 pt-4 pb-2">
           <div className="flex gap-1.5">
-            {Array.from({ length: SLIDE_COUNT }).map((_, i) => {
+            {slides.map((sId, i) => {
               const isPast = i < slideIdx;
               const isCurrent = i === slideIdx;
               return (
                 <button
-                  key={i}
+                  key={sId}
                   type="button"
                   onClick={() => goToSlide(i)}
                   aria-label={`Go to slide ${i + 1}`}
@@ -190,7 +201,7 @@ export const ContinuumWrappedModal: React.FC<ContinuumWrappedModalProps> = ({
                       initial={{ width: "0%" }}
                       animate={{ width: "100%" }}
                       transition={{
-                        duration: isPaused || slideIdx === SLIDE_COUNT - 1 ? 0 : SLIDE_DURATION_MS / 1000,
+                        duration: isPaused || slideIdx === slideCount - 1 ? 0 : SLIDE_DURATION_MS / 1000,
                         ease: "linear",
                       }}
                       className="h-full rounded-full bg-text-primary"
@@ -253,8 +264,8 @@ export const ContinuumWrappedModal: React.FC<ContinuumWrappedModalProps> = ({
               exit={{ opacity: 0, x: direction * -28, transition: { duration: 0.16 } }}
               className="relative z-0 flex h-full flex-col justify-between"
             >
-              {/* SLIDE 0: INTRO */}
-              {slideIdx === 0 && (
+              {/* SLIDE: INTRO */}
+              {currentSlideId === "intro" && (
                 <div className="flex h-full flex-col justify-between py-4">
                   <div className="inline-flex w-fit items-center gap-1.5 rounded-full border border-border-subtle bg-bg-secondary/80 px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-widest text-text-secondary">
                     <Sparkles size={11} style={{ color: accentB }} />
@@ -279,16 +290,18 @@ export const ContinuumWrappedModal: React.FC<ContinuumWrappedModalProps> = ({
                       <span>Transactions logged</span>
                       <span className="font-mono font-semibold tabular-nums text-text-primary">{stats.txnCount}</span>
                     </div>
-                    <div className="mt-2 flex items-center justify-between text-xs text-text-secondary">
-                      <span>Movies, shows &amp; books</span>
-                      <span className="font-mono font-semibold tabular-nums text-text-primary">{stats.media.totalLibrary}</span>
-                    </div>
+                    {stats.media.totalLibrary > 0 && (
+                      <div className="mt-2 flex items-center justify-between text-xs text-text-secondary">
+                        <span>Movies, shows &amp; books</span>
+                        <span className="font-mono font-semibold tabular-nums text-text-primary">{stats.media.totalLibrary}</span>
+                      </div>
+                    )}
                   </div>
                 </div>
               )}
 
-              {/* SLIDE 1: SPENDING PULSE */}
-              {slideIdx === 1 && (
+              {/* SLIDE: SPENDING PULSE */}
+              {currentSlideId === "spend" && (
                 <div className="flex h-full flex-col justify-between py-2">
                   <div>
                     <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-text-muted">
@@ -346,8 +359,8 @@ export const ContinuumWrappedModal: React.FC<ContinuumWrappedModalProps> = ({
                 </div>
               )}
 
-              {/* SLIDE 2: TOP CATEGORY */}
-              {slideIdx === 2 && (
+              {/* SLIDE: TOP CATEGORY */}
+              {currentSlideId === "category" && (
                 <div className="flex h-full flex-col justify-between py-2">
                   <div>
                     <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-text-muted">
@@ -406,8 +419,8 @@ export const ContinuumWrappedModal: React.FC<ContinuumWrappedModalProps> = ({
                 </div>
               )}
 
-              {/* SLIDE 3: PEAK MOMENT & RECURRING */}
-              {slideIdx === 3 && (
+              {/* SLIDE: PEAK MOMENT & RECURRING */}
+              {currentSlideId === "peaks" && (
                 <div className="flex h-full flex-col justify-between py-2">
                   <div>
                     <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-text-muted">
@@ -462,8 +475,8 @@ export const ContinuumWrappedModal: React.FC<ContinuumWrappedModalProps> = ({
                 </div>
               )}
 
-              {/* SLIDE 4: MOVIES, SHOWS & ANIME */}
-              {slideIdx === 4 && (
+              {/* SLIDE: MOVIES, SHOWS & ANIME */}
+              {currentSlideId === "screen" && (
                 <div className="flex h-full flex-col justify-between py-2">
                   <div>
                     <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-text-muted">
@@ -527,8 +540,8 @@ export const ContinuumWrappedModal: React.FC<ContinuumWrappedModalProps> = ({
                 </div>
               )}
 
-              {/* SLIDE 5: BOOKS & READING */}
-              {slideIdx === 5 && (
+              {/* SLIDE: BOOKS & READING */}
+              {currentSlideId === "books" && (
                 <div className="flex h-full flex-col justify-between py-2">
                   <div>
                     <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-text-muted">
@@ -592,8 +605,8 @@ export const ContinuumWrappedModal: React.FC<ContinuumWrappedModalProps> = ({
                 </div>
               )}
 
-              {/* SLIDE 6: SUMMARY / PERSONA */}
-              {slideIdx === 6 && (
+              {/* SLIDE: SUMMARY / PERSONA */}
+              {currentSlideId === "summary" && (
                 <div className="flex h-full flex-col justify-between py-2">
                   <div>
                     <div className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-bg-secondary/80 px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-widest text-text-secondary">
@@ -621,18 +634,36 @@ export const ContinuumWrappedModal: React.FC<ContinuumWrappedModalProps> = ({
                         {stats.topCategories[0]?.name || "—"}
                       </div>
                     </div>
-                    <div>
-                      <span className="font-mono text-[9.5px] uppercase tracking-wider text-text-muted">Movies &amp; Shows</span>
-                      <div className="mt-0.5 text-lg font-bold tabular-nums text-text-primary">
-                        {stats.media.movies + stats.media.shows + stats.media.anime} finished
+                    {stats.media.topScreen.length > 0 ? (
+                      <div>
+                        <span className="font-mono text-[9.5px] uppercase tracking-wider text-text-muted">Movies &amp; Shows</span>
+                        <div className="mt-0.5 text-lg font-bold tabular-nums text-text-primary">
+                          {stats.media.movies + stats.media.shows + stats.media.anime} finished
+                        </div>
                       </div>
-                    </div>
-                    <div>
-                      <span className="font-mono text-[9.5px] uppercase tracking-wider text-text-muted">Books Read</span>
-                      <div className="mt-0.5 text-lg font-bold tabular-nums text-text-primary">
-                        {stats.media.books} finished
+                    ) : (
+                      <div>
+                        <span className="font-mono text-[9.5px] uppercase tracking-wider text-text-muted">Annual Subs</span>
+                        <div className="mt-0.5 text-lg font-bold tabular-nums text-text-primary">
+                          {currency}{stats.annualSubCost.toLocaleString()}
+                        </div>
                       </div>
-                    </div>
+                    )}
+                    {stats.media.topBooks.length > 0 ? (
+                      <div>
+                        <span className="font-mono text-[9.5px] uppercase tracking-wider text-text-muted">Books Read</span>
+                        <div className="mt-0.5 text-lg font-bold tabular-nums text-text-primary">
+                          {stats.media.books} finished
+                        </div>
+                      </div>
+                    ) : (
+                      <div>
+                        <span className="font-mono text-[9.5px] uppercase tracking-wider text-text-muted">Peak Month</span>
+                        <div className="mt-0.5 text-lg font-bold tabular-nums text-text-primary">
+                          {stats.peakMonth && stats.peakMonth.total > 0 ? stats.peakMonth.month : "—"}
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex items-center gap-2">
@@ -671,7 +702,7 @@ export const ContinuumWrappedModal: React.FC<ContinuumWrappedModalProps> = ({
           </button>
 
           <span className="font-mono text-[10px] tabular-nums text-text-muted">
-            {slideIdx + 1} / {SLIDE_COUNT}
+            {slideIdx + 1} / {slideCount}
           </span>
 
           <button
@@ -679,8 +710,8 @@ export const ContinuumWrappedModal: React.FC<ContinuumWrappedModalProps> = ({
             onClick={handleNext}
             className="flex cursor-pointer items-center gap-1 rounded-full border border-text-primary bg-text-primary px-3.5 py-1.5 text-xs font-semibold text-bg-primary transition-opacity hover:opacity-90"
           >
-            {slideIdx === SLIDE_COUNT - 1 ? "Done" : "Next"}
-            {slideIdx < SLIDE_COUNT - 1 && <ChevronRight size={14} />}
+            {slideIdx === slideCount - 1 ? "Done" : "Next"}
+            {slideIdx < slideCount - 1 && <ChevronRight size={14} />}
           </button>
         </div>
       </motion.div>

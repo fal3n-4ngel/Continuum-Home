@@ -2,7 +2,7 @@ import React from "react";
 import { createPortal } from "react-dom";
 import Papa from "papaparse";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronRight, Pencil, Trash2, Users, CheckCircle2, Clock, X, Receipt, Repeat, Split, BarChart2, TrendingUp } from "lucide-react";
+import { ChevronRight, Pencil, Trash2, Users, CheckCircle2, Clock, X, Receipt, Repeat, Split, BarChart2, TrendingUp, SlidersHorizontal, Sparkles } from "lucide-react";
 import { Expense, Subscription } from "@/types";
 import { downloadCsv, getAuthHeaders, resolvePayCycle, toLocalDateStr } from "@/lib/utils";
 
@@ -23,6 +23,7 @@ import { ThemedDatePicker } from "@/components/ui/ThemedDatePicker";
 
 interface ExpensesTabProps {
   className?: string;
+  onOpenWrapped?: () => void;
 }
 
 const LABEL_MONO = "font-mono text-[10.5px] font-semibold tracking-[0.06em] text-text-secondary uppercase";
@@ -133,7 +134,7 @@ const isSubscriptionPaidInLedger = (sub: Subscription, expenses: Expense[]) => {
   });
 };
 
-export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
+export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
   "use no memo";
   const {
     currency, setCurrency, expenseTab, setExpenseTab, activeChart, setActiveChart, triggerConfirm
@@ -208,6 +209,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
   const [hoveredCategory, setHoveredCategory] = React.useState<string | null>(null);
 
   const [showMoreFields, setShowMoreFields] = React.useState(false);
+  const [showMobileFilters, setShowMobileFilters] = React.useState(false);
   const [undoState, setUndoState] = React.useState<{
     id: string;
     title: string;
@@ -657,39 +659,166 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
     return filteredExpenses.slice(start, start + pageSize);
   }, [filteredExpenses, currentPage, pageSize]);
 
+  const firstName = React.useMemo(() => {
+    const raw = (user?.displayName || user?.email?.split("@")[0] || "").trim();
+    if (!raw) return "there";
+    return raw.split(/\s+/)[0];
+  }, [user]);
+
+  const mobileTabSwitcher = (
+    <div className="md:hidden flex w-full gap-1 rounded-full border border-border-subtle bg-bg-secondary/75 p-1">
+      <button
+        type="button"
+        onClick={() => setExpenseTab("ledger")}
+        className={`${tabPillClass(expenseTab === "ledger")} flex-1 inline-flex items-center justify-center gap-1.5`}
+      >
+        <Receipt size={13} />
+        <span>Ledger</span>
+      </button>
+      <button
+        type="button"
+        onClick={() => setExpenseTab("subscriptions")}
+        className={`${tabPillClass(expenseTab === "subscriptions")} flex-1 inline-flex items-center justify-center gap-1.5`}
+      >
+        <Repeat size={13} />
+        <span>Subs</span>
+      </button>
+      <button
+        type="button"
+        onClick={() => setExpenseTab("splits")}
+        className={`${tabPillClass(expenseTab === "splits")} flex-1 inline-flex items-center justify-center gap-1.5`}
+      >
+        <Split size={13} />
+        <span>Splits</span>
+        {openYouOweCount > 0 && (
+          <span className="rounded-full bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-400">
+            {openYouOweCount}
+          </span>
+        )}
+      </button>
+    </div>
+  );
+
   return (
     <>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex max-w-full overflow-x-auto gap-0.5 rounded-full border border-border-subtle bg-bg-secondary/75 p-1 max-md:w-full max-md:justify-between hide-scrollbar">
+      {/* Mobile Greeting Header (clean app-first entry, filters tucked behind icon) */}
+      <div className="md:hidden flex flex-col gap-2.5 mb-1">
+        <div className="flex items-center justify-between gap-2 px-0.5">
+          <div className="min-w-0">
+            <p className="text-[11px] font-medium text-text-muted leading-tight">Welcome back,</p>
+            <h1 className="truncate font-serif text-[22px] font-semibold tracking-tight text-text-primary leading-tight">
+              {firstName}
+            </h1>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            {onOpenWrapped && (
+              <button
+                type="button"
+                onClick={onOpenWrapped}
+                aria-label="Open 2026 Wrapped"
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-border-subtle bg-bg-card px-3 text-[11px] font-semibold text-text-primary shadow-2xs transition-transform active:scale-95"
+              >
+                <Sparkles size={12} className="text-accent-yellow" />
+                <span>Wrapped</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setShowMobileFilters((prev) => !prev)}
+              aria-label="Filter currency and pay period"
+              aria-expanded={showMobileFilters}
+              className={`relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border transition-colors active:scale-95 ${
+                showMobileFilters
+                  ? "border-text-primary bg-text-primary text-bg-primary"
+                  : "border-border-subtle bg-bg-card text-text-secondary hover:text-text-primary"
+              }`}
+            >
+              <SlidersHorizontal size={15} />
+            </button>
+          </div>
+        </div>
+
+        {showMobileFilters && (
+          <div className="flex items-center gap-1.5 w-full animate-[fadeIn_0.15s_ease]">
+            <ThemedSelect
+              value={currency}
+              onChange={setCurrency}
+              ariaLabel="Currency"
+              className="h-8 rounded-full px-2.5 py-0.5 text-xs font-medium bg-bg-card shrink-0"
+              options={[
+                { value: "₹", label: "₹ INR" },
+                { value: "$", label: "$ USD" },
+                { value: "€", label: "€ EUR" },
+                { value: "£", label: "£ GBP" },
+                { value: "¥", label: "¥ JPY" },
+              ]}
+            />
+
+            {expenseTab === "ledger" && timeFilter === "salary" && (
+              <ThemedSelect
+                value={String(salaryDay)}
+                onChange={(val) => handleSalaryDayChange(parseInt(val, 10))}
+                ariaLabel="Payday"
+                className="h-8 rounded-full px-2.5 py-0.5 text-xs font-medium bg-bg-card shrink-0"
+                options={Array.from({ length: 28 }, (_, i) => i + 1).map((day) => ({
+                  value: String(day),
+                  label: `Day ${day}`,
+                }))}
+              />
+            )}
+
+            {expenseTab === "ledger" && (
+              <ThemedSelect
+                value={timeFilter}
+                onChange={(val) => handleTimeFilterChange(val as any)}
+                ariaLabel="Period"
+                className="h-8 rounded-full px-3 py-0.5 text-xs font-medium bg-bg-card flex-1 min-w-0"
+                options={[
+                  { value: "7", label: "Last 7 days" },
+                  { value: "30", label: "Last 30 days" },
+                  { value: "90", label: "Last 90 days" },
+                  { value: "salary", label: "Pay Period" },
+                  { value: "prev_salary", label: "Prev Period" },
+                  { value: "all", label: "All time" },
+                ]}
+              />
+            )}
+          </div>
+        )}
+
+        {expenseTab !== "ledger" && mobileTabSwitcher}
+      </div>
+
+      {/* Desktop Top Toolbar */}
+      <div className="hidden md:flex mb-3 flex-wrap items-center justify-between gap-2">
+        <div className="flex max-w-full overflow-x-auto gap-0.5 rounded-full border border-border-subtle bg-bg-secondary/75 p-1 hide-scrollbar">
           <button
             type="button"
             onClick={() => setExpenseTab("ledger")}
             aria-label="Ledger"
             title="Ledger"
-            className={`${tabPillClass(expenseTab === "ledger")} max-md:flex-1 inline-flex items-center justify-center gap-1.5`}
+            className={`${tabPillClass(expenseTab === "ledger")} inline-flex items-center justify-center gap-1.5`}
           >
-            <Receipt size={15} className="md:hidden" />
-            <span className="hidden md:inline">Ledger</span>
+            <span>Ledger</span>
           </button>
           <button
             type="button"
             onClick={() => setExpenseTab("subscriptions")}
             aria-label="Subscriptions"
             title="Subscriptions"
-            className={`${tabPillClass(expenseTab === "subscriptions")} max-md:flex-1 inline-flex items-center justify-center gap-1.5`}
+            className={`${tabPillClass(expenseTab === "subscriptions")} inline-flex items-center justify-center gap-1.5`}
           >
-            <Repeat size={15} className="md:hidden" />
-            <span className="hidden md:inline">Subscriptions</span>
+            <span>Subscriptions</span>
           </button>
           <button
             type="button"
             onClick={() => setExpenseTab("splits")}
             aria-label="Splits"
             title="Splits"
-            className={`${tabPillClass(expenseTab === "splits")} max-md:flex-1 inline-flex items-center justify-center gap-1.5`}
+            className={`${tabPillClass(expenseTab === "splits")} inline-flex items-center justify-center gap-1.5`}
           >
-            <Split size={15} className="md:hidden" />
-            <span className="hidden md:inline">Splits</span>
+            <span>Splits</span>
             {openYouOweCount > 0 && (
               <span className="rounded-full bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-400">
                 {openYouOweCount}
@@ -698,7 +827,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
           </button>
         </div>
 
-        <div className="flex items-center gap-1.5 max-md:w-full">
+        <div className="flex items-center gap-1.5">
           <ThemedSelect
             value={currency}
             onChange={setCurrency}
@@ -1124,6 +1253,8 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
               </div>
             </div>
           )}
+
+          {mobileTabSwitcher}
 
           <div className="grid grid-cols-1 xl:grid-cols-[300px_1fr] gap-6">
             <div className="hidden md:flex flex-col gap-5">

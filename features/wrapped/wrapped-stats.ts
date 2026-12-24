@@ -61,6 +61,12 @@ export interface WrappedStats2026 {
 
 const MONTH_LABELS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
+export function isWrappedSeasonActive(now: Date = new Date()): boolean {
+  const month = now.getMonth(); // 0-indexed: 11 = December
+  const day = now.getDate();
+  return month === 11 && day >= 24 && day <= 31;
+}
+
 function annualizeSubscriptionCost(sub: Subscription): number {
   const cost = Number(sub.cost) || 0;
   if (sub.billingCycle === "yearly") return cost;
