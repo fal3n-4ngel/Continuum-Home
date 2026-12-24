@@ -656,6 +656,16 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
     return raw.split(/\s+/)[0];
   }, [user]);
 
+  const greetingMeta = React.useMemo(() => {
+    const now = new Date();
+    const hour = now.getHours();
+    const greetingText = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+    const dateLabel = now
+      .toLocaleDateString("en-US", { weekday: "long", day: "numeric", month: "short" })
+      .toUpperCase();
+    return { greetingText, dateLabel };
+  }, []);
+
   const mobileTabSwitcher = (
     <div className="md:hidden flex w-full gap-1 rounded-full border border-border-subtle bg-bg-secondary/75 p-1">
       <button
@@ -693,16 +703,21 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
   return (
     <>
       {/* Mobile Greeting Header (clean app-first entry, filters tucked behind icon) */}
-      <div className="md:hidden flex flex-col gap-2.5 mb-1">
-        <div className="flex items-center justify-between gap-2 px-0.5">
+      <div className="md:hidden flex flex-col gap-2.5 mb-1.5">
+        <div className="flex items-start justify-between gap-3 px-0.5 pt-1">
           <div className="min-w-0">
-            <p className="text-[11px] font-medium text-text-muted leading-tight">Welcome back,</p>
-            <h1 className="truncate font-serif text-[22px] font-semibold tracking-tight text-text-primary leading-tight">
-              {firstName}
+            <p className="font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-text-muted">
+              {greetingMeta.dateLabel}
+            </p>
+            <h1 className="mt-1 truncate font-serif text-[25px] font-semibold tracking-tight text-text-primary leading-[1.15]">
+              {greetingMeta.greetingText}, {firstName}.
             </h1>
+            <p className="mt-1 text-xs text-text-secondary">
+              Here&apos;s your {timeFilter === "salary" || timeFilter === "prev_salary" ? "pay-cycle" : "spending"} summary.
+            </p>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
             {onOpenWrapped && (
               <button
                 type="button"
