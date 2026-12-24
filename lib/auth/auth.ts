@@ -166,31 +166,6 @@ export async function refreshIdToken(
   return result;
 }
 
-export async function requireUser(req: NextRequest): Promise<Session> {
-  const ip = clientIp(req);
-  await checkAuthFailures(ip);
-
-  const creds = await getCredentials(req);
-  const config = parseFirebaseConfig(creds);
-
-  const authHeader = req.headers.get("authorization");
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    throw new ApiError(401, "Missing or invalid Authorization header. Expected 'Bearer <token>'.");
-  }
-  let token = authHeader.substring(7).trim();
-  if (token.startsWith("Continuum_")) {
-    token = token.replace(/^Continuum_/, "");
-  }
-  if (!token) {
-    throw new ApiError(401, "Missing bearer token.");
-  }
-
-  const cronTestToken = process.env.CRON_TEST_TOKEN;
-  if (cronTestToken && token === cronTestToken) {
-    const user: AuthedUser = { uid: "cron-test-bot", email: "bot@continuum.home", displayName: "Test Bot" };
-    return { creds, config, uid: user.uid, idToken: token, user };
-  }
-
 async function trackApiMetrics(req: NextRequest, uid: string, email: string | null) {
   try {
     if (!redis) return;
@@ -234,6 +209,31 @@ async function trackApiMetrics(req: NextRequest, uid: string, email: string | nu
     console.error("Failed to track API metrics in Redis:", e);
   }
 }
+
+export async function requireUser(req: NextRequest): Promise<Session> {
+  const ip = clientIp(req);
+  await checkAuthFailures(ip);
+
+  const creds = await getCredentials(req);
+  const config = parseFirebaseConfig(creds);
+
+  const authHeader = req.headers.get("authorization");
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    throw new ApiError(401, "Missing or invalid Authorization header. Expected 'Bearer <token>'.");
+  }
+  let token = authHeader.substring(7).trim();
+  if (token.startsWith("Continuum_")) {
+    token = token.replace(/^Continuum_/, "");
+  }
+  if (!token) {
+    throw new ApiError(401, "Missing bearer token.");
+  }
+
+  const cronTestToken = process.env.CRON_TEST_TOKEN;
+  if (cronTestToken && token === cronTestToken) {
+    const user: AuthedUser = { uid: "cron-test-bot", email: "bot@continuum.home", displayName: "Test Bot" };
+    return { creds, config, uid: user.uid, idToken: token, user };
+  }
 
   let user: AuthedUser;
   let resolvedIdToken = token;

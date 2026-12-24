@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { withAdmin } from "@/lib/utils/route-handlers";
 import {
   listAllUsers,
@@ -11,9 +11,18 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export const POST = withAdmin("POST /api/admin/migrate-encryption", async () => {
+export const POST = withAdmin("POST /api/admin/migrate-encryption", async (req: NextRequest) => {
+    const cursor = req.nextUrl.searchParams.get("cursor")?.trim() || "";
+    const limitRaw = parseInt(req.nextUrl.searchParams.get("limit") || "10", 10);
+    const limit = Number.isFinite(limitRaw) ? Math.min(50, Math.max(1, limitRaw)) : 10;
 
-    const users = await listAllUsers();
+    const allUsers = await listAllUsers();
+    allUsers.sort((a, b) => a.uid.localeCompare(b.uid));
+
+    const startIdx = cursor ? allUsers.findIndex((u) => u.uid > cursor) : 0;
+    const users = startIdx === -1 ? [] : allUsers.slice(startIdx, startIdx + limit);
+    const hasMore = startIdx !== -1 && startIdx + limit < allUsers.length;
+    const nextCursor = hasMore && users.length > 0 ? users[users.length - 1]!.uid : null;
 
     let expensesMigrated = 0;
     let expensesSkipped = 0;
@@ -61,6 +70,9 @@ export const POST = withAdmin("POST /api/admin/migrate-encryption", async () => 
     return NextResponse.json({
       success: true,
       usersProcessed: users.length,
+      totalUsers: allUsers.length,
+      hasMore,
+      nextCursor,
       expensesMigrated,
       expensesSkipped,
       portfoliosMigrated,

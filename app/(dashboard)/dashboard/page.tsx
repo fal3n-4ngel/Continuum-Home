@@ -8,6 +8,7 @@ import { SITE_NAME, getAuthHeaders, toLocalDateStr, isUatDeployment } from "@/li
 import { safeLocalStorage } from "@/lib/utils/storage";
 import { WatchlistItem, ReleaseNote } from "@/types";
 import { isWrappedSeasonActive } from "@/features/wrapped/wrapped-stats";
+import { useShallow } from "zustand/react/shallow";
 import { useExpensesStore } from "@/lib/stores/expenses-store";
 import { useFriendsStore } from "@/lib/stores/friends-store";
 import { useUiStore } from "@/lib/stores/ui-store";
@@ -20,20 +21,19 @@ import { useInvestmentsController } from "@/hooks/dashboard/useInvestmentsContro
 import { useMediaController } from "@/hooks/dashboard/useMediaController";
 import LandingPage from "@/components/landing/LandingPage";
 import { Sidebar, MobileHeader } from "@/components/layout";
-import {
-  ConfirmModal,
-  SyncPreviewModal,
-  OnboardingModal,
-  MediaDetailsModal,
-  ClaimProModal,
-  DataCorrectionModal,
-  DeleteAccountModal,
-  ReleaseNotesModal,
-  GoodreadsModal,
-  QuickAddModal,
-  ContinuumWrappedModal,
-} from "@/components/modals";
+import { ConfirmModal } from "@/components/modals/ConfirmModal";
 import { InstallBanner } from "@/components/pwa";
+
+const SyncPreviewModal = dynamic(() => import("@/components/modals/SyncPreviewModal").then((mod) => mod.SyncPreviewModal));
+const OnboardingModal = dynamic(() => import("@/components/modals/OnboardingModal").then((mod) => mod.OnboardingModal));
+const MediaDetailsModal = dynamic(() => import("@/components/modals/MediaDetailsModal").then((mod) => mod.MediaDetailsModal));
+const ClaimProModal = dynamic(() => import("@/components/modals/ClaimProModal").then((mod) => mod.ClaimProModal));
+const DataCorrectionModal = dynamic(() => import("@/components/modals/DataCorrectionModal").then((mod) => mod.DataCorrectionModal));
+const DeleteAccountModal = dynamic(() => import("@/components/modals/DeleteAccountModal").then((mod) => mod.DeleteAccountModal));
+const ReleaseNotesModal = dynamic(() => import("@/components/modals/ReleaseNotesModal").then((mod) => mod.ReleaseNotesModal));
+const GoodreadsModal = dynamic(() => import("@/components/modals/GoodreadsModal").then((mod) => mod.GoodreadsModal));
+const QuickAddModal = dynamic(() => import("@/components/modals/QuickAddModal").then((mod) => mod.QuickAddModal));
+const ContinuumWrappedModal = dynamic(() => import("@/components/modals/ContinuumWrappedModal").then((mod) => mod.ContinuumWrappedModal));
 
 const ExpensesTab = dynamic(() => import("@/features/expenses").then((mod) => mod.ExpensesTab));
 const SubscriptionsTab = dynamic(() => import("@/features/expenses").then((mod) => mod.SubscriptionsTab));
@@ -55,8 +55,23 @@ export default function Dashboard() {
     expensesLoaded,
     setExpensesLoaded,
     setIsFetchingExpenses,
-  } = useExpensesStore();
-  const { expenseTab, confirmDlg, setConfirmDlg, triggerConfirm } = useUiStore();
+  } = useExpensesStore(
+    useShallow((s) => ({
+      expenses: s.expenses,
+      setExpenses: s.setExpenses,
+      expensesLoaded: s.expensesLoaded,
+      setExpensesLoaded: s.setExpensesLoaded,
+      setIsFetchingExpenses: s.setIsFetchingExpenses,
+    }))
+  );
+  const { expenseTab, confirmDlg, setConfirmDlg, triggerConfirm } = useUiStore(
+    useShallow((s) => ({
+      expenseTab: s.expenseTab,
+      confirmDlg: s.confirmDlg,
+      setConfirmDlg: s.setConfirmDlg,
+      triggerConfirm: s.triggerConfirm,
+    }))
+  );
   const {
     investments,
     isFetchingInvestments,
@@ -87,7 +102,39 @@ export default function Dashboard() {
     isAddingAsset,
     isUpdatingPrices,
     showInvestmentsTab,
-  } = useInvestmentsStore();
+  } = useInvestmentsStore(
+    useShallow((s) => ({
+      investments: s.investments,
+      isFetchingInvestments: s.isFetchingInvestments,
+      investmentsLoaded: s.investmentsLoaded,
+      invName: s.invName,
+      invCategory: s.invCategory,
+      setInvCategory: s.setInvCategory,
+      invAmount: s.invAmount,
+      setInvAmount: s.setInvAmount,
+      invQuantity: s.invQuantity,
+      setInvQuantity: s.setInvQuantity,
+      invBuyPrice: s.invBuyPrice,
+      setInvBuyPrice: s.setInvBuyPrice,
+      invNotes: s.invNotes,
+      setInvNotes: s.setInvNotes,
+      invInterestRate: s.invInterestRate,
+      setInvInterestRate: s.setInvInterestRate,
+      invStartDate: s.invStartDate,
+      setInvStartDate: s.setInvStartDate,
+      invMaturityDate: s.invMaturityDate,
+      setInvMaturityDate: s.setInvMaturityDate,
+      invCompounding: s.invCompounding,
+      setInvCompounding: s.setInvCompounding,
+      invSipDay: s.invSipDay,
+      setInvSipDay: s.setInvSipDay,
+      invSuggestions: s.invSuggestions,
+      setInvSuggestions: s.setInvSuggestions,
+      isAddingAsset: s.isAddingAsset,
+      isUpdatingPrices: s.isUpdatingPrices,
+      showInvestmentsTab: s.showInvestmentsTab,
+    }))
+  );
 
   const { user, authLoading, isProUser, setIsProUser, firebaseAuth } = useDashboardAuth();
 

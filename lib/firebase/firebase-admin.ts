@@ -89,18 +89,43 @@ export async function listAllUsers(): Promise<AdminUser[]> {
   if (rawUsers.length === 0) return [];
 
   const activeUsers: AdminUser[] = [];
-  for (const u of rawUsers) {
+  const CHUNK_SIZE = 100;
+  for (let i = 0; i < rawUsers.length; i += CHUNK_SIZE) {
+    const chunk = rawUsers.slice(i, i + CHUNK_SIZE);
     try {
-      let doc = await db.collection("users").doc(u.uid).collection("settings").doc("preferences").get();
-      if (!doc.exists) {
-        doc = await db.collection("settings").doc(u.uid).get();
+      const prefRefs = chunk.map((u) =>
+        db.collection("users").doc(u.uid).collection("settings").doc("preferences")
+      );
+      const prefSnaps = await db.getAll(...prefRefs);
+
+      const missingIndices: number[] = [];
+      for (let j = 0; j < chunk.length; j++) {
+        const snap = prefSnaps[j];
+        if (snap?.exists) {
+          if (snap.data()?.deleted === true) continue;
+          activeUsers.push(chunk[j]!);
+        } else {
+          missingIndices.push(j);
+        }
       }
-      if (doc.exists && doc.data()?.deleted === true) {
-        continue;
+
+      if (missingIndices.length > 0) {
+        const legacyRefs = missingIndices.map((j) =>
+          db.collection("settings").doc(chunk[j]!.uid)
+        );
+        const legacySnaps = await db.getAll(...legacyRefs);
+        for (let k = 0; k < missingIndices.length; k++) {
+          const snap = legacySnaps[k];
+          if (snap?.exists && snap.data()?.deleted === true) continue;
+          activeUsers.push(chunk[missingIndices[k]!]!);
+        }
       }
-      activeUsers.push(u);
-    } catch {
-      activeUsers.push(u);
+    } catch (err) {
+      console.warn(
+        `[listAllUsers] Batch preference check failed for chunk ${i}..${i + chunk.length}:`,
+        err instanceof Error ? err.message : String(err)
+      );
+      activeUsers.push(...chunk);
     }
   }
   return activeUsers;
