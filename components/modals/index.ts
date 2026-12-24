@@ -9,3 +9,4 @@ export * from "./ReleaseNotesModal";
 export * from "./GoodreadsModal";
 export * from "./QuickAddModal";
 export * from "./CalendarSyncModal";
+export * from "./ContinuumWrappedModal";

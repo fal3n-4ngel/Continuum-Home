@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
-import { Film, BookOpen, Plug } from "lucide-react";
+import { Film, BookOpen, Plug, Sparkles } from "lucide-react";
 import dynamic from "next/dynamic";
 import { motion, AnimatePresence, MotionConfig } from "framer-motion";
 import { SITE_NAME, getAuthHeaders, toLocalDateStr, isUatDeployment } from "@/lib/utils";
@@ -30,6 +30,7 @@ import {
   ReleaseNotesModal,
   GoodreadsModal,
   QuickAddModal,
+  ContinuumWrappedModal,
 } from "@/components/modals";
 import { InstallBanner } from "@/components/pwa";
 
@@ -110,6 +111,7 @@ export default function Dashboard() {
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [activeReleaseNote, setActiveReleaseNote] = useState<ReleaseNote | null>(null);
   const [showReleaseNotesModal, setShowReleaseNotesModal] = useState(false);
+  const [showWrappedModal, setShowWrappedModal] = useState(false);
   const [firestoreLastSeenRelease, setFirestoreLastSeenRelease] = useState<string | null>(null);
 
   const getHeaders = useCallback(() => getAuthHeaders(user?.idToken), [user]);
@@ -272,6 +274,11 @@ export default function Dashboard() {
     setShowReleaseNotesModal(false);
   }, [activeReleaseNote, user, getHeaders]);
 
+  const handleCloseWrapped = useCallback(() => {
+    safeLocalStorage.setItem("continuum_wrapped_2026_seen", "1");
+    setShowWrappedModal(false);
+  }, []);
+
   useEffect(() => {
     if (!user) return;
     let cancelled = false;
@@ -355,6 +362,13 @@ export default function Dashboard() {
 
   const isDataLoaded =
     !user || (expensesLoaded && media.watchlistLoaded && subs.subscriptionsLoaded && investmentsLoaded && settings.settingsLoaded);
+
+  useEffect(() => {
+    if (!user || !isDataLoaded || showReleaseNotesModal || showOnboarding) return;
+    if (expenses.length === 0 && media.watchlist.length === 0) return;
+    if (safeLocalStorage.getItem("continuum_wrapped_2026_seen")) return;
+    setShowWrappedModal(true);
+  }, [user, isDataLoaded, showReleaseNotesModal, showOnboarding, expenses.length, media.watchlist.length]);
   const isActiveTabReady =
     !user ||
     (settings.settingsLoaded &&
@@ -470,6 +484,18 @@ export default function Dashboard() {
         {!isDataLoaded && (
           <div className="h-[2px] w-full overflow-hidden rounded-full bg-bg-secondary/70">
             <div className="animate-indeterminate h-full w-1/3 rounded-full bg-accent-terracotta" />
+          </div>
+        )}
+        {isDataLoaded && (expenses.length > 0 || media.watchlist.length > 0) && (
+          <div className="flex justify-end -mb-3 max-md:-mb-1">
+            <button
+              type="button"
+              onClick={() => setShowWrappedModal(true)}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border-subtle bg-bg-card px-3 py-1.5 font-mono text-[10.5px] font-semibold uppercase tracking-[0.08em] text-text-primary shadow-2xs transition-all hover:border-border-hover hover:bg-bg-secondary active:scale-[0.97]"
+            >
+              <Sparkles size={12} className="text-accent-yellow" />
+              <span>2026 Wrapped</span>
+            </button>
           </div>
         )}
         <AnimatePresence mode="wait" initial={false}>
@@ -898,6 +924,17 @@ export default function Dashboard() {
         onCreated={fetchExpenses}
         onNavigateTab={setActiveTab}
         showInvestmentsTab={showInvestmentsTab}
+      />
+
+      <ContinuumWrappedModal
+        isOpen={showWrappedModal}
+        onClose={handleCloseWrapped}
+        userName={user?.displayName || user?.email}
+        currency={settings.currency}
+        expenses={expenses}
+        subscriptions={subs.subscriptions}
+        investments={investments}
+        watchlist={media.watchlist}
       />
 
       <InstallBanner />
