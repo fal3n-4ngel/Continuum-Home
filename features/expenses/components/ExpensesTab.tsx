@@ -939,84 +939,101 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
               </div>
             </div>
 
-            <div className="rounded-xl bg-bg-primary/70 dark:bg-white/[0.03] p-4">
-              <div className="mb-3 flex items-center justify-between gap-3">
+            {/* Unified Stat Strip (stays anchored across chart switches) */}
+            <div className="mb-4 flex items-center justify-between gap-3 border-b border-border-subtle/60 pb-3.5">
+              <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2 min-w-0">
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.06em] text-text-secondary">
-                      {activeChart === "category" ? "Total Spent" : "Daily Average"}
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-text-secondary">
+                      Total Spent
                     </span>
-                    <span className="rounded-full border border-border-subtle bg-bg-card px-2 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-text-secondary">
+                    <span className="rounded-full border border-border-subtle bg-bg-secondary/80 px-1.5 py-0.5 font-mono text-[9.5px] font-semibold tabular-nums text-text-secondary">
                       {isLedgerLoading ? "—" : `${filteredExpenses.length} txns`}
                     </span>
                   </div>
-                  <p className="mt-1 text-3xl sm:text-[32px] font-bold tracking-[-0.02em] tabular-nums text-text-primary leading-none">
+                  <p className="mt-1 text-2xl sm:text-[28px] font-bold tracking-[-0.02em] tabular-nums text-text-primary leading-none">
                     {isLedgerLoading ? (
-                      <span className="skeleton-shimmer inline-block h-8 w-32 rounded-lg align-middle" />
-                    ) : activeChart === "category" ? (
-                      `${currency}${totalSpent.toLocaleString()}`
+                      <span className="skeleton-shimmer inline-block h-7 w-28 rounded-lg align-middle" />
                     ) : (
-                      `${currency}${Math.round(dailyTrend.length > 0 ? dailyTrend.reduce((s, [, v]) => s + v, 0) / dailyTrend.length : 0).toLocaleString()}`
+                      `${currency}${totalSpent.toLocaleString()}`
                     )}
                   </p>
-                  {activeChart === "trend" && dailyTrend.length > 0 && (
-                    <span className="mt-1 inline-block font-mono text-[10.5px] text-text-muted">
-                      Peak: {currency}{maxDailyAmt.toLocaleString()} · Excl. recurring
-                    </span>
-                  )}
                 </div>
 
-                {(() => {
-                  const previewCat = hoveredCategory || ledgerCategoryFilter || null;
-                  const topCatEntry = previewCat && chartCatBreakdown[previewCat] !== undefined
-                    ? ([previewCat, chartCatBreakdown[previewCat]] as [string, number])
-                    : Object.entries(chartCatBreakdown)[0];
-                  const topSharePct = totalSpent > 0 && topCatEntry ? Math.min(100, Math.round((topCatEntry[1] / totalSpent) * 100)) : 0;
-                  const ringRadius = 26;
-                  const ringCirc = 2 * Math.PI * ringRadius;
-                  const ringOffset = ringCirc * (1 - topSharePct / 100);
-                  return (
-                    <div
-                      className="flex shrink-0 flex-col items-center gap-0.5"
-                      title={topCatEntry ? `${topCatEntry[0]}: ${topSharePct}% of total spend` : "No category share yet"}
-                    >
-                      <div className="relative flex h-[68px] w-[68px] items-center justify-center">
-                        <svg className="h-full w-full -rotate-90" viewBox="0 0 64 64">
-                          <circle
-                            cx="32"
-                            cy="32"
-                            r={ringRadius}
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="5"
-                            className="text-border-subtle/70"
-                          />
-                          <circle
-                            cx="32"
-                            cy="32"
-                            r={ringRadius}
-                            fill="none"
-                            stroke="var(--accent-terracotta)"
-                            strokeWidth="5"
-                            strokeLinecap="round"
-                            strokeDasharray={ringCirc}
-                            strokeDashoffset={isLedgerLoading ? ringCirc : ringOffset}
-                            className="transition-all duration-500 ease-out"
-                          />
-                        </svg>
-                        <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                          <span className="text-[15px] font-bold leading-none tabular-nums text-text-primary">
-                            {isLedgerLoading ? "—" : `${topSharePct}%`}
-                          </span>
-                        </div>
-                      </div>
-                      <span className="max-w-[74px] truncate font-mono text-[9.5px] font-medium text-text-secondary">
-                        {isLedgerLoading ? "…" : topCatEntry ? topCatEntry[0] : "Share"}
+                <div className="min-w-0">
+                  <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-text-secondary block">
+                    Daily Avg
+                  </span>
+                  <div className="mt-1 flex items-baseline gap-1.5">
+                    <p className="text-lg sm:text-xl font-bold tracking-[-0.02em] tabular-nums text-text-primary leading-none">
+                      {isLedgerLoading ? (
+                        <span className="skeleton-shimmer inline-block h-5 w-16 rounded-md align-middle" />
+                      ) : (
+                        `${currency}${Math.round(dailyTrend.length > 0 ? dailyTrend.reduce((s, [, v]) => s + v, 0) / dailyTrend.length : 0).toLocaleString()}`
+                      )}
+                    </p>
+                    {!isLedgerLoading && dailyTrend.length > 0 && (
+                      <span className="hidden sm:inline font-mono text-[10px] text-text-muted">
+                        · Peak {currency}{maxDailyAmt.toLocaleString()}
                       </span>
-                    </div>
-                  );
-                })()}
+                    )}
+                  </div>
+                </div>
               </div>
+
+              {(() => {
+                const previewCat = hoveredCategory || ledgerCategoryFilter || null;
+                const topCatEntry = previewCat && chartCatBreakdown[previewCat] !== undefined
+                  ? ([previewCat, chartCatBreakdown[previewCat]] as [string, number])
+                  : Object.entries(chartCatBreakdown)[0];
+                const topSharePct = totalSpent > 0 && topCatEntry ? Math.min(100, Math.round((topCatEntry[1] / totalSpent) * 100)) : 0;
+                const ringRadius = 22;
+                const ringCirc = 2 * Math.PI * ringRadius;
+                const ringOffset = ringCirc * (1 - topSharePct / 100);
+                return (
+                  <div
+                    className="flex shrink-0 flex-col items-center gap-0.5"
+                    title={topCatEntry ? `${topCatEntry[0]}: ${topSharePct}% of total spend` : "No category share yet"}
+                  >
+                    <div className="relative flex h-[56px] w-[56px] items-center justify-center">
+                      <svg className="h-full w-full -rotate-90" viewBox="0 0 56 56">
+                        <circle
+                          cx="28"
+                          cy="28"
+                          r={ringRadius}
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="4.5"
+                          className="text-border-subtle/70"
+                        />
+                        <circle
+                          cx="28"
+                          cy="28"
+                          r={ringRadius}
+                          fill="none"
+                          stroke="var(--accent-terracotta)"
+                          strokeWidth="4.5"
+                          strokeLinecap="round"
+                          strokeDasharray={ringCirc}
+                          strokeDashoffset={isLedgerLoading ? ringCirc : ringOffset}
+                          className="transition-all duration-500 ease-out"
+                        />
+                      </svg>
+                      <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+                        <span className="text-[13px] font-bold leading-none tabular-nums text-text-primary">
+                          {isLedgerLoading ? "—" : `${topSharePct}%`}
+                        </span>
+                      </div>
+                    </div>
+                    <span className="max-w-[68px] truncate font-mono text-[9.5px] font-medium text-text-secondary">
+                      {isLedgerLoading ? "…" : topCatEntry ? topCatEntry[0] : "Share"}
+                    </span>
+                  </div>
+                );
+              })()}
+            </div>
+
+            <div className="rounded-xl bg-bg-primary/70 dark:bg-white/[0.03] p-4">
 
             {activeChart === "category" ? (() => {
               const catEntries = Object.entries(chartCatBreakdown).slice(0, 6);
