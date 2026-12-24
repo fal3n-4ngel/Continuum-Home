@@ -16,9 +16,12 @@ import {
   Repeat,
   Award,
   Star,
+  Share2,
+  Check,
 } from "lucide-react";
 import { Expense, InvestmentAsset, Subscription, WatchlistItem } from "@/types";
 import { computeWrapped2026, WrappedCustomContent } from "@/features/wrapped/wrapped-stats";
+import { exportWrappedStoryPng } from "@/features/wrapped/export-story-image";
 import { useTheme } from "@/lib/theme/use-theme";
 import { getTheme } from "@/lib/theme/themes";
 import { LogoMark } from "@/components/Logo";
@@ -57,6 +60,7 @@ export const ContinuumWrappedModal: React.FC<ContinuumWrappedModalProps> = ({
   const [slideIdx, setSlideIdx] = useState(0);
   const [direction, setDirection] = useState(1);
   const [isPaused, setIsPaused] = useState(false);
+  const [storyStatus, setStoryStatus] = useState<"idle" | "saving" | "done">("idle");
 
   const stats = useMemo(
     () => computeWrapped2026({ expenses, subscriptions, investments, watchlist }),
@@ -666,22 +670,53 @@ export const ContinuumWrappedModal: React.FC<ContinuumWrappedModalProps> = ({
                     )}
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-col gap-2">
                     <button
                       type="button"
-                      onClick={handleReplay}
-                      className="flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-border-subtle bg-bg-secondary px-4 py-2.5 text-xs font-semibold text-text-primary transition-colors hover:border-border-hover"
+                      disabled={storyStatus === "saving"}
+                      onClick={async () => {
+                        try {
+                          setStoryStatus("saving");
+                          await exportWrappedStoryPng({
+                            firstName,
+                            currency,
+                            stats,
+                            accentA,
+                            accentB,
+                            customContent,
+                          });
+                          setStoryStatus("done");
+                          setTimeout(() => setStoryStatus("idle"), 2200);
+                        } catch {
+                          setStoryStatus("idle");
+                        }
+                      }}
+                      className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-text-primary bg-text-primary px-4 py-2.5 text-xs font-semibold text-bg-primary transition-opacity hover:opacity-90 disabled:opacity-60"
                     >
-                      <RotateCcw size={13} />
-                      Replay
+                      {storyStatus === "done" ? <Check size={14} /> : <Share2 size={14} />}
+                      {storyStatus === "saving"
+                        ? "Creating Story…"
+                        : storyStatus === "done"
+                          ? "Story Saved!"
+                          : "Save / Share Instagram Story"}
                     </button>
-                    <button
-                      type="button"
-                      onClick={onClose}
-                      className="flex-1 cursor-pointer rounded-full border border-text-primary bg-text-primary px-4 py-2.5 text-xs font-semibold text-bg-primary transition-opacity hover:opacity-90"
-                    >
-                      Into 2027 →
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={handleReplay}
+                        className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-border-subtle bg-bg-secondary px-4 py-2 text-xs font-semibold text-text-primary transition-colors hover:border-border-hover"
+                      >
+                        <RotateCcw size={13} />
+                        Replay
+                      </button>
+                      <button
+                        type="button"
+                        onClick={onClose}
+                        className="flex-1 cursor-pointer rounded-full border border-border-subtle bg-bg-card px-4 py-2 text-xs font-semibold text-text-primary transition-colors hover:border-border-hover"
+                      >
+                        Into 2027 →
+                      </button>
+                    </div>
                   </div>
                 </div>
               )}

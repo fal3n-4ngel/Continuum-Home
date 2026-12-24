@@ -36,6 +36,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
   const [isCustomCategory, setIsCustomCategory] = useState(false);
   const [entryType, setEntryType] = useState<"expense" | "income">("expense");
   const [date, setDate] = useState(() => toLocalDateStr(new Date()));
+  const [tags, setTags] = useState("");
   const [notes, setNotes] = useState("");
   const [showMore, setShowMore] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -58,6 +59,10 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
     setIsSaving(true);
     try {
       const resolvedCategory = isCustomCategory ? customCategory.trim() : category;
+      const parsedTags = tags
+        .split(",")
+        .map((t) => t.trim().replace(/^#/, ""))
+        .filter(Boolean);
       const res = await fetch("/api/expenses", {
         method: "POST",
         headers: getHeaders(),
@@ -66,6 +71,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
           amount: parsed,
           category: resolvedCategory || null,
           date: date || toLocalDateStr(new Date()),
+          tags: parsedTags,
           notes: notes.trim() || null,
           type: entryType,
         }),
@@ -77,6 +83,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
         setCustomCategory("");
         setIsCustomCategory(false);
         setDate(toLocalDateStr(new Date()));
+        setTags("");
         setNotes("");
         setShowMore(false);
         setEntryType("expense");
@@ -254,18 +261,27 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                   onClick={() => setShowMore((prev) => !prev)}
                   className="shrink-0 cursor-pointer rounded-xl border border-border-subtle bg-bg-primary px-3 h-[40px] md:h-[36px] font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-text-muted hover:border-border-hover hover:text-text-primary transition-colors"
                 >
-                  {showMore ? "− Notes" : "+ Notes"}
+                  {showMore ? "− Less" : "+ Tags & Notes"}
                 </button>
               </div>
 
               {showMore && (
-                <input
-                  type="text"
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Notes (optional)"
-                  className="rounded-xl border border-border-subtle bg-bg-primary px-3 py-2 text-base md:text-[13px] text-text-primary outline-none focus:border-border-hover"
-                />
+                <div className="flex flex-col gap-2">
+                  <input
+                    type="text"
+                    value={tags}
+                    onChange={(e) => setTags(e.target.value)}
+                    placeholder="Tags (comma-separated, optional)"
+                    className="rounded-xl border border-border-subtle bg-bg-primary px-3 py-2 text-base md:text-[13px] text-text-primary outline-none focus:border-border-hover"
+                  />
+                  <input
+                    type="text"
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder="Notes (optional)"
+                    className="rounded-xl border border-border-subtle bg-bg-primary px-3 py-2 text-base md:text-[13px] text-text-primary outline-none focus:border-border-hover"
+                  />
+                </div>
               )}
 
               <div className="flex gap-2">

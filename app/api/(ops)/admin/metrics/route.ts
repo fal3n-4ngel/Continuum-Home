@@ -1,19 +1,11 @@
-import { NextRequest, NextResponse } from "next/server";
-import { requireUser } from "@/lib/auth";
+import { NextResponse } from "next/server";
 import { redis } from "@/lib/utils";
-import { ApiError } from "@/lib/utils";
+import { withAdmin } from "@/lib/utils/route-handlers";
 import { listAllUsers } from "@/lib/firebase/firebase-admin";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(req: NextRequest) {
-  try {
-    const session = await requireUser(req);
-    const adminEmail = process.env.NEXT_PUBLIC_ADMIN_EMAIL || "adiad.dev@gmail.com";
-
-    if (session.user.email !== adminEmail) {
-      return NextResponse.json({ error: "Forbidden: Admin access required." }, { status: 403 });
-    }
+export const GET = withAdmin("GET /api/admin/metrics", async () => {
 
     if (!redis) {
       return NextResponse.json({ error: "Redis cache is offline." }, { status: 500 });
@@ -120,11 +112,4 @@ export async function GET(req: NextRequest) {
         }
       }
     });
-  } catch (error: any) {
-    console.error("Error fetching admin metrics:", error);
-    if (error instanceof ApiError) {
-      return NextResponse.json({ error: error.message }, { status: error.status });
-    }
-    return NextResponse.json({ error: error.message || "Failed to fetch metrics" }, { status: 500 });
-  }
-}
+});

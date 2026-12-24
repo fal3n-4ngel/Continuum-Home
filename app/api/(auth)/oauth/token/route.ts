@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { redis } from "@/lib/utils";
+import { redis, decrypt } from "@/lib/utils";
 import crypto from "crypto";
 
 export const dynamic = "force-dynamic";
@@ -128,12 +128,13 @@ export async function POST(req: NextRequest) {
       }
 
       await redis.del(cacheKey);
+      const decryptedRefreshToken = decrypt(refreshToken);
 
       return NextResponse.json(
         {
-          access_token: refreshToken,
+          access_token: decryptedRefreshToken,
           token_type: "Bearer",
-          refresh_token: refreshToken,
+          refresh_token: decryptedRefreshToken,
           expires_in: 315360000,
         },
         { headers: CORS_HEADERS }

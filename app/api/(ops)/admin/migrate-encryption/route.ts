@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireUser } from "@/lib/auth";
+import { withAdmin } from "@/lib/utils/route-handlers";
 import {
   listAllUsers,
   adminListExpenses,
@@ -11,16 +11,18 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export async function POST(req: NextRequest) {
-  try {
-    const session = await requireUser(req);
-    const adminEmail = process.env.NEXT_PUBLIC_ADMIN_EMAIL || "";
+export const POST = withAdmin("POST /api/admin/migrate-encryption", async (req: NextRequest) => {
+    const cursor = req.nextUrl.searchParams.get("cursor")?.trim() || "";
+    const limitRaw = parseInt(req.nextUrl.searchParams.get("limit") || "10", 10);
+    const limit = Number.isFinite(limitRaw) ? Math.min(50, Math.max(1, limitRaw)) : 10;
 
-    if (!session.user.email || session.user.email !== adminEmail) {
-      return NextResponse.json({ error: "Forbidden: Admin access required." }, { status: 403 });
-    }
+    const allUsers = await listAllUsers();
+    allUsers.sort((a, b) => a.uid.localeCompare(b.uid));
 
-    const users = await listAllUsers();
+    const startIdx = cursor ? allUsers.findIndex((u) => u.uid > cursor) : 0;
+    const users = startIdx === -1 ? [] : allUsers.slice(startIdx, startIdx + limit);
+    const hasMore = startIdx !== -1 && startIdx + limit < allUsers.length;
+    const nextCursor = hasMore && users.length > 0 ? users[users.length - 1]!.uid : null;
 
     let expensesMigrated = 0;
     let expensesSkipped = 0;
@@ -68,14 +70,13 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       success: true,
       usersProcessed: users.length,
+      totalUsers: allUsers.length,
+      hasMore,
+      nextCursor,
       expensesMigrated,
       expensesSkipped,
       portfoliosMigrated,
       portfoliosSkipped,
       errors,
     });
-  } catch (error: any) {
-    console.error("Migration Error:", error);
-    return NextResponse.json({ error: error.message || "Migration failed" }, { status: 500 });
-  }
-}
+});

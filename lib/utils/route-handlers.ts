@@ -1,4 +1,5 @@
 
+import { timingSafeEqual } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser, type Session } from "@/lib/auth";
 import { toErrorResponse } from "@/lib/utils";
@@ -86,11 +87,19 @@ export function withAdmin(
   handler: (req: NextRequest, session: Session, ctx?: RouteContext) => Promise<NextResponse>
 ): Handler {
   return withUser(label, async (req, session, ctx) => {
-    if (session.user.email !== env.ADMIN_EMAIL) {
+    if (!env.ADMIN_EMAIL || session.user.email !== env.ADMIN_EMAIL) {
       return NextResponse.json({ error: "Forbidden: Admin access required." }, { status: 403 });
     }
     return handler(req, session, ctx);
   });
+}
+
+function safeBearerEquals(header: string | null, secret: string): boolean {
+  if (!header || !secret) return false;
+  const expected = Buffer.from(`Bearer ${secret}`, "utf8");
+  const actual = Buffer.from(header, "utf8");
+  if (expected.length !== actual.length) return false;
+  return timingSafeEqual(expected, actual);
 }
 
 export function withCron(
@@ -100,7 +109,7 @@ export function withCron(
 ): Handler {
   return withErrors(`Error in cron/${job}`, async (req, ctx) => {
     const authHeader = req.headers.get("authorization");
-    if (!env.CRON_SECRET || authHeader !== `Bearer ${env.CRON_SECRET}`) {
+    if (!safeBearerEquals(authHeader, env.CRON_SECRET)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 

@@ -9,7 +9,7 @@ export function SocialCard() {
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
-        backgroundColor: "#F3EFEA",
+        backgroundColor: "#F4F4F2",
         padding: "72px",
         fontFamily: "sans-serif",
       }}
@@ -27,24 +27,24 @@ export function SocialCard() {
           }}
         >
           <div style={{ display: "flex", gap: "8px" }}>
-            <div style={{ display: "flex", width: "25px", height: "25px", borderRadius: "6px", backgroundColor: "#26211F", border: "none" }} />
-            <div style={{ display: "flex", width: "25px", height: "25px", borderRadius: "6px", backgroundColor: "#D99419", border: "none" }} />
+            <div style={{ display: "flex", width: "25px", height: "25px", borderRadius: "6px", backgroundColor: "#111111", border: "none" }} />
+            <div style={{ display: "flex", width: "25px", height: "25px", borderRadius: "6px", backgroundColor: "#8EA690", border: "none" }} />
           </div>
           <div style={{ display: "flex", gap: "8px" }}>
-            <div style={{ display: "flex", width: "25px", height: "25px", borderRadius: "6px", backgroundColor: "#D99419", border: "none" }} />
-            <div style={{ display: "flex", width: "25px", height: "25px", borderRadius: "6px", backgroundColor: "#26211F", border: "none" }} />
+            <div style={{ display: "flex", width: "25px", height: "25px", borderRadius: "6px", backgroundColor: "#8EA690", border: "none" }} />
+            <div style={{ display: "flex", width: "25px", height: "25px", borderRadius: "6px", backgroundColor: "#111111", border: "none" }} />
           </div>
         </div>
-        <div style={{ display: "flex", fontSize: "32px", fontWeight: 700, color: "#26211F", letterSpacing: "-1px" }}>
+        <div style={{ display: "flex", fontSize: "32px", fontWeight: 700, color: "#111111", letterSpacing: "-1px" }}>
           Continuum Home
         </div>
       </div>
 
       <div style={{ display: "flex", flexDirection: "column" }}>
-        <div style={{ display: "flex", fontSize: "72px", fontWeight: 800, color: "#26211F", letterSpacing: "-3px", lineHeight: 1.05 }}>
+        <div style={{ display: "flex", fontSize: "72px", fontWeight: 800, color: "#111111", letterSpacing: "-3px", lineHeight: 1.05 }}>
           Everything personal,
         </div>
-        <div style={{ display: "flex", fontSize: "72px", fontWeight: 800, color: "#9E5D48", letterSpacing: "-3px", lineHeight: 1.05 }}>
+        <div style={{ display: "flex", fontSize: "72px", fontWeight: 800, color: "#5B7A67", letterSpacing: "-3px", lineHeight: 1.05 }}>
           connected.
         </div>
       </div>
@@ -57,9 +57,9 @@ export function SocialCard() {
               display: "flex",
               fontSize: "26px",
               fontWeight: 600,
-              color: "#1c1b18",
+              color: "#111111",
               backgroundColor: "#ffffff",
-              border: "2px solid #e5e3db",
+              border: "2px solid #E2E5E1",
               borderRadius: "9999px",
               padding: "14px 30px",
             }}

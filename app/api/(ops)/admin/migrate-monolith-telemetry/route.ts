@@ -1,5 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
-import { requireUser } from "@/lib/auth";
+import { NextResponse } from "next/server";
+import { withAdmin } from "@/lib/utils/route-handlers";
 import {
   listAllUsers,
   adminListExpenses,
@@ -15,14 +15,7 @@ const MONOLITH_ENDPOINT = process.env.MONOLITH_API_URL
   ? `${process.env.MONOLITH_API_URL.replace(/\/$/, "")}/api/v1/events/postback`
   : "https://monolith-postbacks.adithyakrishnan.com/api/v1/events/postback";
 
-export async function POST(req: NextRequest) {
-  try {
-    const session = await requireUser(req);
-    const adminEmail = process.env.NEXT_PUBLIC_ADMIN_EMAIL || "";
-
-    if (!session.user.email || session.user.email !== adminEmail) {
-      return NextResponse.json({ error: "Forbidden: Admin access required." }, { status: 403 });
-    }
+export const POST = withAdmin("POST /api/admin/migrate-monolith-telemetry", async () => {
 
     const apiKey = process.env.MONOLITH_API_KEY;
     if (!apiKey) {
@@ -177,8 +170,4 @@ export async function POST(req: NextRequest) {
       },
       errors,
     });
-  } catch (error: any) {
-    console.error("Monolith Migration Error:", error);
-    return NextResponse.json({ error: error.message || "Migration failed" }, { status: 500 });
-  }
-}
+});

@@ -6,8 +6,8 @@ export const contentType = "image/png";
 
 export async function GET() {
   const isUat = isUatDeployment();
-  const primary = "#26211F";
-  const accent = isUat ? "#DC2626" : "#D99419";
+  const primary = "#111111";
+  const accent = isUat ? "#DC2626" : "#8EA690";
   const cell = 182;
   const gap = 32;
   const radius = 112;
@@ -22,7 +22,7 @@ export async function GET() {
           alignItems: "center",
           justifyContent: "center",
           position: "relative",
-          backgroundColor: "#FAF8F5",
+          backgroundColor: "#F4F4F2",
           borderRadius: radius,
         }}
       >

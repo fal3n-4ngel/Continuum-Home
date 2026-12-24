@@ -6,8 +6,8 @@ export const contentType = "image/png";
 
 export async function GET() {
   const isUat = isUatDeployment();
-  const primary = "#26211F";
-  const accent = isUat ? "#DC2626" : "#D99419";
+  const primary = "#111111";
+  const accent = isUat ? "#DC2626" : "#8EA690";
   const cell = 130;
   const gap = 24;
 
@@ -21,7 +21,7 @@ export async function GET() {
           alignItems: "center",
           justifyContent: "center",
           position: "relative",
-          backgroundColor: "#FAF8F5",
+          backgroundColor: "#F4F4F2",
         }}
       >
         <div style={{ display: "flex", flexDirection: "column", gap }}>
