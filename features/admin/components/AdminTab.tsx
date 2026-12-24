@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { ProClaimsQueue } from "./ProClaimsQueue";
 import { CronTriggerSection } from "./CronTriggerSection";
+import { UserDirectoryCard } from "./UserDirectoryCard";
 import { ReleaseNotesModal } from "@/components/modals";
 
 interface AdminTabProps {
@@ -870,9 +871,9 @@ Thank you for being part of our journey!`);
         </div>
       )}
 
-      {/* Tab 2: Claims Queue First, Compact Pro Grid Below */}
+      {/* Tab 2: Claims Queue First, Compact Pro Grid & User Directory Below */}
       {activeTab === "claims-pro" && (
-        <div className="animate-[fadeIn_0.2s_ease-out_both]">
+        <div className="flex flex-col gap-4 animate-[fadeIn_0.2s_ease-out_both]">
           <ProClaimsQueue
             proClaims={proClaims}
             proClaimsLoading={proClaimsLoading}
@@ -886,6 +887,10 @@ Thank you for being part of our journey!`);
             fetchProUsers={fetchProUsers}
             handleGrantPro={handleGrantPro}
             handleRevokePro={handleRevokePro}
+          />
+          <UserDirectoryCard
+            getHeaders={getHeaders}
+            onStatus={(text, type) => setStatusMessage({ text, type })}
           />
         </div>
       )}
