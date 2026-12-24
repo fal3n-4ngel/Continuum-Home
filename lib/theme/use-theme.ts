@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { THEMES, DEFAULT_THEME_ID, getTheme, ThemeDefinition } from './themes';
+import { THEMES, DEFAULT_THEME_ID, getTheme } from './themes';
 import { safeLocalStorage } from '@/lib/utils/storage';
 
 export type CardRadiusOption = 'sharp' | 'subtle' | 'rounded' | 'soft';

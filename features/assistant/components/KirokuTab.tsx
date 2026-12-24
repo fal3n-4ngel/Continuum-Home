@@ -14,8 +14,6 @@ import {
   PieChart,
   CalendarClock,
   Shield,
-  ExternalLink,
-  Sparkles,
 } from "lucide-react";
 import Link from "next/link";
 import { useAuthStore } from "@/lib/stores/auth-store";

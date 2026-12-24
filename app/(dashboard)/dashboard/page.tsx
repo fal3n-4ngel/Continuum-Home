@@ -55,9 +55,6 @@ export default function Dashboard() {
     expensesLoaded,
     setExpensesLoaded,
     setIsFetchingExpenses,
-    expenseSearch,
-    ledgerMinAmount,
-    ledgerMaxAmount,
   } = useExpensesStore();
   const { expenseTab, confirmDlg, setConfirmDlg, triggerConfirm } = useUiStore();
   const {

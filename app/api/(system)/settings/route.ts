@@ -1,15 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
 import { ApiError, toErrorResponse } from "@/lib/utils";
-import { getSettings, updateSettings } from "@/lib/firebase";
-import { ensureUserSettings } from "@/lib/services/settings.service";
-import { validateSettingsPatch } from "@/lib/firebase";
+import { updateSettings, validateSettingsPatch } from "@/lib/firebase";
 import { adminPurgeUserData } from "@/lib/firebase/firebase-admin";
 import { recordDomainEvent } from "@/lib/domain-events/client";
 import { DOMAIN_EVENTS } from "@/lib/domain-events/types";
 
+import { ensureUserSettings } from "@/lib/services/settings.service";
 import { notifyUserDeletion } from "@/lib/alerts";
-import { env } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 

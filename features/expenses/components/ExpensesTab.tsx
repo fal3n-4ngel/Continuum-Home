@@ -149,20 +149,17 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
     ledgerCategoryFilter, setLedgerCategoryFilter, ledgerTypeFilter, ledgerTagFilter, ledgerMinAmount, setLedgerMinAmount,
     ledgerMaxAmount, setLedgerMaxAmount, ledgerStartDate, setLedgerStartDate, ledgerEndDate, setLedgerEndDate,
     ledgerSortField, setLedgerSortField,
-    ledgerSortDir, setLedgerSortDir, isFetchingExpenses, setIsFetchingExpenses, expensesLoaded, setExpensesLoaded, settingsLoaded,
+    ledgerSortDir, setLedgerSortDir, isFetchingExpenses, setIsFetchingExpenses, setExpensesLoaded, settingsLoaded,
     subscriptions, expenses, setExpenses, setIsAddingExpense, setSubscriptions, sharedSplits
   } = useExpensesStore();
-  const { friends, friendRequests } = useFriendsStore();
+  const { friends } = useFriendsStore();
   const openYouOweCount = sharedSplits.filter((s) => s.status === "open").length;
-  const friendRequestsCount = friendRequests.length;
   const [selectedFriendIds, setSelectedFriendIds] = React.useState<string[]>([]);
   const [splitMode, setSplitMode] = React.useState<"equal" | "full">("equal");
   const { user } = useAuthStore();
-  const { theme, themeId } = useTheme();
-  const isDark = theme.type === "dark";
+  const { themeId } = useTheme();
   const isWaitingForPayCycle = !settingsLoaded && (timeFilter === "salary" || timeFilter === "prev_salary");
   const isLedgerLoading = (isFetchingExpenses && expenses.length === 0) || isWaitingForPayCycle;
-  const [mountNowMs] = React.useState(() => Date.now());
 
   const getHeaders = React.useCallback(() => getAuthHeaders(user?.idToken), [user]);
 
@@ -510,12 +507,6 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
     return onlyExpenses.reduce((max, e) => ((e.amount || 0) > (max.amount || 0) ? e : max), onlyExpenses[0]);
   }, [filteredExpensesBase]);
   const largestCharge = largestItem?.amount || 0;
-
-  const topCategory = React.useMemo(() => {
-    const entries = Object.entries(chartCatBreakdown);
-    if (entries.length === 0) return "None";
-    return entries.reduce((max, cur) => ((cur[1] as number) > (max[1] as number) ? cur : max), entries[0])[0];
-  }, [chartCatBreakdown]);
 
   const addExpense = async (e: React.FormEvent) => {
     e.preventDefault();

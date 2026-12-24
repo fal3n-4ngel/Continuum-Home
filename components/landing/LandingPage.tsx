@@ -8,7 +8,6 @@ import { ArchitectureFlowDiagram } from "@/components/landing/ArchitectureFlowDi
 import { FeaturesShowcase } from "@/components/landing/FeaturesShowcase";
 import { AiAgentShowcase } from "@/components/landing/AiAgentShowcase";
 import { Sun, Moon, ExternalLink, ChevronDown, ArrowRight } from "lucide-react";
-import { THEMES } from "@/lib/theme/themes";
 
 interface LandingPageProps {
   onLogin: () => void;
