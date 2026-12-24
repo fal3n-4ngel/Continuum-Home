@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/nextjs";
 import { DiscordEmbedField, ErrorNoticeOptions, ALERT_COLORS } from "./types";
 import { codeBlock, postDiscordEmbed, dispatchBackground } from "./dispatcher";
 import { env } from "@/lib/utils/env";
@@ -48,6 +49,14 @@ export function notifyError(
   }
 
   if (status === 401 || status === 404) return;
+
+  if (!process.env.VITEST && (status >= 500 || isCritical)) {
+    const sentryErr = error instanceof Error ? error : new Error(String(error));
+    Sentry.captureException(sentryErr, {
+      tags: { context: context || "global", status: String(status) },
+      extra: { ...(extraFields || {}) },
+    });
+  }
 
   const errorMessage = error instanceof Error ? error.message : String(error);
   const stack = error instanceof Error ? error.stack : "";

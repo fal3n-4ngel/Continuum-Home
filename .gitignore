@@ -56,3 +56,5 @@ CLAUDE.md
 data/*
 skills/*
 skills-lock.json
+# Sentry Config File
+.env.sentry-build-plugin
