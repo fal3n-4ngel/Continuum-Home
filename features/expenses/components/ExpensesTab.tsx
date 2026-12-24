@@ -940,9 +940,9 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
             </div>
 
             {/* Unified Stat Strip (stays anchored across chart switches) */}
-            <div className="mb-4 flex items-center justify-between gap-3 border-b border-border-subtle/60 pb-3.5">
-              <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2 min-w-0">
-                <div className="min-w-0">
+            <div className="mb-4 flex items-center justify-between gap-4 border-b border-border-subtle/60 pb-4">
+              <div className="flex flex-wrap items-start gap-x-6 gap-y-2.5 md:gap-x-0 min-w-0">
+                <div className="min-w-0 md:pr-7">
                   <div className="flex items-center gap-1.5">
                     <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-text-secondary">
                       Total Spent
@@ -951,7 +951,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
                       {isLedgerLoading ? "—" : `${filteredExpenses.length} txns`}
                     </span>
                   </div>
-                  <p className="mt-1 text-2xl sm:text-[28px] font-bold tracking-[-0.02em] tabular-nums text-text-primary leading-none">
+                  <p className="mt-1.5 text-2xl sm:text-[28px] font-bold tracking-[-0.02em] tabular-nums text-text-primary leading-none">
                     {isLedgerLoading ? (
                       <span className="skeleton-shimmer inline-block h-7 w-28 rounded-lg align-middle" />
                     ) : (
@@ -960,25 +960,43 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
                   </p>
                 </div>
 
-                <div className="min-w-0">
+                <div className="min-w-0 md:border-l md:border-border-subtle/60 md:px-7">
                   <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-text-secondary block">
                     Daily Avg
                   </span>
-                  <div className="mt-1 flex items-baseline gap-1.5">
-                    <p className="text-lg sm:text-xl font-bold tracking-[-0.02em] tabular-nums text-text-primary leading-none">
+                  <div className="mt-1.5 flex items-baseline gap-2">
+                    <p className="text-2xl sm:text-[28px] font-bold tracking-[-0.02em] tabular-nums text-text-primary leading-none">
                       {isLedgerLoading ? (
-                        <span className="skeleton-shimmer inline-block h-5 w-16 rounded-md align-middle" />
+                        <span className="skeleton-shimmer inline-block h-7 w-20 rounded-lg align-middle" />
                       ) : (
                         `${currency}${Math.round(dailyTrend.length > 0 ? dailyTrend.reduce((s, [, v]) => s + v, 0) / dailyTrend.length : 0).toLocaleString()}`
                       )}
                     </p>
                     {!isLedgerLoading && dailyTrend.length > 0 && (
-                      <span className="hidden sm:inline font-mono text-[10px] text-text-muted">
-                        · Peak {currency}{maxDailyAmt.toLocaleString()}
+                      <span className="hidden lg:inline font-mono text-[10px] text-text-muted">
+                        Peak {currency}{maxDailyAmt.toLocaleString()}
                       </span>
                     )}
                   </div>
                 </div>
+
+                {!isLedgerLoading && largestCharge > 0 && (
+                  <div className="hidden md:block min-w-0 border-l border-border-subtle/60 pl-7">
+                    <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-text-secondary block">
+                      Largest
+                    </span>
+                    <div className="mt-1.5 flex items-baseline gap-2">
+                      <p className="text-[28px] font-bold tracking-[-0.02em] tabular-nums text-text-primary leading-none">
+                        {currency}{largestCharge.toLocaleString()}
+                      </p>
+                      {largestItem?.title && (
+                        <span className="max-w-[140px] truncate text-xs text-text-muted">
+                          {largestItem.title}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {(() => {
@@ -1049,8 +1067,8 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
                   <div
                     className={`flex h-[220px] items-end pt-2 pb-1 ${
                       fewCategories
-                        ? "justify-start gap-5 sm:gap-8"
-                        : "justify-between gap-2 sm:gap-4 xl:justify-start xl:gap-9"
+                        ? "justify-start gap-5 sm:gap-8 lg:gap-12"
+                        : "justify-between gap-2 sm:gap-4 lg:gap-6"
                     }`}
                   >
                     {catEntries.map(([cat, total], idx) => {
@@ -1070,7 +1088,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
                           onMouseEnter={() => setHoveredCategory(cat)}
                           onMouseLeave={() => setHoveredCategory(null)}
                           className={`flex cursor-pointer flex-col items-center gap-1.5 ${
-                            fewCategories ? "w-[64px] xl:w-[76px] shrink-0" : "min-w-0 flex-1 xl:flex-none xl:w-[76px]"
+                            fewCategories ? "w-[64px] xl:w-[88px] shrink-0" : "min-w-0 flex-1 max-w-[116px]"
                           }`}
                           title={isSelected ? "Click to clear filter" : `${cat}: ${currency}${total.toLocaleString()} (${pct}%)`}
                         >

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
-import { Film, BookOpen, Plug, Sparkles } from "lucide-react";
+import { Film, BookOpen, Plug } from "lucide-react";
 import dynamic from "next/dynamic";
 import { motion, AnimatePresence, MotionConfig } from "framer-motion";
 import { SITE_NAME, getAuthHeaders, toLocalDateStr, isUatDeployment } from "@/lib/utils";
@@ -480,24 +480,17 @@ export default function Dashboard() {
         setWatchlist={media.setWatchlist}
         setExpensesLoaded={setExpensesLoaded}
         onOpenQuickAdd={() => setShowQuickAdd(true)}
+        onOpenWrapped={
+          isWrappedSeasonActive() && (expenses.length > 0 || media.watchlist.length > 0)
+            ? () => setShowWrappedModal(true)
+            : undefined
+        }
       />
 
       <main className="ml-[250px] flex max-w-[1680px] min-w-0 flex-1 flex-col gap-7 overflow-x-hidden px-10 py-8 md:max-[1100px]:ml-[210px] md:max-[1100px]:gap-[22px] md:max-[1100px]:px-5 md:max-[1100px]:py-6 max-md:ml-0 max-md:w-full max-md:max-w-full max-md:gap-3.5 max-md:p-3.5 max-md:pb-[calc(130px+env(safe-area-inset-bottom))]">
         {!isDataLoaded && (
           <div className="h-[2px] w-full overflow-hidden rounded-full bg-bg-secondary/70">
             <div className="animate-indeterminate h-full w-1/3 rounded-full bg-accent-terracotta" />
-          </div>
-        )}
-        {isDataLoaded && isWrappedSeasonActive() && (expenses.length > 0 || media.watchlist.length > 0) && (
-          <div className="hidden md:flex justify-end -mb-3">
-            <button
-              type="button"
-              onClick={() => setShowWrappedModal(true)}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border-subtle bg-bg-card px-3 py-1.5 font-mono text-[10.5px] font-semibold uppercase tracking-[0.08em] text-text-primary shadow-2xs transition-all hover:border-border-hover hover:bg-bg-secondary active:scale-[0.97]"
-            >
-              <Sparkles size={12} className="text-accent-yellow" />
-              <span>2026 Wrapped</span>
-            </button>
           </div>
         )}
         <AnimatePresence mode="wait" initial={false}>
