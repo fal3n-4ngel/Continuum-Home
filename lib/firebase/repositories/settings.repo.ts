@@ -23,6 +23,7 @@ export interface DashboardSettings {
   salaryDay: number;
   monthlySalary?: number;
   additionalIncome?: number;
+  targetSavingsGoal?: number;
   currency?: string;
   reconciliations?: Record<string, number>;
   salaryLog?: Record<string, { date: string; amount: number }>;
@@ -108,6 +109,10 @@ export async function getSettings(session: Session): Promise<DashboardSettings |
       salaryDay: Number(data.salaryDay || 1),
       monthlySalary: Number(data.monthlySalary || 0),
       additionalIncome: Number(data.additionalIncome || 0),
+      targetSavingsGoal:
+        data.targetSavingsGoal !== undefined && data.targetSavingsGoal !== null && Number.isFinite(Number(data.targetSavingsGoal))
+          ? Math.max(0, Number(data.targetSavingsGoal))
+          : undefined,
       currency: typeof data.currency === "string" && data.currency ? data.currency : "₹",
       reconciliations,
       salaryLog,

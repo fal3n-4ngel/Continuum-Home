@@ -758,6 +758,8 @@ export default function Dashboard() {
                 setMonthlySalary={settings.setMonthlySalary}
                 additionalIncome={settings.additionalIncome}
                 setAdditionalIncome={settings.setAdditionalIncome}
+                targetSavingsGoal={settings.targetSavingsGoal}
+                setTargetSavingsGoal={settings.setTargetSavingsGoal}
                 payCycle={payCycle}
                 savedReconciliation={settings.reconciliations[payCycle.startStr]}
                 setReconciliation={settings.setReconciliation}

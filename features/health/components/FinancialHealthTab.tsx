@@ -87,6 +87,8 @@ interface FinancialHealthTabProps {
   setMonthlySalary: (val: number, options?: { overwriteHistory?: boolean }) => void;
   additionalIncome: number;
   setAdditionalIncome: (val: number) => void;
+  targetSavingsGoal?: number | null;
+  setTargetSavingsGoal?: (val: number) => void;
   payCycle: PayCycle;
   savedReconciliation?: number;
   setReconciliation: (cycleStartDate: string, actualAmount: number | null) => void;
@@ -486,6 +488,8 @@ export const FinancialHealthTab: React.FC<FinancialHealthTabProps> = ({
   setMonthlySalary,
   additionalIncome,
   setAdditionalIncome,
+  targetSavingsGoal: persistedTargetSavingsGoal,
+  setTargetSavingsGoal: onPersistTargetSavingsGoal,
   payCycle,
   savedReconciliation,
   setReconciliation,
@@ -621,15 +625,25 @@ export const FinancialHealthTab: React.FC<FinancialHealthTabProps> = ({
   };
 
   const [targetSavingsGoal, setTargetSavingsGoal] = useState<number>(() => {
+    if (typeof persistedTargetSavingsGoal === "number" && Number.isFinite(persistedTargetSavingsGoal)) {
+      return Math.max(0, persistedTargetSavingsGoal);
+    }
     const saved = safeLocalStorage.getItem("continuum_target_savings_goal");
     if (saved) return parseFloat(saved) || 0;
     return Math.max(0, Math.round(payCycle.totalIncome * 0.20));
   });
 
+  useEffect(() => {
+    if (typeof persistedTargetSavingsGoal === "number" && Number.isFinite(persistedTargetSavingsGoal)) {
+      setTargetSavingsGoal(Math.max(0, persistedTargetSavingsGoal));
+    }
+  }, [persistedTargetSavingsGoal]);
+
   const handleTargetSavingsChange = (val: number) => {
     const nextVal = Math.max(0, val);
     setTargetSavingsGoal(nextVal);
     safeLocalStorage.setItem("continuum_target_savings_goal", String(nextVal));
+    onPersistTargetSavingsGoal?.(nextVal);
   };
 
   const todayStr = toLocalDateStr(new Date());

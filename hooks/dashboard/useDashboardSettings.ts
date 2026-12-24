@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import { safeLocalStorage } from "@/lib/utils/storage";
 import { getCurrencySymbol, snapshotPreviousCyclesSalary, buildCycleHistory } from "@/lib/utils";
 import { useExpensesStore } from "@/lib/stores/expenses-store";
@@ -50,6 +50,19 @@ export function useDashboardSettings({
     const saved = safeLocalStorage.getItem("phub_additional_income");
     return saved ? parseFloat(saved) : 0;
   });
+  const [targetSavingsGoal, setTargetSavingsGoalState] = useState<number | null>(() => {
+    const saved = safeLocalStorage.getItem("continuum_target_savings_goal");
+    if (saved === null || saved === "") return null;
+    const parsed = parseFloat(saved);
+    return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+  });
+  const savingsGoalTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (savingsGoalTimerRef.current) clearTimeout(savingsGoalTimerRef.current);
+    };
+  }, []);
   const [reconciliations, setReconciliationsState] = useState<Record<string, number>>({});
   const [salaryLog, setSalaryLogState] = useState<Record<string, { date: string; amount: number }>>(() => {
     try {
@@ -105,6 +118,10 @@ export function useDashboardSettings({
       if (data.additionalIncome !== undefined) {
         setAdditionalIncomeState(data.additionalIncome);
         safeLocalStorage.setItem("phub_additional_income", String(data.additionalIncome));
+      }
+      if (typeof data.targetSavingsGoal === "number" && Number.isFinite(data.targetSavingsGoal) && data.targetSavingsGoal >= 0) {
+        setTargetSavingsGoalState(data.targetSavingsGoal);
+        safeLocalStorage.setItem("continuum_target_savings_goal", String(data.targetSavingsGoal));
       }
       if (data.currency) {
         const sym = getCurrencySymbol(data.currency);
@@ -278,6 +295,16 @@ export function useDashboardSettings({
     patchSettings({ additionalIncome: val });
   };
 
+  const setTargetSavingsGoal = (val: number) => {
+    const nextVal = Number.isFinite(val) ? Math.max(0, val) : 0;
+    setTargetSavingsGoalState(nextVal);
+    safeLocalStorage.setItem("continuum_target_savings_goal", String(nextVal));
+    if (savingsGoalTimerRef.current) clearTimeout(savingsGoalTimerRef.current);
+    savingsGoalTimerRef.current = setTimeout(() => {
+      patchSettings({ targetSavingsGoal: nextVal });
+    }, 450);
+  };
+
   const setAiOptOut = (val: boolean) => {
     if (val === aiOptOut) return;
     setAiOptOutState(val);
@@ -327,6 +354,8 @@ export function useDashboardSettings({
     setMonthlySalary,
     additionalIncome,
     setAdditionalIncome,
+    targetSavingsGoal,
+    setTargetSavingsGoal,
     reconciliations,
     setReconciliation,
     salaryLog,

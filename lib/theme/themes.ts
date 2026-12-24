@@ -21,11 +21,11 @@ export const THEMES: ThemeDefinition[] = [
   {
     id: 'continuum-dark',
     name: 'Continuum Dark',
-    description: 'True black canvas with muted sage surfaces, slate-blue tiles, and crisp safety-orange accents',
+    description: 'True black canvas with muted sage surfaces and slate-blue accents',
     type: 'dark',
     mode: 'dark',
-    swatches: ['#000000', '#0B0D0C', '#1F2622', '#B6C4B6', '#F27D24'],
-    chartPalette: ['#B6C4B6', '#9FB3C8', '#F27D24', '#F4F4F2', '#7E9481', '#7C93AA', '#8FA490', '#C5CECA', '#6B7C8C', '#D8935A'],
+    swatches: ['#000000', '#0B0D0C', '#B6C4B6', '#9FB3C8', '#F4F4F2'],
+    chartPalette: ['#B6C4B6', '#9FB3C8', '#F4F4F2', '#7E9481', '#7C93AA', '#8FA490', '#C5CECA', '#6B7C8C', '#A6B0A9', '#5A6D5E'],
   },
   {
     id: 'continuum-legacy',

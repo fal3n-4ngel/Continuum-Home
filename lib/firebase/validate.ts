@@ -393,6 +393,7 @@ export function validateSettingsPatch(body: unknown): Partial<Omit<DashboardSett
   if (b.salaryDay !== undefined) patch.salaryDay = asNumber(b.salaryDay, "salaryDay", { min: 1, max: 31, integer: true });
   if (b.monthlySalary !== undefined) patch.monthlySalary = asNumber(b.monthlySalary, "monthlySalary", { min: 0 });
   if (b.additionalIncome !== undefined) patch.additionalIncome = asNumber(b.additionalIncome, "additionalIncome", { min: 0 });
+  if (b.targetSavingsGoal !== undefined) patch.targetSavingsGoal = asNumber(b.targetSavingsGoal, "targetSavingsGoal", { min: 0 });
   if (b.currency !== undefined) patch.currency = asEnum(b.currency, "currency", CURRENCY_SYMBOLS, true)!;
   if (b.reconciliations !== undefined) patch.reconciliations = asReconciliationsMap(b.reconciliations, "reconciliations");
   if (b.salaryLog !== undefined) patch.salaryLog = asSalaryLogMap(b.salaryLog, "salaryLog");
