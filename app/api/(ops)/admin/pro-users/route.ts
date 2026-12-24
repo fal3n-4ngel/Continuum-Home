@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireUser } from "@/lib/auth";
-import { ApiError, toErrorResponse, cacheGet, cacheSet, cacheInvalidate, env } from "@/lib/utils";
+import { ApiError, cacheGet, cacheSet, cacheInvalidate, env } from "@/lib/utils";
+import { withAdmin } from "@/lib/utils/route-handlers";
 import { getAdminDb, getAdminAuth } from "@/lib/firebase/firebase-admin";
 import { postDiscordEmbed, ALERT_COLORS } from "@/lib/alerts";
 
@@ -8,16 +8,6 @@ export const dynamic = "force-dynamic";
 
 const PRO_USERS_CACHE_KEY = "admin:pro-users:v1";
 const PRO_USERS_CACHE_TTL = 6 * 3_600_000;
-
-const ADMIN_EMAIL = process.env.NEXT_PUBLIC_ADMIN_EMAIL || "adiad.dev@gmail.com";
-
-async function assertAdmin(req: NextRequest) {
-  const session = await requireUser(req);
-  if (session.user.email !== ADMIN_EMAIL) {
-    throw new ApiError(403, "Admin access required.");
-  }
-  return session;
-}
 
 export interface ProUserRecord {
   uid: string;
@@ -35,9 +25,7 @@ export interface ProUserRecord {
   } | null;
 }
 
-export async function GET(req: NextRequest) {
-  try {
-    await assertAdmin(req);
+export const GET = withAdmin("GET /api/admin/pro-users", async (req: NextRequest) => {
     const forceRefresh = req.nextUrl.searchParams.get("refresh") === "true";
     if (!forceRefresh) {
       const cached = await cacheGet<ProUserRecord[]>(PRO_USERS_CACHE_KEY);
@@ -132,14 +120,9 @@ export async function GET(req: NextRequest) {
       totalCount: proUsers.length,
       cached: false,
     });
-  } catch (error) {
-    return toErrorResponse(error, "GET /api/admin/pro-users");
-  }
-}
+});
 
-export async function POST(req: NextRequest) {
-  try {
-    const session = await assertAdmin(req);
+export const POST = withAdmin("POST /api/admin/pro-users", async (req: NextRequest, session) => {
     const body = await req.json().catch(() => ({}));
     const { action, emailOrUid, uid: targetUid } = body;
 
@@ -249,7 +232,4 @@ export async function POST(req: NextRequest) {
       uid: resolvedUid,
       isPro,
     });
-  } catch (error) {
-    return toErrorResponse(error, "POST /api/admin/pro-users");
-  }
-}
+});

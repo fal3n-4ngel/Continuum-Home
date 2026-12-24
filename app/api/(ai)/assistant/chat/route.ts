@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
-import { redis } from "@/lib/utils";
+import { redis, env } from "@/lib/utils";
 import { ApiError } from "@/lib/utils";
 import {
   convertHistoryToGroqMessages,
@@ -346,8 +346,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const adminEmail = process.env.NEXT_PUBLIC_ADMIN_EMAIL || "adiad.dev@gmail.com";
-    const isPro = session.user?.email === adminEmail || settings?.isPro === true;
+    const isPro = Boolean(env.ADMIN_EMAIL && session.user?.email === env.ADMIN_EMAIL) || settings?.isPro === true;
     if (!isPro) {
       return NextResponse.json(
         { error: "Kiroku AI Assistant is a Pro feature. Please upgrade to Pro to access Kiroku." },

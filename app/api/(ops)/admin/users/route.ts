@@ -60,6 +60,22 @@ async function safeCount(ref: FirebaseFirestore.CollectionReference): Promise<nu
   }
 }
 
+async function safeCountWatchlists(ref: FirebaseFirestore.CollectionReference): Promise<number> {
+  try {
+    const snap = await ref.get();
+    let total = 0;
+    for (const doc of snap.docs) {
+      const items = doc.data()?.items;
+      if (items && typeof items === "object") {
+        total += Object.keys(items).length;
+      }
+    }
+    return total;
+  } catch {
+    return 0;
+  }
+}
+
 export const GET = withAdmin("GET /api/admin/users", async (req: NextRequest) => {
   const uid = req.nextUrl.searchParams.get("uid")?.trim();
   const query = (req.nextUrl.searchParams.get("q") || "").trim().toLowerCase();
@@ -77,7 +93,7 @@ export const GET = withAdmin("GET /api/admin/users", async (req: NextRequest) =>
 
     const userDocRef = db.collection("users").doc(uid);
     const [
-      userSnap,
+      settingsSnap,
       anilistSnap,
       traktSnap,
       expensesCount,
@@ -86,17 +102,18 @@ export const GET = withAdmin("GET /api/admin/users", async (req: NextRequest) =>
       portfolioCount,
       friendsCount,
     ] = await Promise.all([
-      userDocRef.get(),
+      userDocRef.collection("settings").doc("preferences").get(),
       userDocRef.collection("integrations").doc("anilist").get().catch(() => null),
       userDocRef.collection("integrations").doc("trakt").get().catch(() => null),
       safeCount(userDocRef.collection("expenses")),
       safeCount(userDocRef.collection("subscriptions")),
-      safeCount(userDocRef.collection("watchlist")),
+      safeCountWatchlists(userDocRef.collection("watchlists")),
       safeCount(userDocRef.collection("portfolio")),
       safeCount(userDocRef.collection("friends")),
     ]);
 
-    const data = userSnap.exists ? userSnap.data() || {} : {};
+    const data = settingsSnap.exists ? settingsSnap.data() || {} : {};
+    const integrationsData = (data.integrations && typeof data.integrations === "object" ? data.integrations : {}) as Record<string, any>;
     const diagnostics: AdminUserDiagnostics = {
       uid: authUser.uid,
       email: authUser.email || "",
@@ -115,10 +132,10 @@ export const GET = withAdmin("GET /api/admin/users", async (req: NextRequest) =>
         lastSeenRelease: typeof data.lastSeenRelease === "string" ? data.lastSeenRelease : null,
       },
       integrations: {
-        anilist: Boolean(anilistSnap?.exists),
-        trakt: Boolean(traktSnap?.exists),
-        letterboxd: Boolean(data.letterboxdUsername),
-        goodreads: Boolean(data.goodreadsUserId),
+        anilist: Boolean(anilistSnap?.exists || integrationsData.anilist?.token),
+        trakt: Boolean(traktSnap?.exists || integrationsData.trakt?.accessToken),
+        letterboxd: Boolean(data.letterboxdUsername || integrationsData.letterboxd?.username),
+        goodreads: Boolean(data.goodreadsUserId || integrationsData.goodreads?.userId),
       },
       counts: {
         expenses: expensesCount,
@@ -179,14 +196,17 @@ export const GET = withAdmin("GET /api/admin/users", async (req: NextRequest) =>
 
   const sliced = filtered.slice(0, 30);
 
-  // Batch fetch Pro status from Firestore for the visible slice
+  // Batch fetch Pro status from users/{uid}/settings/preferences for the visible slice
   const proMap = new Map<string, boolean>();
   if (sliced.length > 0) {
-    const docRefs = sliced.map((u) => db.collection("users").doc(u.uid));
+    const docRefs = sliced.map((u) => db.collection("users").doc(u.uid).collection("settings").doc("preferences"));
     const snaps = await db.getAll(...docRefs);
     for (const snap of snaps) {
       if (snap.exists) {
-        proMap.set(snap.id, snap.data()?.isPro === true);
+        const ownerUid = snap.ref.parent.parent?.id;
+        if (ownerUid) {
+          proMap.set(ownerUid, snap.data()?.isPro === true);
+        }
       }
     }
   }

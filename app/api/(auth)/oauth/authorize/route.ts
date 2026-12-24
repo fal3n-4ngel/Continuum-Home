@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCredentials, parseFirebaseConfig } from "@/lib/auth/credentials";
-import { verifyIdToken } from "@/lib/auth/auth";
-import { redis } from "@/lib/utils";
+import { verifyIdToken, refreshIdToken } from "@/lib/auth/auth";
+import { redis, encrypt, toErrorResponse } from "@/lib/utils";
 import { isAllowedOAuthRedirect } from "@/lib/auth/oauth-clients";
 import crypto from "crypto";
 
@@ -360,7 +360,11 @@ export async function POST(req: NextRequest) {
 
     const creds = await getCredentials(req);
     const config = parseFirebaseConfig(creds);
-    await verifyIdToken(config, idToken);
+    const authedUser = await verifyIdToken(config, idToken);
+    const refreshed = await refreshIdToken(config, refreshToken);
+    if (refreshed.user.uid !== authedUser.uid) {
+      return NextResponse.json({ error: "Token ownership mismatch." }, { status: 403 });
+    }
 
     if (!redis) {
       return NextResponse.json({ error: "Upstash Redis DB is offline." }, { status: 500 });
@@ -370,7 +374,8 @@ export async function POST(req: NextRequest) {
     const cacheKey = `oauth:code:${authCode}`;
 
     const authPayload = {
-      refreshToken,
+      refreshToken: encrypt(refreshToken),
+      uid: authedUser.uid,
       clientId,
       redirectUri,
       codeChallenge: codeChallenge || null,
@@ -383,8 +388,7 @@ export async function POST(req: NextRequest) {
     const redirectUrl = `${redirectUri}${separator}code=${authCode}&state=${encodeURIComponent(state)}`;
 
     return NextResponse.json({ redirectUrl });
-  } catch (error: any) {
-    console.error("OAuth Authorization failed:", error);
-    return NextResponse.json({ error: error.message || "Failed to process authorization" }, { status: 500 });
+  } catch (error: unknown) {
+    return toErrorResponse(error, "POST /api/oauth/authorize");
   }
 }

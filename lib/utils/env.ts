@@ -80,7 +80,7 @@ export const env = {
   },
 
   get ADMIN_EMAIL(): string {
-    return process.env.ADMIN_EMAIL || process.env.NEXT_PUBLIC_ADMIN_EMAIL || "adiad.dev@gmail.com";
+    return process.env.ADMIN_EMAIL || process.env.NEXT_PUBLIC_ADMIN_EMAIL || "";
   },
 
   get DISCORD_WEBHOOK_URL(): string {

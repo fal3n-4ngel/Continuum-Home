@@ -1,26 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireUser } from "@/lib/auth";
-import { ApiError, toErrorResponse } from "@/lib/utils";
+import { ApiError, cacheInvalidate, env } from "@/lib/utils";
+import { withAdmin } from "@/lib/utils/route-handlers";
 import { getAdminDb } from "@/lib/firebase/firebase-admin";
-import { cacheInvalidate } from "@/lib/utils";
-import { env } from "@/lib/utils";
 import { notifyProClaimDecision } from "@/lib/alerts";
 
 export const dynamic = "force-dynamic";
 
-const ADMIN_EMAIL = process.env.NEXT_PUBLIC_ADMIN_EMAIL || "adiad.dev@gmail.com";
-
-async function assertAdmin(req: NextRequest) {
-  const session = await requireUser(req);
-  if (session.user.email !== ADMIN_EMAIL) {
-    throw new ApiError(403, "Admin access required.");
-  }
-  return session;
-}
-
-export async function GET(req: NextRequest) {
-  try {
-    await assertAdmin(req);
+export const GET = withAdmin("GET /api/admin/pro-requests", async (req: NextRequest) => {
     const db = getAdminDb();
 
     const url = new URL(req.url);
@@ -33,14 +19,9 @@ export async function GET(req: NextRequest) {
     }
 
     return NextResponse.json({ claims });
-  } catch (error) {
-    return toErrorResponse(error, "GET /api/admin/pro-requests");
-  }
-}
+});
 
-export async function POST(req: NextRequest) {
-  try {
-    const session = await assertAdmin(req);
+export const POST = withAdmin("POST /api/admin/pro-requests", async (req: NextRequest, session) => {
 
     let body: unknown;
     try {
@@ -131,7 +112,4 @@ export async function POST(req: NextRequest) {
         ? "Pro access granted! The user's account has been upgraded."
         : "Claim denied.",
     });
-  } catch (error) {
-    return toErrorResponse(error, "POST /api/admin/pro-requests");
-  }
-}
+});
