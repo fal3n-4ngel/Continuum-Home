@@ -1051,7 +1051,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
               })()}
             </div>
 
-            <div className="rounded-xl bg-bg-primary/70 dark:bg-white/[0.03] p-4">
+            <div className="h-[276px] flex flex-col justify-between rounded-xl bg-bg-primary/70 dark:bg-white/[0.03] p-4">
 
             {activeChart === "category" ? (() => {
               const catEntries = Object.entries(chartCatBreakdown).slice(0, 6);
@@ -1142,9 +1142,9 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
                 </div>
               );
             })() : (
-              <div className="flex h-[205px] items-end justify-start gap-2.5 overflow-x-auto overflow-y-hidden pt-2 pb-1">
+              <div className="flex h-full items-end justify-start gap-2.5 overflow-x-auto overflow-y-hidden pt-2 pb-1">
                 {dailyTrend.map(([date, total]) => {
-                  const barHeightPx = total > 0 ? Math.max(Math.round((total / maxDailyAmt) * 155), 14) : 0;
+                  const barHeightPx = total > 0 ? Math.max(Math.round((total / maxDailyAmt) * 172), 14) : 0;
                   const dateParts = date.split("-");
                   const dateLabel = dateParts.length === 3 ? dateParts[2] : date;
                   const isDaySelected = ledgerStartDate === date && ledgerEndDate === date;
