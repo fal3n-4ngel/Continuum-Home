@@ -95,10 +95,10 @@ export const CronTriggerSection: React.FC<CronTriggerSectionProps> = ({
 
   return (
     <div className="rounded-card border border-border-subtle bg-bg-card shadow-subtle overflow-hidden">
-      <div className="flex items-center justify-between border-b border-border-subtle px-5 py-3.5">
+      <div className="flex items-center justify-between border-b border-border-subtle px-5 py-4">
         <div className="flex items-center gap-2">
           <Mail className="h-4 w-4 text-text-secondary" />
-          <h3 className="font-serif text-base font-medium italic text-text-primary">Automated Crons &amp; Email Previews</h3>
+          <h3 className="font-serif text-base font-semibold tracking-tight text-text-primary">Automated Crons &amp; Email Previews</h3>
         </div>
         <span className="font-mono text-[10px] uppercase tracking-wider text-text-muted">Manual Dispatch</span>
       </div>
@@ -123,7 +123,7 @@ export const CronTriggerSection: React.FC<CronTriggerSectionProps> = ({
                   type="button"
                   disabled={viewingId !== null}
                   onClick={() => handleView(task.previewId!)}
-                  className="cursor-pointer inline-flex items-center gap-1 rounded-button border border-border-subtle bg-bg-card px-2.5 py-1 text-[11px] font-medium text-text-primary hover:border-border-hover hover:bg-bg-surface-subtle transition-colors disabled:opacity-50"
+                  className="cursor-pointer inline-flex items-center gap-1 rounded-full border border-border-subtle bg-bg-card px-3 py-1 text-[11px] font-medium text-text-primary hover:border-border-hover hover:bg-bg-secondary/60 transition-colors disabled:opacity-50"
                 >
                   <Eye className="h-3 w-3" />
                   <span>{viewingId === task.previewId ? "…" : "Preview"}</span>
@@ -134,7 +134,7 @@ export const CronTriggerSection: React.FC<CronTriggerSectionProps> = ({
                   type="button"
                   disabled={previewLoading || cronRunning !== null}
                   onClick={() => sendPreviewEmail(task.previewId!)}
-                  className="cursor-pointer rounded-button border border-border-subtle bg-bg-card px-2.5 py-1 text-[11px] font-medium text-text-primary hover:border-border-hover hover:bg-bg-surface-subtle transition-colors disabled:opacity-50"
+                  className="cursor-pointer rounded-full border border-border-subtle bg-bg-card px-3 py-1 text-[11px] font-medium text-text-primary hover:border-border-hover hover:bg-bg-secondary/60 transition-colors disabled:opacity-50"
                 >
                   {previewLoading ? "…" : "Send Test"}
                 </button>
@@ -144,7 +144,7 @@ export const CronTriggerSection: React.FC<CronTriggerSectionProps> = ({
                   type="button"
                   disabled={cronRunning !== null}
                   onClick={() => handleProductionCronClick(task.id, task.title)}
-                  className="cursor-pointer inline-flex items-center gap-1 rounded-button border border-rose-500/30 bg-rose-500/8 px-2.5 py-1 text-[11px] font-semibold text-rose-700 dark:text-rose-400 hover:bg-rose-600 hover:text-white transition-colors disabled:opacity-50"
+                  className="cursor-pointer inline-flex items-center gap-1 rounded-full border border-rose-500/30 bg-rose-500/8 px-3 py-1 text-[11px] font-semibold text-rose-700 dark:text-rose-400 hover:bg-rose-600 hover:text-white transition-colors disabled:opacity-50"
                 >
                   <Play className="h-2.5 w-2.5" />
                   <span>{cronRunning === task.id ? "Running…" : "Run"}</span>
@@ -161,10 +161,10 @@ export const CronTriggerSection: React.FC<CronTriggerSectionProps> = ({
           onClick={() => setModalPreview(null)}
         >
           <div
-            className="flex h-[85vh] w-full max-w-3xl flex-col rounded-card border border-border-subtle bg-bg-card shadow-2xl overflow-hidden"
+            className="flex h-[85vh] w-full max-w-3xl flex-col rounded-[20px] border border-border-subtle bg-bg-card shadow-2xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-border-subtle px-4 py-3">
+            <div className="flex items-center justify-between border-b border-border-subtle px-5 py-3.5">
               <div className="min-w-0">
                 <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-text-muted">Email Preview</span>
                 <p className="truncate text-xs font-semibold text-text-primary">{modalPreview.subject}</p>
@@ -172,7 +172,7 @@ export const CronTriggerSection: React.FC<CronTriggerSectionProps> = ({
               <button
                 type="button"
                 onClick={() => setModalPreview(null)}
-                className="cursor-pointer rounded-button border border-border-subtle bg-bg-surface-subtle p-1.5 text-text-secondary hover:text-text-primary"
+                className="cursor-pointer rounded-full border border-border-subtle bg-bg-secondary p-1.5 text-text-secondary hover:text-text-primary"
                 aria-label="Close email preview"
               >
                 <X className="h-4 w-4" />

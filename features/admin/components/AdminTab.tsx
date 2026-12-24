@@ -27,15 +27,6 @@ interface AdminTabProps {
 export function AdminTab({ user }: AdminTabProps) {
   const [activeTab, setActiveTab] = useState<"pro-access" | "broadcasts" | "operations">("pro-access");
 
-  const [stats, setStats] = useState<{
-    expenses: number;
-    subscriptions: number;
-    watchlist: number;
-    portfolioAssets: number;
-    portfolioValue: number;
-  } | null>(null);
-  const [statsLoading, setStatsLoading] = useState(false);
-
   const [cronRunning, setCronRunning] = useState<string | null>(null);
   const [flushLoading, setFlushLoading] = useState(false);
   const [previewLoading, setPreviewLoading] = useState(false);
@@ -182,42 +173,6 @@ Thank you for being part of our journey!`);
 
   const getHeaders = () => getAuthHeaders(user.idToken);
 
-  const fetchStats = async () => {
-    setStatsLoading(true);
-    try {
-      const headers = getHeaders();
-      const [expRes, subRes, watchRes, portRes] = await Promise.all([
-        fetch("/api/expenses", { headers }),
-        fetch("/api/subscriptions", { headers }),
-        fetch("/api/watchlist", { headers }),
-        fetch("/api/portfolio", { headers }),
-      ]);
-
-      const expenses = expRes.ok ? await expRes.json() : [];
-      const subscriptions = subRes.ok ? await subRes.json() : [];
-      const watchlist = watchRes.ok ? await watchRes.json() : [];
-      const portfolio = portRes.ok ? await portRes.json() : null;
-
-      const portAssets = Array.isArray(portfolio)
-        ? portfolio
-        : (portfolio && Array.isArray(portfolio.assets) ? portfolio.assets : []);
-
-      const portValue = portAssets.reduce((sum: number, asset: any) => sum + (Number(asset.amount) || 0), 0);
-
-      setStats({
-        expenses: Array.isArray(expenses) ? expenses.length : 0,
-        subscriptions: Array.isArray(subscriptions) ? subscriptions.length : 0,
-        watchlist: Array.isArray(watchlist) ? watchlist.length : (watchlist.items ? watchlist.items.length : 0),
-        portfolioAssets: portAssets.length,
-        portfolioValue: portValue,
-      });
-    } catch (err) {
-      console.error("Failed to load admin stats:", err);
-    } finally {
-      setStatsLoading(false);
-    }
-  };
-
   const fetchProClaims = async (filter = proClaimsFilter) => {
     setProClaimsLoading(true);
     try {
@@ -306,7 +261,6 @@ Thank you for being part of our journey!`);
   };
 
   useEffect(() => {
-    fetchStats();
     fetchProClaims();
     fetchProUsers();
     fetchActiveRelease();
@@ -542,82 +496,82 @@ Thank you for being part of our journey!`);
     appUrl: typeof window !== "undefined" ? window.location.origin : "https://continuum-home.vercel.app",
   }).html;
 
-  const CARD = "rounded-card border border-border-subtle bg-bg-card p-5 shadow-subtle";
-  const INPUT_CLASS = "w-full rounded-lg border border-border-subtle bg-bg-primary px-3 py-2 text-xs text-text-primary outline-none transition-colors focus:border-border-hover";
-  const BTN_PRIMARY = "cursor-pointer rounded-button border border-text-primary bg-text-primary px-4 py-2 text-xs font-semibold text-bg-primary transition-opacity hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed dark:border-zinc-200 dark:bg-zinc-200 dark:text-zinc-950";
-  const BTN_SECONDARY = "cursor-pointer rounded-button border border-border-subtle bg-bg-card px-3.5 py-2 text-xs font-medium text-text-primary transition-colors hover:border-border-hover hover:bg-bg-surface-subtle disabled:opacity-50 disabled:cursor-not-allowed";
+  const CARD = "rounded-card border border-border-subtle bg-bg-card p-5 md:p-6 shadow-subtle";
+  const INPUT_CLASS = "w-full rounded-xl border border-border-subtle bg-bg-primary/60 px-3.5 py-2 text-base md:text-xs text-text-primary outline-none transition-colors focus:border-border-hover";
+  const BTN_PRIMARY = "cursor-pointer rounded-full border border-text-primary bg-text-primary px-4 py-2 text-xs font-semibold text-bg-primary transition-opacity hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98]";
+  const BTN_SECONDARY = "cursor-pointer rounded-full border border-border-subtle bg-bg-card px-3.5 py-2 text-xs font-medium text-text-primary transition-colors hover:border-border-hover hover:bg-bg-secondary/60 disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98]";
 
   const pendingCount = proClaims.filter((c) => c.status === "pending").length;
 
   return (
     <div className="flex flex-col gap-5 w-full max-md:pb-8">
-      {/* Header & Tabs */}
+      {/* Header & Pill Navigation */}
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-border-subtle bg-bg-card text-text-primary shadow-subtle">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-border-subtle bg-bg-card text-text-primary shadow-2xs">
               <Shield className="h-4 w-4" />
             </div>
             <div>
-              <h1 className="font-serif text-[22px] italic font-medium tracking-tight text-text-primary leading-tight">
+              <h1 className="font-serif text-2xl font-semibold tracking-tight text-text-primary leading-tight">
                 Admin Console
               </h1>
-              <p className="text-[11px] text-text-muted">
+              <p className="text-xs text-text-secondary">
                 Pro access, broadcasts, and system operations
               </p>
             </div>
           </div>
 
-          <span className="font-mono text-[11px] text-text-muted hidden sm:inline">
+          <span className="rounded-full border border-border-subtle bg-bg-card px-3 py-1 font-mono text-[10.5px] text-text-muted hidden sm:inline">
             {user.email}
           </span>
         </div>
 
-        <div className="flex items-center gap-1 border-b border-border-subtle overflow-x-auto no-scrollbar">
+        <div className="flex w-fit max-w-full items-center gap-1 rounded-full border border-border-subtle bg-bg-secondary/75 p-1 overflow-x-auto no-scrollbar max-md:w-full">
           {[
             { id: "pro-access", label: "Pro Access" },
             { id: "broadcasts", label: "Broadcasts" },
             { id: "operations", label: "Operations" },
-          ].map(({ id: tab, label }) => (
-            <button
-              key={tab}
-              type="button"
-              onClick={() => {
-                setActiveTab(tab as any);
-                setStatusMessage(null);
-              }}
-              className={`cursor-pointer relative px-3.5 pb-2.5 pt-1 text-xs font-semibold tracking-wide transition-colors whitespace-nowrap flex items-center gap-1.5 shrink-0 ${
-                activeTab === tab
-                  ? "text-text-primary"
-                  : "text-text-muted hover:text-text-primary"
-              }`}
-            >
-              <span>{label}</span>
-              {tab === "pro-access" && (
-                <span className="inline-flex items-center gap-1">
-                  {pendingCount > 0 && (
-                    <span className="rounded-full bg-amber-500/15 px-1.5 py-0.2 font-mono text-[10px] font-semibold text-amber-800 dark:text-amber-300">
-                      {pendingCount}
+          ].map(({ id: tab, label }) => {
+            const isActive = activeTab === tab;
+            return (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => {
+                  setActiveTab(tab as any);
+                  setStatusMessage(null);
+                }}
+                className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-semibold transition-all whitespace-nowrap flex items-center justify-center gap-1.5 max-md:flex-1 ${
+                  isActive
+                    ? "bg-bg-card text-text-primary shadow-2xs"
+                    : "text-text-secondary hover:text-text-primary"
+                }`}
+              >
+                <span>{label}</span>
+                {tab === "pro-access" && (
+                  <span className="inline-flex items-center gap-1">
+                    {pendingCount > 0 && (
+                      <span className="rounded-full bg-amber-500/15 px-1.5 py-0.2 font-mono text-[10px] font-semibold text-amber-800 dark:text-amber-300">
+                        {pendingCount}
+                      </span>
+                    )}
+                    <span className="rounded-full bg-bg-secondary px-1.5 py-0.2 font-mono text-[10px] text-text-secondary">
+                      {proUsers.length}
                     </span>
-                  )}
-                  <span className="rounded-full bg-bg-surface-subtle px-1.5 py-0.2 font-mono text-[10px] text-text-secondary">
-                    {proUsers.length}
                   </span>
-                </span>
-              )}
-              {activeTab === tab && (
-                <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-accent-terracotta rounded-full" />
-              )}
-            </button>
-          ))}
+                )}
+              </button>
+            );
+          })}
         </div>
       </div>
 
       {statusMessage && (
         <div
-          className={`flex items-center justify-between rounded-lg border px-4 py-2.5 text-xs ${
+          className={`flex items-center justify-between rounded-xl border px-4 py-2.5 text-xs ${
             statusMessage.type === "success"
-              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300"
+              ? "border-border-subtle bg-bg-card text-text-primary shadow-2xs"
               : "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-400"
           }`}
         >
@@ -655,8 +609,8 @@ Thank you for being part of our journey!`);
         <div className="flex flex-col gap-5 animate-[fadeIn_0.2s_ease-out_both]">
           {/* System Announcement Dispatcher */}
           <div className={CARD}>
-            <h3 className="font-serif text-base font-medium italic text-text-primary flex items-center gap-2 border-b border-border-subtle pb-3 mb-4">
-              <Bell className="h-4 w-4 text-accent-terracotta" /> System Announcement Email
+            <h3 className="font-serif text-base font-semibold tracking-tight text-text-primary flex items-center gap-2 border-b border-border-subtle pb-3 mb-4">
+              <Bell className="h-4 w-4 text-text-secondary" /> System Announcement Email
             </h3>
 
             <div className="grid grid-cols-[1.2fr_1fr] gap-5 max-lg:grid-cols-1">
@@ -733,22 +687,22 @@ Thank you for being part of our journey!`);
           {/* In-App Release Notes */}
           <div className={CARD}>
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-3 mb-4">
-              <h3 className="font-serif text-base font-medium italic text-text-primary flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-emerald-700 dark:text-emerald-400" /> In-App Release Notes
+              <h3 className="font-serif text-base font-semibold tracking-tight text-text-primary flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-text-secondary" /> In-App Release Notes
               </h3>
               <div className="flex items-center gap-2.5">
                 <button
                   type="button"
                   disabled={relGenerating}
                   onClick={handleGenerateReleaseNotesAI}
-                  className="cursor-pointer inline-flex items-center gap-1.5 rounded-button border border-emerald-600/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 dark:text-emerald-300 hover:bg-emerald-500/15 transition-colors disabled:opacity-50"
+                  className="cursor-pointer inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-bg-secondary px-3 py-1.5 text-[11px] font-semibold text-text-primary hover:border-border-hover transition-colors disabled:opacity-50"
                 >
                   <Bot className={`h-3.5 w-3.5 ${relGenerating ? "animate-spin" : ""}`} />
                   <span>{relGenerating ? "Generating…" : "Generate with AI"}</span>
                 </button>
                 {activeReleaseNote?.active && (
                   <div className="flex items-center gap-2 border-l border-border-subtle pl-2.5">
-                    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-800 dark:text-emerald-300">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-bg-secondary px-2.5 py-0.5 font-mono text-[10px] font-semibold text-text-primary">
                       Live: {activeReleaseNote.version}
                     </span>
                     <button
@@ -819,14 +773,14 @@ Thank you for being part of our journey!`);
                 </div>
               </div>
 
-              <div className="flex flex-col gap-2.5 rounded-lg border border-border-subtle bg-bg-surface-subtle/50 p-3.5">
+              <div className="flex flex-col gap-2.5 rounded-2xl border border-border-subtle bg-bg-secondary/40 p-3.5">
                 <span className="font-mono text-[10px] font-semibold text-text-secondary uppercase tracking-wider border-b border-border-subtle pb-2">
                   Modal Quick View
                 </span>
-                <div className="rounded-lg border border-border-subtle bg-bg-card p-4 space-y-2">
+                <div className="rounded-xl border border-border-subtle bg-bg-card p-4 space-y-2">
                   <div className="flex items-center gap-2">
                     <span className="font-mono text-[9px] font-semibold text-text-muted uppercase">What&apos;s New</span>
-                    <span className="rounded border border-emerald-500/25 bg-emerald-500/10 px-1.5 py-0.2 font-mono text-[9px] font-semibold text-emerald-800 dark:text-emerald-300">
+                    <span className="rounded-full border border-border-subtle bg-bg-secondary px-2 py-0.5 font-mono text-[9px] font-semibold text-text-primary">
                       {relVersion || "v0.0.0"}
                     </span>
                   </div>
@@ -844,18 +798,18 @@ Thank you for being part of our journey!`);
           {/* Discord Dispatcher */}
           <div className={CARD}>
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-3 mb-4">
-              <h3 className="font-serif text-base font-medium italic text-text-primary flex items-center gap-2">
+              <h3 className="font-serif text-base font-semibold tracking-tight text-text-primary flex items-center gap-2">
                 <TerminalSquare className="h-4 w-4 text-text-secondary" /> Discord Bot Dispatcher
               </h3>
-              <div className="inline-flex rounded-lg border border-border-subtle p-0.5 bg-bg-surface-subtle/60">
+              <div className="inline-flex rounded-full border border-border-subtle p-0.5 bg-bg-secondary/75">
                 {(["admin", "alerts"] as const).map((ch) => (
                   <button
                     key={ch}
                     type="button"
                     onClick={() => setDiscordChannel(ch)}
-                    className={`cursor-pointer rounded-md px-2.5 py-1 font-mono text-[10px] font-semibold uppercase transition-colors ${
+                    className={`cursor-pointer rounded-full px-3 py-1 font-mono text-[10px] font-semibold uppercase transition-colors ${
                       discordChannel === ch
-                        ? "bg-bg-card text-text-primary shadow-subtle"
+                        ? "bg-bg-card text-text-primary shadow-2xs"
                         : "text-text-muted hover:text-text-primary"
                     }`}
                   >
@@ -901,7 +855,7 @@ Thank you for being part of our journey!`);
           {/* Compact Maintenance Actions */}
           <div className={CARD}>
             <div className="flex items-center justify-between border-b border-border-subtle pb-3 mb-4">
-              <h3 className="font-serif text-base font-medium italic text-text-primary flex items-center gap-2">
+              <h3 className="font-serif text-base font-semibold tracking-tight text-text-primary flex items-center gap-2">
                 <RefreshCw className="h-4 w-4 text-text-secondary" /> Maintenance &amp; Cache
               </h3>
               <span className="font-mono text-[10px] uppercase tracking-wider text-text-muted">System Actions</span>
@@ -956,7 +910,7 @@ Thank you for being part of our journey!`);
           onClick={() => setConfirmModal(null)}
         >
           <div
-            className="relative w-[400px] max-w-[90vw] rounded-card border border-border-subtle bg-bg-card p-6 shadow-2xl flex flex-col gap-4"
+            className="relative w-[400px] max-w-[90vw] rounded-[20px] border border-border-subtle bg-bg-card p-6 shadow-2xl flex flex-col gap-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start gap-3">
@@ -964,7 +918,7 @@ Thank you for being part of our journey!`);
                 <AlertTriangle className="h-4 w-4" />
               </div>
               <div>
-                <h2 className="font-serif text-lg font-medium italic text-text-primary">Run Production Cron</h2>
+                <h2 className="font-serif text-lg font-semibold text-text-primary">Run Production Cron</h2>
                 <p className="text-xs text-text-secondary mt-1 leading-relaxed">
                   This will run <strong className="text-text-primary">{confirmModal.title}</strong> for all registered users and dispatch real emails.
                 </p>
@@ -994,7 +948,7 @@ Thank you for being part of our journey!`);
           onClick={() => setAnnConfirmModal(false)}
         >
           <div
-            className="relative w-[400px] max-w-[90vw] rounded-card border border-border-subtle bg-bg-card p-6 shadow-2xl flex flex-col gap-4"
+            className="relative w-[400px] max-w-[90vw] rounded-[20px] border border-border-subtle bg-bg-card p-6 shadow-2xl flex flex-col gap-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start gap-3">
@@ -1002,7 +956,7 @@ Thank you for being part of our journey!`);
                 <AlertTriangle className="h-4 w-4" />
               </div>
               <div>
-                <h2 className="font-serif text-lg font-medium italic text-text-primary">Broadcast Announcement</h2>
+                <h2 className="font-serif text-lg font-semibold text-text-primary">Broadcast Announcement</h2>
                 <p className="text-xs text-text-secondary mt-1 leading-relaxed">
                   This will send an email to every registered user on Continuum Home.
                 </p>

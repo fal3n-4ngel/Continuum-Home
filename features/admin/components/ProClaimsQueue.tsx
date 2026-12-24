@@ -31,9 +31,9 @@ interface ProClaimsQueueProps {
 }
 
 const BTN_PRIMARY =
-  "cursor-pointer rounded-button border border-text-primary bg-text-primary px-3.5 py-1.5 text-xs font-semibold text-bg-primary transition-all hover:opacity-90 disabled:opacity-50 dark:border-zinc-200 dark:bg-zinc-200 dark:text-zinc-950";
+  "cursor-pointer rounded-full border border-text-primary bg-text-primary px-4 py-1.5 text-xs font-semibold text-bg-primary transition-all hover:opacity-90 disabled:opacity-50 active:scale-[0.98]";
 const BTN_SECONDARY =
-  "cursor-pointer rounded-button border border-border-subtle bg-bg-card px-3 py-1.5 text-xs font-medium text-text-primary transition-colors hover:border-border-hover hover:bg-bg-surface-subtle disabled:opacity-50";
+  "cursor-pointer rounded-full border border-border-subtle bg-bg-card px-3.5 py-1.5 text-xs font-medium text-text-primary transition-colors hover:border-border-hover hover:bg-bg-secondary/60 disabled:opacity-50 active:scale-[0.98]";
 
 export const ProClaimsQueue: React.FC<ProClaimsQueueProps> = ({
   proClaims,
@@ -110,13 +110,13 @@ export const ProClaimsQueue: React.FC<ProClaimsQueueProps> = ({
       {/* Compact Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="inline-flex rounded-lg border border-border-subtle bg-bg-surface-subtle/60 p-0.5">
+          <div className="inline-flex rounded-full border border-border-subtle bg-bg-secondary/75 p-1">
             <button
               type="button"
               onClick={() => setView("pro-users")}
-              className={`cursor-pointer rounded-md px-3 py-1.5 text-xs font-medium transition-colors flex items-center gap-1.5 ${
+              className={`cursor-pointer rounded-full px-3.5 py-1 text-xs font-semibold transition-colors flex items-center gap-1.5 ${
                 view === "pro-users"
-                  ? "bg-bg-card text-text-primary shadow-subtle"
+                  ? "bg-bg-card text-text-primary shadow-2xs"
                   : "text-text-secondary hover:text-text-primary"
               }`}
             >
@@ -126,9 +126,9 @@ export const ProClaimsQueue: React.FC<ProClaimsQueueProps> = ({
             <button
               type="button"
               onClick={() => setView("claims")}
-              className={`cursor-pointer rounded-md px-3 py-1.5 text-xs font-medium transition-colors flex items-center gap-1.5 ${
+              className={`cursor-pointer rounded-full px-3.5 py-1 text-xs font-semibold transition-colors flex items-center gap-1.5 ${
                 view === "claims"
-                  ? "bg-bg-card text-text-primary shadow-subtle"
+                  ? "bg-bg-card text-text-primary shadow-2xs"
                   : "text-text-secondary hover:text-text-primary"
               }`}
             >
@@ -151,13 +151,13 @@ export const ProClaimsQueue: React.FC<ProClaimsQueueProps> = ({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search email, handle, UID..."
-                className="w-full rounded-lg border border-border-subtle bg-bg-card pl-8 pr-3 py-1.5 text-xs text-text-primary placeholder:text-text-muted outline-none transition-colors focus:border-border-hover"
+                className="w-full rounded-full border border-border-subtle bg-bg-card pl-8 pr-3.5 py-1.5 text-xs text-text-primary placeholder:text-text-muted outline-none transition-colors focus:border-border-hover"
               />
             </div>
           )}
 
           {view === "claims" && (
-            <div className="inline-flex rounded-lg border border-border-subtle bg-bg-card p-0.5">
+            <div className="inline-flex rounded-full border border-border-subtle bg-bg-secondary/75 p-0.5">
               {(["pending", "approved", "denied", "all"] as const).map((f) => (
                 <button
                   key={f}
@@ -166,9 +166,9 @@ export const ProClaimsQueue: React.FC<ProClaimsQueueProps> = ({
                     setProClaimsFilter(f);
                     fetchProClaims(f);
                   }}
-                  className={`cursor-pointer rounded-md px-2.5 py-1 text-[11px] font-medium capitalize transition-colors ${
+                  className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-medium capitalize transition-colors ${
                     proClaimsFilter === f
-                      ? "bg-bg-surface-subtle text-text-primary"
+                      ? "bg-bg-card text-text-primary shadow-2xs"
                       : "text-text-muted hover:text-text-primary"
                   }`}
                 >
@@ -287,7 +287,7 @@ export const ProClaimsQueue: React.FC<ProClaimsQueueProps> = ({
                   <button
                     type="button"
                     onClick={() => setRevokingUser(proUser)}
-                    className="self-end sm:self-center shrink-0 cursor-pointer rounded-button border border-border-subtle bg-bg-card px-2.5 py-1 text-[11px] font-medium text-rose-700 dark:text-rose-400 hover:border-rose-500/40 hover:bg-rose-500/8 transition-colors inline-flex items-center gap-1"
+                    className="self-end sm:self-center shrink-0 cursor-pointer rounded-full border border-border-subtle bg-bg-card px-3 py-1 text-[11px] font-medium text-rose-700 dark:text-rose-400 hover:border-rose-500/40 hover:bg-rose-500/8 transition-colors inline-flex items-center gap-1"
                   >
                     <UserMinus className="h-3 w-3" />
                     <span>Revoke</span>
