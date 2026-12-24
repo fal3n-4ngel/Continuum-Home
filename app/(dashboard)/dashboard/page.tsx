@@ -19,7 +19,6 @@ import { useSubscriptionsController } from "@/hooks/dashboard/useSubscriptionsCo
 import { useInvestmentsController } from "@/hooks/dashboard/useInvestmentsController";
 import { useMediaController } from "@/hooks/dashboard/useMediaController";
 import LandingPage from "@/components/landing/LandingPage";
-import { LogoMark } from "@/components/Logo";
 import { Sidebar, MobileHeader } from "@/components/layout";
 import {
   ConfirmModal,
@@ -383,41 +382,30 @@ export default function Dashboard() {
         ? expensesLoaded && subs.subscriptionsLoaded
         : expensesLoaded));
   const showLoader = authLoading || !isActiveTabReady;
-  const loaderBarStyle = isUatDeployment()
-    ? { backgroundColor: "#DC2626" }
-    : { backgroundColor: "var(--logo-accent, var(--text-primary))" };
+  const loaderAccentClass = isUatDeployment()
+    ? "bg-[#DC2626]"
+    : "bg-[var(--logo-accent,var(--accent-yellow,#D99419))]";
 
   if (showLoader) {
     return (
-      <MotionConfig reducedMotion="user">
-        <div className="flex min-h-[100dvh] w-full flex-col items-center justify-center bg-bg-primary px-6 pb-[env(safe-area-inset-bottom)] text-text-primary">
-          <motion.div
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0, transition: { duration: 0.3, ease: [0.22, 1, 0.36, 1] } }}
-            className="flex flex-col items-center gap-5 text-center"
-          >
-            <motion.div
-              animate={{ scale: [1, 1.045, 1], opacity: [0.88, 1, 0.88] }}
-              transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
-              className="flex h-14 w-14 items-center justify-center rounded-2xl border border-border-subtle/70 bg-bg-card shadow-subtle"
-            >
-              <LogoMark size={30} />
-            </motion.div>
-
-            <div className="flex flex-col items-center gap-2.5">
-              <span className="font-body text-[17px] font-semibold tracking-tight text-text-primary">
-                {SITE_NAME}
-              </span>
-              <div className="h-[2.5px] w-28 overflow-hidden rounded-full bg-border-subtle/70">
-                <div className="animate-indeterminate h-full w-1/3 rounded-full" style={loaderBarStyle} />
-              </div>
-              <span className="text-xs text-text-muted">
-                {authLoading ? "Securing session…" : "Loading workspace…"}
-              </span>
-            </div>
-          </motion.div>
+      <div className="flex min-h-[100dvh] w-full flex-col items-center justify-center bg-bg-primary px-6 pb-[env(safe-area-inset-bottom)] text-text-primary">
+        <div className="flex flex-col items-center gap-5 text-center">
+          <div className="grid h-10 w-10 grid-cols-2 gap-1.5">
+            <div className="bento-cell bento-cell-1 rounded-[5px] bg-text-primary" />
+            <div className={`bento-cell bento-cell-2 rounded-[5px] ${loaderAccentClass}`} />
+            <div className={`bento-cell bento-cell-3 rounded-[5px] ${loaderAccentClass}`} />
+            <div className="bento-cell bento-cell-4 rounded-[5px] bg-text-primary" />
+          </div>
+          <div className="flex flex-col items-center gap-1.5 animate-[heroFadeUp_0.4s_cubic-bezier(0.22,1,0.36,1)_both]">
+            <span className="font-body text-[17px] font-semibold tracking-tight text-text-primary">
+              {SITE_NAME}
+            </span>
+            <span className="text-xs text-text-muted">
+              {authLoading ? "Securing session…" : "Loading workspace…"}
+            </span>
+          </div>
         </div>
-      </MotionConfig>
+      </div>
     );
   }
 
