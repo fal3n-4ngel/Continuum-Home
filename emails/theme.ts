@@ -1,36 +1,35 @@
-
 export const EMAIL_CSS = `
     :root { color-scheme: light; supported-color-schemes: light; }
     * { box-sizing: border-box; }
-    body { margin: 0; padding: 0; background-color: #F3EFEA !important; -webkit-font-smoothing: antialiased; }
+    body { margin: 0; padding: 0; background-color: #F4F4F2 !important; -webkit-font-smoothing: antialiased; }
     table { border-collapse: collapse; border-spacing: 0; }
-    .txt-main       { color: #26211F !important; -webkit-text-fill-color: #26211F !important; }
-    .txt-muted      { color: #6D635C !important; -webkit-text-fill-color: #6D635C !important; }
-    .txt-terracotta { color: #9E5D48 !important; -webkit-text-fill-color: #9E5D48 !important; }
-    .txt-ochre      { color: #D99419 !important; -webkit-text-fill-color: #D99419 !important; }
+    .txt-main       { color: #111111 !important; -webkit-text-fill-color: #111111 !important; }
+    .txt-muted      { color: #626863 !important; -webkit-text-fill-color: #626863 !important; }
+    .txt-terracotta { color: #5B7A67 !important; -webkit-text-fill-color: #5B7A67 !important; }
+    .txt-ochre      { color: #7E95AB !important; -webkit-text-fill-color: #7E95AB !important; }
     .txt-green      { color: #16a34a !important; -webkit-text-fill-color: #16a34a !important; }
     .txt-red        { color: #dc2626 !important; -webkit-text-fill-color: #dc2626 !important; }
-    .txt-white      { color: #FAF8F5 !important; -webkit-text-fill-color: #FAF8F5 !important; }
+    .txt-white      { color: #FFFFFF !important; -webkit-text-fill-color: #FFFFFF !important; }
     .txt-warn       { color: #8A5410 !important; -webkit-text-fill-color: #8A5410 !important; }
     .font-sans      { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-    .font-serif     { font-family: Georgia, "Times New Roman", serif; font-style: italic; }
+    .font-serif     { font-family: Georgia, "Times New Roman", serif; font-style: normal; }
     .font-mono      { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
     .bento-card {
-      background-color: #FAF8F5 !important;
-      background-image: linear-gradient(#FAF8F5, #FAF8F5) !important;
-      border: 1px solid #DDD5CB;
-      border-radius: 4px;
-      box-shadow: 0 1px 3px rgba(38,33,31,0.03);
+      background-color: #FFFFFF !important;
+      background-image: linear-gradient(#FFFFFF, #FFFFFF) !important;
+      border: 1px solid #E2E5E1;
+      border-radius: 16px;
+      box-shadow: 0 1px 4px rgba(17,17,17,0.04);
     }
     .btn-primary {
       display: inline-block;
-      background-color: #9E5D48 !important;
-      background-image: linear-gradient(#9E5D48, #9E5D48) !important;
-      color: #FAF8F5 !important; -webkit-text-fill-color: #FAF8F5 !important;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 11px; font-weight: 700;
-      text-transform: uppercase; letter-spacing: 1px;
-      text-decoration: none; padding: 12px 26px; border-radius: 9999px;
+      background-color: #111111 !important;
+      background-image: linear-gradient(#111111, #111111) !important;
+      color: #FFFFFF !important; -webkit-text-fill-color: #FFFFFF !important;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 12px; font-weight: 600;
+      letter-spacing: 0.2px;
+      text-decoration: none; padding: 12px 28px; border-radius: 9999px;
     }
     .mobile-only { display: none; max-height: 0; overflow: hidden; mso-hide: all; }
     @media only screen and (max-width: 560px) {
@@ -41,25 +40,25 @@ export const EMAIL_CSS = `
     }
     .cat-bar-bg {
       height: 6px;
-      background-color: #EAE4DB !important;
-      background-image: linear-gradient(#EAE4DB, #EAE4DB) !important;
-      border-radius: 2px; overflow: hidden;
+      background-color: #EAECE9 !important;
+      background-image: linear-gradient(#EAECE9, #EAECE9) !important;
+      border-radius: 9999px; overflow: hidden;
     }
     .cat-bar {
       height: 100%;
-      background-color: #9E5D48 !important;
-      background-image: linear-gradient(#9E5D48, #9E5D48) !important;
-      border-radius: 2px;
+      background-color: #7E9481 !important;
+      background-image: linear-gradient(#7E9481, #7E9481) !important;
+      border-radius: 9999px;
     }`;
 
 export const COLORS = {
-  canvas: "#F3EFEA",
-  card: "#FAF8F5",
-  ink: "#26211F",
-  muted: "#6D635C",
-  hairline: "#DDD5CB",
-  terracotta: "#9E5D48",
-  ochre: "#D99419",
+  canvas: "#F4F4F2",
+  card: "#FFFFFF",
+  ink: "#111111",
+  muted: "#626863",
+  hairline: "#E2E5E1",
+  terracotta: "#5B7A67",
+  ochre: "#8FA490",
   positive: "#16a34a",
   negative: "#dc2626",
   warnBg: "#FBF3E8",
