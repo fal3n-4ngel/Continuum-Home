@@ -1290,7 +1290,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
             </div>
           )}
 
-          <div className="grid grid-cols-1 xl:grid-cols-[300px_1fr] gap-6">
+          <div className="grid grid-cols-1 xl:grid-cols-[300px_1fr] items-start gap-6">
             <div className="hidden md:flex flex-col gap-5">
               <div className={BENTO_CARD}>
                 <span className={`${LABEL_MONO} mb-3.5 block`}>Log Transaction</span>
