@@ -23,7 +23,6 @@ interface AdminTabProps {
 }
 
 export function AdminTab({ user }: AdminTabProps) {
-  const [activeTab, setActiveTab] = useState<"pro-access" | "system">("pro-access");
   const [commsMode, setCommsMode] = useState<"release" | "announcement" | "discord">("release");
 
   const [cronRunning, setCronRunning] = useState<string | null>(null);
@@ -506,62 +505,27 @@ Thank you for being part of our journey!`);
   return (
     <div className="flex flex-col gap-5 w-full max-md:pb-8">
       {/* Executive Header + KPI Strip */}
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-border-subtle bg-bg-card text-text-primary shadow-2xs">
-              <Shield className="h-4 w-4" />
-            </div>
-            <div>
-              <h1 className="font-serif text-2xl font-semibold tracking-tight text-text-primary leading-tight">
-                Admin Console
-              </h1>
-              <p className="text-xs text-text-secondary">
-                Access, communications, and system operations
-              </p>
-            </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-border-subtle bg-bg-card text-text-primary shadow-2xs">
+            <Shield className="h-4 w-4" />
           </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-3 rounded-full border border-border-subtle bg-bg-card px-3.5 py-1.5 text-[11px] shadow-2xs">
-              <span className="text-text-muted">Pro <strong className="font-mono text-text-primary">{proUsers.length}</strong></span>
-              <span className="h-3 w-px bg-border-subtle" />
-              <span className="text-text-muted">Pending <strong className="font-mono text-text-primary">{pendingCount}</strong></span>
-              <span className="h-3 w-px bg-border-subtle" />
-              <span className="text-text-muted">Release <strong className="font-mono text-text-primary">{activeReleaseNote?.active ? activeReleaseNote.version : "None"}</strong></span>
-            </div>
+          <div>
+            <h1 className="font-serif text-xl sm:text-2xl font-semibold tracking-tight text-text-primary leading-tight">
+              Admin Console
+            </h1>
+            <p className="text-[11px] text-text-secondary">
+              Comms, operations, claims, and Pro access
+            </p>
           </div>
         </div>
 
-        <div className="flex w-fit max-w-full items-center gap-1 rounded-full border border-border-subtle bg-bg-secondary/75 p-1 max-md:w-full">
-          {[
-            { id: "pro-access", label: "Pro & Claims", badge: pendingCount > 0 ? pendingCount : null },
-            { id: "system", label: "Comms & Operations", badge: null },
-          ].map(({ id: tab, label, badge }) => {
-            const isActive = activeTab === tab;
-            return (
-              <button
-                key={tab}
-                type="button"
-                onClick={() => {
-                  setActiveTab(tab as any);
-                  setStatusMessage(null);
-                }}
-                className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-semibold transition-all whitespace-nowrap flex items-center justify-center gap-1.5 max-md:flex-1 ${
-                  isActive
-                    ? "bg-bg-card text-text-primary shadow-2xs"
-                    : "text-text-secondary hover:text-text-primary"
-                }`}
-              >
-                <span>{label}</span>
-                {badge !== null && (
-                  <span className="rounded-full bg-amber-500/15 px-1.5 py-0.2 font-mono text-[10px] font-semibold text-amber-800 dark:text-amber-300">
-                    {badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
+        <div className="flex items-center gap-3 rounded-full border border-border-subtle bg-bg-card px-3.5 py-1.5 text-[11px] shadow-2xs">
+          <span className="text-text-muted">Pro <strong className="font-mono text-text-primary">{proUsers.length}</strong></span>
+          <span className="h-3 w-px bg-border-subtle" />
+          <span className="text-text-muted">Pending <strong className="font-mono text-text-primary">{pendingCount}</strong></span>
+          <span className="h-3 w-px bg-border-subtle" />
+          <span className="text-text-muted">Release <strong className="font-mono text-text-primary">{activeReleaseNote?.active ? activeReleaseNote.version : "None"}</strong></span>
         </div>
       </div>
 
@@ -584,27 +548,8 @@ Thank you for being part of our journey!`);
         </div>
       )}
 
-      {activeTab === "pro-access" && (
-        <div className="animate-[fadeIn_0.2s_ease-out_both]">
-          <ProClaimsQueue
-            proClaims={proClaims}
-            proClaimsLoading={proClaimsLoading}
-            proClaimsFilter={proClaimsFilter}
-            setProClaimsFilter={setProClaimsFilter}
-            fetchProClaims={fetchProClaims}
-            proActionLoading={proActionLoading}
-            handleProAction={handleProAction}
-            proUsers={proUsers}
-            proUsersLoading={proUsersLoading}
-            fetchProUsers={fetchProUsers}
-            handleGrantPro={handleGrantPro}
-            handleRevokePro={handleRevokePro}
-          />
-        </div>
-      )}
-
-      {activeTab === "system" && (
-        <div className="grid grid-cols-1 xl:grid-cols-[1.05fr_1fr] items-start gap-5 animate-[fadeIn_0.2s_ease-out_both]">
+      {/* Primary Workspace: Comms & Operations */}
+      <div className="grid grid-cols-1 xl:grid-cols-[1fr_1fr] items-start gap-4">
           {/* Left Column: Unified Communications Composer */}
           <div className={CARD}>
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-3.5 mb-4">
@@ -888,7 +833,22 @@ Thank you for being part of our journey!`);
             />
           </div>
         </div>
-      )}
+
+      {/* Access Management: Claims Queue First, Compact Pro Grid Below */}
+      <ProClaimsQueue
+        proClaims={proClaims}
+        proClaimsLoading={proClaimsLoading}
+        proClaimsFilter={proClaimsFilter}
+        setProClaimsFilter={setProClaimsFilter}
+        fetchProClaims={fetchProClaims}
+        proActionLoading={proActionLoading}
+        handleProAction={handleProAction}
+        proUsers={proUsers}
+        proUsersLoading={proUsersLoading}
+        fetchProUsers={fetchProUsers}
+        handleGrantPro={handleGrantPro}
+        handleRevokePro={handleRevokePro}
+      />
 
       {showEmailPreviewModal && typeof document !== "undefined" && createPortal(
         <div
