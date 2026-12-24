@@ -786,8 +786,6 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
             )}
           </div>
         )}
-
-        {expenseTab !== "ledger" && mobileTabSwitcher}
       </div>
 
       {/* Desktop Top Toolbar */}
@@ -874,8 +872,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
         </div>
       </div>
 
-      {expenseTab === "ledger" && (
-        <div className="flex flex-col gap-5 md:gap-6 animate-[fadeIn_0.4s_cubic-bezier(0.16,1,0.3,1)_forwards]">
+      <div className={`flex flex-col gap-5 md:gap-6 animate-[fadeIn_0.4s_cubic-bezier(0.16,1,0.3,1)_forwards] ${expenseTab !== "ledger" ? "md:hidden" : ""}`}>
           <div className={BENTO_CARD}>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
               <div className="flex flex-wrap items-center gap-2">
@@ -1226,7 +1223,11 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
             )}
           </div>
 
-          {upcomingSubscriptions.length > 0 && (
+          {mobileTabSwitcher}
+
+          {expenseTab === "ledger" && (
+            <>
+              {upcomingSubscriptions.length > 0 && (
             <div className={BENTO_CARD}>
               <h3 className="text-sm font-semibold tracking-[-0.3px] text-text-primary mb-3 flex items-center gap-1.5">
                 <span>📅</span> Upcoming Bills (Next 7 Days)
@@ -1288,8 +1289,6 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
               </div>
             </div>
           )}
-
-          {mobileTabSwitcher}
 
           <div className="grid grid-cols-1 xl:grid-cols-[300px_1fr] gap-6">
             <div className="hidden md:flex flex-col gap-5">
@@ -1678,8 +1677,9 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
               )}
             </div>
           </div>
+            </>
+          )}
         </div>
-      )}
 
       {mounted && showLogModal && pendingSubToPay && createPortal(
         <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-xs transition-opacity">
