@@ -41,6 +41,36 @@
 @layer base {
 :root,
 [data-theme="continuum"],
+[data-theme="swiss-sage"] {
+  --bg-primary: #F4F4F2;
+  --bg-secondary: #E6E9E4;
+  --bg-card: #FFFFFF;
+  --bg-sidebar: #F4F4F2;
+  --text-primary: #111111;
+  --text-secondary: #5B615D;
+  --text-muted: #787F7A;
+  --border-subtle: rgba(17, 17, 17, 0.08);
+  --border-hover: rgba(17, 17, 17, 0.18);
+  --accent-blue: #9FB3C8;
+  --accent-yellow: #111111;
+  --accent-flame: #F27D24;
+  --accent-terracotta: #B6C4B6;
+  --logo-accent: #8EA690;
+
+  --shadow-subtle: 0 1px 2px rgba(17, 17, 17, 0.03), 0 8px 24px -6px rgba(17, 17, 17, 0.04);
+  --shadow-focus: 0 0 0 3px rgba(17, 17, 17, 0.12);
+
+  --radius-card: 16px;
+  --radius-button: 14px;
+
+  --bg-surface-subtle: color-mix(in srgb, var(--bg-secondary) 55%, var(--bg-card) 45%);
+  --bg-surface-high: var(--bg-secondary);
+  --bg-surface-highest: color-mix(in srgb, var(--bg-secondary) 75%, var(--text-primary) 6%);
+
+  --font-body: 'Plus Jakarta Sans', sans-serif;
+}
+
+[data-theme="continuum-legacy"],
 [data-theme="continuum-paper"],
 [data-theme="paper-classic"] {
   --bg-primary: #F3EFEA;
@@ -56,18 +86,13 @@
   --accent-yellow: #D99419;
   --accent-flame: #CF7538;
   --accent-terracotta: #9E5D48;
+  --logo-accent: #D99419;
 
   --shadow-subtle: 0 2px 10px -2px rgba(110, 108, 100, 0.03);
   --shadow-focus: 0 0 0 3px rgba(158, 93, 72, 0.15);
 
   --radius-card: 16px;
   --radius-button: 12px;
-
-  --bg-surface-subtle: color-mix(in srgb, var(--bg-secondary) 55%, var(--bg-card) 45%);
-  --bg-surface-high: var(--bg-secondary);
-  --bg-surface-highest: color-mix(in srgb, var(--bg-secondary) 75%, var(--text-primary) 6%);
-
-  --font-body: 'Plus Jakarta Sans', sans-serif;
 }
 
 [data-theme="monochrome-light"] {
@@ -338,6 +363,29 @@
 
 :root.dark:not([data-theme]),
 [data-theme="continuum-dark"],
+[data-theme="swiss-sage-dark"] {
+  --bg-primary: #000000;
+  --bg-secondary: #0F1210;
+  --bg-card: #0B0D0C;
+  --bg-sidebar: #050606;
+  --text-primary: #F4F4F2;
+  --text-secondary: #A6B0A9;
+  --text-muted: #7C877F;
+  --border-subtle: #1F2622;
+  --border-hover: #323D37;
+  --accent-blue: #9FB3C8;
+  --accent-yellow: #B6C4B6;
+  --accent-flame: #F27D24;
+  --accent-terracotta: #7E9481;
+  --logo-accent: #B6C4B6;
+
+  --shadow-subtle: 0 4px 20px -2px rgba(0, 0, 0, 0.75);
+  --shadow-focus: 0 0 0 3px rgba(182, 196, 182, 0.22);
+  --radius-card: 16px;
+  --radius-button: 14px;
+}
+
+[data-theme="continuum-legacy-dark"],
 [data-theme="dark-academia"],
 [data-theme="obsidian-noir"],
 [data-theme="obsidian"],
@@ -358,55 +406,12 @@
   --accent-yellow: #E5A93C;
   --accent-flame: #E07A5F;
   --accent-terracotta: #E07A5F;
+  --logo-accent: #E5A93C;
 
   --shadow-subtle: 0 4px 20px -2px rgba(0, 0, 0, 0.65);
   --shadow-focus: 0 0 0 3px rgba(224, 122, 95, 0.25);
   --radius-card: 16px;
   --radius-button: 12px;
-}
-
-[data-theme="swiss-sage"] {
-  --bg-primary: #F4F4F2;
-  --bg-secondary: #E6E9E4;
-  --bg-card: #FFFFFF;
-  --bg-sidebar: #F4F4F2;
-  --text-primary: #111111;
-  --text-secondary: #5B615D;
-  --text-muted: #787F7A;
-  --border-subtle: rgba(17, 17, 17, 0.08);
-  --border-hover: rgba(17, 17, 17, 0.18);
-  --accent-blue: #9FB3C8;
-  --accent-yellow: #111111;
-  --accent-flame: #F27D24;
-  --accent-terracotta: #B6C4B6;
-  --logo-accent: #8EA690;
-
-  --shadow-subtle: 0 1px 2px rgba(17, 17, 17, 0.03), 0 8px 24px -6px rgba(17, 17, 17, 0.04);
-  --shadow-focus: 0 0 0 3px rgba(17, 17, 17, 0.12);
-  --radius-card: 16px;
-  --radius-button: 14px;
-}
-
-[data-theme="swiss-sage-dark"] {
-  --bg-primary: #121513;
-  --bg-secondary: #1A1F1C;
-  --bg-card: #1B201D;
-  --bg-sidebar: #141815;
-  --text-primary: #F4F4F2;
-  --text-secondary: #A6B0A9;
-  --text-muted: #7C877F;
-  --border-subtle: #2B332E;
-  --border-hover: #3D4841;
-  --accent-blue: #9FB3C8;
-  --accent-yellow: #B6C4B6;
-  --accent-flame: #F27D24;
-  --accent-terracotta: #7E9481;
-  --logo-accent: #B6C4B6;
-
-  --shadow-subtle: 0 4px 20px -2px rgba(0, 0, 0, 0.55);
-  --shadow-focus: 0 0 0 3px rgba(182, 196, 182, 0.2);
-  --radius-card: 16px;
-  --radius-button: 14px;
 }
 
 [data-theme="nordic-slate"] {

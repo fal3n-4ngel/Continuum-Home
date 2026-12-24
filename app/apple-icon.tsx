@@ -6,8 +6,8 @@ export const contentType = "image/png";
 
 export default function AppleIcon() {
   const isUat = isUatDeployment();
-  const primary = "#26211F";
-  const accent = isUat ? "#DC2626" : "#D99419";
+  const primary = "#111111";
+  const accent = isUat ? "#DC2626" : "#8EA690";
 
   return new ImageResponse(
     (
@@ -20,7 +20,7 @@ export default function AppleIcon() {
           alignItems: "center",
           justifyContent: "center",
           gap: "10px",
-          backgroundColor: "#FAF8F5",
+          backgroundColor: "#F4F4F2",
         }}
       >
         <div style={{ display: "flex", gap: "10px" }}>

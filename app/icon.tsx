@@ -6,8 +6,8 @@ export const contentType = "image/png";
 
 export default function Icon() {
   const isUat = isUatDeployment();
-  const primary = "#26211F";
-  const accent = isUat ? "#DC2626" : "#D99419";
+  const primary = "#111111";
+  const accent = isUat ? "#DC2626" : "#8EA690";
 
   return new ImageResponse(
     (
@@ -20,7 +20,7 @@ export default function Icon() {
           alignItems: "center",
           justifyContent: "center",
           gap: "2px",
-          backgroundColor: "#FAF8F5",
+          backgroundColor: "#F4F4F2",
           borderRadius: "6px",
         }}
       >
