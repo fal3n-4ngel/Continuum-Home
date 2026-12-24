@@ -704,45 +704,45 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
     <>
       {/* Mobile Greeting Header (clean app-first entry, filters tucked behind icon) */}
       <div className="md:hidden flex flex-col gap-2.5 mb-1.5">
-        <div className="flex items-start justify-between gap-3 px-0.5 pt-1">
-          <div className="min-w-0">
+        <div className="flex flex-col gap-1 px-0.5 pt-1">
+          <div className="flex items-center justify-between gap-2">
             <p className="font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-text-muted">
               {greetingMeta.dateLabel}
             </p>
-            <h1 className="mt-1 truncate font-serif text-[25px] font-semibold tracking-tight text-text-primary leading-[1.15]">
-              {greetingMeta.greetingText}, {firstName}.
-            </h1>
-            <p className="mt-1 text-xs text-text-secondary">
-              Here&apos;s your {timeFilter === "salary" || timeFilter === "prev_salary" ? "pay-cycle" : "spending"} summary.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
-            {onOpenWrapped && (
+            <div className="flex items-center gap-1.5 shrink-0">
+              {onOpenWrapped && (
+                <button
+                  type="button"
+                  onClick={onOpenWrapped}
+                  aria-label="Open 2026 Wrapped"
+                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-border-subtle bg-bg-card px-2.5 text-[11px] font-semibold text-text-primary shadow-2xs transition-transform active:scale-95"
+                >
+                  <Sparkles size={12} className="text-accent-yellow" />
+                  <span>Wrapped</span>
+                </button>
+              )}
               <button
                 type="button"
-                onClick={onOpenWrapped}
-                aria-label="Open 2026 Wrapped"
-                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-border-subtle bg-bg-card px-3 text-[11px] font-semibold text-text-primary shadow-2xs transition-transform active:scale-95"
+                onClick={() => setShowMobileFilters((prev) => !prev)}
+                aria-label="Filter currency and pay period"
+                aria-expanded={showMobileFilters}
+                className={`relative flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border transition-colors active:scale-95 ${
+                  showMobileFilters
+                    ? "border-text-primary bg-text-primary text-bg-primary"
+                    : "border-border-subtle bg-bg-card text-text-secondary hover:text-text-primary"
+                }`}
               >
-                <Sparkles size={12} className="text-accent-yellow" />
-                <span>Wrapped</span>
+                <SlidersHorizontal size={14} />
               </button>
-            )}
-            <button
-              type="button"
-              onClick={() => setShowMobileFilters((prev) => !prev)}
-              aria-label="Filter currency and pay period"
-              aria-expanded={showMobileFilters}
-              className={`relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border transition-colors active:scale-95 ${
-                showMobileFilters
-                  ? "border-text-primary bg-text-primary text-bg-primary"
-                  : "border-border-subtle bg-bg-card text-text-secondary hover:text-text-primary"
-              }`}
-            >
-              <SlidersHorizontal size={15} />
-            </button>
+            </div>
           </div>
+
+          <h1 className="font-serif text-[23px] font-semibold tracking-tight text-text-primary leading-[1.18]">
+            {greetingMeta.greetingText}, {firstName}.
+          </h1>
+          <p className="font-sans text-xs text-text-secondary">
+            Here&apos;s your {timeFilter === "salary" || timeFilter === "prev_salary" ? "pay-cycle" : "spending"} summary.
+          </p>
         </div>
 
         {showMobileFilters && (
