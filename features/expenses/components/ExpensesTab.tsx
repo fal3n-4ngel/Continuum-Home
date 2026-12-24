@@ -1067,8 +1067,8 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
                   <div
                     className={`flex h-[220px] items-end pt-2 pb-1 ${
                       fewCategories
-                        ? "justify-start gap-5 sm:gap-8 lg:gap-12"
-                        : "justify-between gap-2 sm:gap-4 lg:gap-6"
+                        ? "justify-start gap-5 sm:gap-8 lg:gap-10"
+                        : "justify-between gap-2 sm:gap-4 lg:justify-start lg:gap-10"
                     }`}
                   >
                     {catEntries.map(([cat, total], idx) => {
@@ -1088,14 +1088,14 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
                           onMouseEnter={() => setHoveredCategory(cat)}
                           onMouseLeave={() => setHoveredCategory(null)}
                           className={`flex cursor-pointer flex-col items-center gap-1.5 ${
-                            fewCategories ? "w-[64px] xl:w-[88px] shrink-0" : "min-w-0 flex-1 max-w-[116px]"
+                            fewCategories ? "w-[64px] xl:w-[84px] shrink-0" : "min-w-0 flex-1 lg:flex-none lg:w-[76px] xl:w-[84px]"
                           }`}
                           title={isSelected ? "Click to clear filter" : `${cat}: ${currency}${total.toLocaleString()} (${pct}%)`}
                         >
                           <span className={`text-[10px] font-semibold tabular-nums transition-colors duration-200 ${isInactive ? "text-text-muted/60" : "text-text-secondary"}`}>
                             {total >= 1000 ? `${currency}${(total / 1000).toFixed(1)}k` : `${currency}${total.toLocaleString()}`}
                           </span>
-                          <div className="flex h-[168px] w-full max-w-[46px] xl:max-w-[58px] items-end justify-center">
+                          <div className="flex h-[168px] w-full max-w-[46px] xl:max-w-[66px] items-end justify-center">
                             <div
                               className={`flex w-full flex-col-reverse gap-[4px] transition-opacity duration-200 ${
                                 isSelected ? "ring-2 ring-text-primary ring-offset-2 ring-offset-bg-primary rounded-[7px] p-[1px]" : ""
@@ -1210,7 +1210,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
             {!isLedgerLoading && (largestCharge > 0 || totalIncome > 0) && (
               <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
                 {largestCharge > 0 && (
-                  <span className="flex items-center gap-1.5 text-text-secondary">
+                  <span className="flex md:hidden items-center gap-1.5 text-text-secondary">
                     <span className="h-1.5 w-1.5 rounded-full bg-accent-terracotta" />
                     <span className="font-mono text-[10px] uppercase tracking-wider text-text-muted">Largest</span>
                     <span className="font-semibold tabular-nums text-text-primary">{currency}{largestCharge.toLocaleString()}</span>
