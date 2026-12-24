@@ -11,9 +11,7 @@ import {
   Bell,
   RefreshCw,
   AlertTriangle,
-  TerminalSquare,
   Radio,
-  Sparkles,
   Bot,
 } from "lucide-react";
 import { ProClaimsQueue } from "./ProClaimsQueue";
@@ -25,7 +23,8 @@ interface AdminTabProps {
 }
 
 export function AdminTab({ user }: AdminTabProps) {
-  const [activeTab, setActiveTab] = useState<"pro-access" | "broadcasts" | "operations">("pro-access");
+  const [activeTab, setActiveTab] = useState<"pro-access" | "system">("pro-access");
+  const [commsMode, setCommsMode] = useState<"release" | "announcement" | "discord">("release");
 
   const [cronRunning, setCronRunning] = useState<string | null>(null);
   const [flushLoading, setFlushLoading] = useState(false);
@@ -496,16 +495,17 @@ Thank you for being part of our journey!`);
     appUrl: typeof window !== "undefined" ? window.location.origin : "https://continuum-home.vercel.app",
   }).html;
 
-  const CARD = "rounded-card border border-border-subtle bg-bg-card p-5 md:p-6 shadow-subtle";
+  const CARD = "rounded-card border border-border-subtle bg-bg-card p-5 shadow-subtle";
   const INPUT_CLASS = "w-full rounded-xl border border-border-subtle bg-bg-primary/60 px-3.5 py-2 text-base md:text-xs text-text-primary outline-none transition-colors focus:border-border-hover";
   const BTN_PRIMARY = "cursor-pointer rounded-full border border-text-primary bg-text-primary px-4 py-2 text-xs font-semibold text-bg-primary transition-opacity hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98]";
   const BTN_SECONDARY = "cursor-pointer rounded-full border border-border-subtle bg-bg-card px-3.5 py-2 text-xs font-medium text-text-primary transition-colors hover:border-border-hover hover:bg-bg-secondary/60 disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98]";
 
   const pendingCount = proClaims.filter((c) => c.status === "pending").length;
+  const [showEmailPreviewModal, setShowEmailPreviewModal] = useState(false);
 
   return (
     <div className="flex flex-col gap-5 w-full max-md:pb-8">
-      {/* Header & Pill Navigation */}
+      {/* Executive Header + KPI Strip */}
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -517,22 +517,27 @@ Thank you for being part of our journey!`);
                 Admin Console
               </h1>
               <p className="text-xs text-text-secondary">
-                Pro access, broadcasts, and system operations
+                Access, communications, and system operations
               </p>
             </div>
           </div>
 
-          <span className="rounded-full border border-border-subtle bg-bg-card px-3 py-1 font-mono text-[10.5px] text-text-muted hidden sm:inline">
-            {user.email}
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-3 rounded-full border border-border-subtle bg-bg-card px-3.5 py-1.5 text-[11px] shadow-2xs">
+              <span className="text-text-muted">Pro <strong className="font-mono text-text-primary">{proUsers.length}</strong></span>
+              <span className="h-3 w-px bg-border-subtle" />
+              <span className="text-text-muted">Pending <strong className="font-mono text-text-primary">{pendingCount}</strong></span>
+              <span className="h-3 w-px bg-border-subtle" />
+              <span className="text-text-muted">Release <strong className="font-mono text-text-primary">{activeReleaseNote?.active ? activeReleaseNote.version : "None"}</strong></span>
+            </div>
+          </div>
         </div>
 
-        <div className="flex w-fit max-w-full items-center gap-1 rounded-full border border-border-subtle bg-bg-secondary/75 p-1 overflow-x-auto no-scrollbar max-md:w-full">
+        <div className="flex w-fit max-w-full items-center gap-1 rounded-full border border-border-subtle bg-bg-secondary/75 p-1 max-md:w-full">
           {[
-            { id: "pro-access", label: "Pro Access" },
-            { id: "broadcasts", label: "Broadcasts" },
-            { id: "operations", label: "Operations" },
-          ].map(({ id: tab, label }) => {
+            { id: "pro-access", label: "Pro & Claims", badge: pendingCount > 0 ? pendingCount : null },
+            { id: "system", label: "Comms & Operations", badge: null },
+          ].map(({ id: tab, label, badge }) => {
             const isActive = activeTab === tab;
             return (
               <button
@@ -549,16 +554,9 @@ Thank you for being part of our journey!`);
                 }`}
               >
                 <span>{label}</span>
-                {tab === "pro-access" && (
-                  <span className="inline-flex items-center gap-1">
-                    {pendingCount > 0 && (
-                      <span className="rounded-full bg-amber-500/15 px-1.5 py-0.2 font-mono text-[10px] font-semibold text-amber-800 dark:text-amber-300">
-                        {pendingCount}
-                      </span>
-                    )}
-                    <span className="rounded-full bg-bg-secondary px-1.5 py-0.2 font-mono text-[10px] text-text-secondary">
-                      {proUsers.length}
-                    </span>
+                {badge !== null && (
+                  <span className="rounded-full bg-amber-500/15 px-1.5 py-0.2 font-mono text-[10px] font-semibold text-amber-800 dark:text-amber-300">
+                    {badge}
                   </span>
                 )}
               </button>
@@ -605,128 +603,77 @@ Thank you for being part of our journey!`);
         </div>
       )}
 
-      {activeTab === "broadcasts" && (
-        <div className="flex flex-col gap-5 animate-[fadeIn_0.2s_ease-out_both]">
-          {/* System Announcement Dispatcher */}
+      {activeTab === "system" && (
+        <div className="grid grid-cols-1 xl:grid-cols-[1.05fr_1fr] items-start gap-5 animate-[fadeIn_0.2s_ease-out_both]">
+          {/* Left Column: Unified Communications Composer */}
           <div className={CARD}>
-            <h3 className="font-serif text-base font-semibold tracking-tight text-text-primary flex items-center gap-2 border-b border-border-subtle pb-3 mb-4">
-              <Bell className="h-4 w-4 text-text-secondary" /> System Announcement Email
-            </h3>
-
-            <div className="grid grid-cols-[1.2fr_1fr] gap-5 max-lg:grid-cols-1">
-              <div className="flex flex-col gap-3">
-                <div className="flex flex-col gap-1">
-                  <label className="font-mono text-[10px] font-semibold text-text-secondary uppercase tracking-wider">Subject Line</label>
-                  <input
-                    type="text"
-                    value={annSubject}
-                    onChange={(e) => setAnnSubject(e.target.value)}
-                    placeholder="e.g. New updates and features on Continuum!"
-                    className={INPUT_CLASS}
-                  />
-                </div>
-
-                <div className="flex flex-col gap-1">
-                  <label className="font-mono text-[10px] font-semibold text-text-secondary uppercase tracking-wider">Header Title</label>
-                  <input
-                    type="text"
-                    value={annTitle}
-                    onChange={(e) => setAnnTitle(e.target.value)}
-                    placeholder="e.g. Introducing Splits & Friends"
-                    className={INPUT_CLASS}
-                  />
-                </div>
-
-                <div className="flex flex-col gap-1">
-                  <label className="font-mono text-[10px] font-semibold text-text-secondary uppercase tracking-wider">Body (Markdown supported)</label>
-                  <textarea
-                    value={annContent}
-                    onChange={(e) => setAnnContent(e.target.value)}
-                    placeholder="Type your announcement here..."
-                    rows={8}
-                    className={`${INPUT_CLASS} leading-relaxed resize-y`}
-                  />
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2 justify-end pt-1">
-                  <button
-                    type="button"
-                    disabled={annSending !== null || !annSubject.trim() || !annTitle.trim() || !annContent.trim()}
-                    onClick={() => handleAnnouncement("preview")}
-                    className={BTN_SECONDARY}
-                  >
-                    {annSending === "preview" ? "Sending Test…" : "Send Test to Admin"}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={annSending !== null || !annSubject.trim() || !annTitle.trim() || !annContent.trim()}
-                    onClick={() => setAnnConfirmModal(true)}
-                    className={BTN_PRIMARY}
-                  >
-                    {annSending === "send" ? "Broadcasting…" : "Broadcast to All Users"}
-                  </button>
-                </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-3.5 mb-4">
+              <div className="flex items-center gap-2">
+                <Bell className="h-4 w-4 text-text-secondary" />
+                <h3 className="font-serif text-base font-semibold tracking-tight text-text-primary">
+                  Communications
+                </h3>
               </div>
 
-              <div className="flex flex-col gap-2 rounded-lg border border-border-subtle bg-bg-surface-subtle/50 p-3.5">
-                <div className="flex items-center justify-between border-b border-border-subtle pb-2">
-                  <span className="font-mono text-[10px] font-semibold text-text-secondary uppercase tracking-wider">Live Email Preview</span>
-                  <span className="text-[11px] text-text-muted truncate max-w-[180px]">{annSubject || "No subject"}</span>
-                </div>
-                <div className="flex-1 rounded-lg border border-border-subtle bg-bg-card overflow-hidden h-[300px]">
-                  <iframe
-                    title="Announcement Email Preview"
-                    srcDoc={emailHtmlPreview}
-                    className="w-full h-full border-none"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* In-App Release Notes */}
-          <div className={CARD}>
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-3 mb-4">
-              <h3 className="font-serif text-base font-semibold tracking-tight text-text-primary flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-text-secondary" /> In-App Release Notes
-              </h3>
-              <div className="flex items-center gap-2.5">
-                <button
-                  type="button"
-                  disabled={relGenerating}
-                  onClick={handleGenerateReleaseNotesAI}
-                  className="cursor-pointer inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-bg-secondary px-3 py-1.5 text-[11px] font-semibold text-text-primary hover:border-border-hover transition-colors disabled:opacity-50"
-                >
-                  <Bot className={`h-3.5 w-3.5 ${relGenerating ? "animate-spin" : ""}`} />
-                  <span>{relGenerating ? "Generating…" : "Generate with AI"}</span>
-                </button>
-                {activeReleaseNote?.active && (
-                  <div className="flex items-center gap-2 border-l border-border-subtle pl-2.5">
-                    <span className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-bg-secondary px-2.5 py-0.5 font-mono text-[10px] font-semibold text-text-primary">
-                      Live: {activeReleaseNote.version}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={handleDeactivateReleaseNotes}
-                      className="font-mono text-[10px] text-text-muted hover:text-rose-600 underline cursor-pointer"
-                    >
-                      Deactivate
-                    </button>
-                  </div>
-                )}
+              <div className="inline-flex rounded-full border border-border-subtle bg-bg-secondary/75 p-0.5">
+                {[
+                  { id: "release", label: "Release Notes" },
+                  { id: "announcement", label: "Email Broadcast" },
+                  { id: "discord", label: "Discord" },
+                ].map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => setCommsMode(m.id as any)}
+                    className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-semibold transition-all ${
+                      commsMode === m.id
+                        ? "bg-bg-card text-text-primary shadow-2xs"
+                        : "text-text-muted hover:text-text-primary"
+                    }`}
+                  >
+                    {m.label}
+                  </button>
+                ))}
               </div>
             </div>
 
-            <div className="grid grid-cols-[1.2fr_1fr] gap-5 max-lg:grid-cols-1">
+            {commsMode === "release" && (
               <div className="flex flex-col gap-3">
-                <div className="grid grid-cols-2 gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    disabled={relGenerating}
+                    onClick={handleGenerateReleaseNotesAI}
+                    className="cursor-pointer inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-bg-secondary px-3 py-1 text-[11px] font-semibold text-text-primary hover:border-border-hover transition-colors disabled:opacity-50"
+                  >
+                    <Bot className={`h-3.5 w-3.5 ${relGenerating ? "animate-spin" : ""}`} />
+                    <span>{relGenerating ? "Generating…" : "Draft with AI"}</span>
+                  </button>
+
+                  {activeReleaseNote?.active && (
+                    <div className="flex items-center gap-2">
+                      <span className="rounded-full border border-border-subtle bg-bg-secondary px-2.5 py-0.5 font-mono text-[10px] font-semibold text-text-primary">
+                        Live: {activeReleaseNote.version}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleDeactivateReleaseNotes}
+                        className="font-mono text-[10px] text-text-muted hover:text-rose-600 underline cursor-pointer"
+                      >
+                        Deactivate
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-[120px_1fr] gap-2.5">
                   <div className="flex flex-col gap-1">
                     <label className="font-mono text-[10px] font-semibold text-text-secondary uppercase tracking-wider">Version</label>
                     <input
                       type="text"
                       value={relVersion}
                       onChange={(e) => setRelVersion(e.target.value)}
-                      placeholder="e.g. v1.4.0"
+                      placeholder="v1.4.1"
                       className={`${INPUT_CLASS} font-mono`}
                     />
                   </div>
@@ -736,24 +683,24 @@ Thank you for being part of our journey!`);
                       type="text"
                       value={relTitle}
                       onChange={(e) => setRelTitle(e.target.value)}
-                      placeholder="e.g. Splits & Friends Sync"
+                      placeholder="Release headline..."
                       className={INPUT_CLASS}
                     />
                   </div>
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="font-mono text-[10px] font-semibold text-text-secondary uppercase tracking-wider">Notes (Markdown / Bullets)</label>
+                  <label className="font-mono text-[10px] font-semibold text-text-secondary uppercase tracking-wider">Notes (Markdown)</label>
                   <textarea
                     value={relContent}
                     onChange={(e) => setRelContent(e.target.value)}
                     placeholder="What's new in this release..."
-                    rows={6}
+                    rows={8}
                     className={`${INPUT_CLASS} leading-relaxed resize-y`}
                   />
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 justify-end pt-1">
+                <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
                   <button
                     type="button"
                     disabled={!relVersion.trim() || !relTitle.trim() || !relContent.trim()}
@@ -768,140 +715,211 @@ Thank you for being part of our journey!`);
                     onClick={handlePublishReleaseNotes}
                     className={BTN_PRIMARY}
                   >
-                    {relPublishing ? "Publishing…" : "Publish Release Notes"}
+                    {relPublishing ? "Publishing…" : "Publish Release"}
                   </button>
                 </div>
               </div>
+            )}
 
-              <div className="flex flex-col gap-2.5 rounded-2xl border border-border-subtle bg-bg-secondary/40 p-3.5">
-                <span className="font-mono text-[10px] font-semibold text-text-secondary uppercase tracking-wider border-b border-border-subtle pb-2">
-                  Modal Quick View
-                </span>
-                <div className="rounded-xl border border-border-subtle bg-bg-card p-4 space-y-2">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-[9px] font-semibold text-text-muted uppercase">What&apos;s New</span>
-                    <span className="rounded-full border border-border-subtle bg-bg-secondary px-2 py-0.5 font-mono text-[9px] font-semibold text-text-primary">
-                      {relVersion || "v0.0.0"}
-                    </span>
-                  </div>
-                  <h4 className="font-serif text-sm font-semibold text-text-primary">
-                    {relTitle || "Release Title"}
-                  </h4>
-                  <p className="text-[11px] text-text-secondary line-clamp-4 leading-relaxed whitespace-pre-wrap">
-                    {relContent || "No release notes specified."}
-                  </p>
+            {commsMode === "announcement" && (
+              <div className="flex flex-col gap-3">
+                <div className="flex flex-col gap-1">
+                  <label className="font-mono text-[10px] font-semibold text-text-secondary uppercase tracking-wider">Subject Line</label>
+                  <input
+                    type="text"
+                    value={annSubject}
+                    onChange={(e) => setAnnSubject(e.target.value)}
+                    placeholder="Email subject..."
+                    className={INPUT_CLASS}
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1">
+                  <label className="font-mono text-[10px] font-semibold text-text-secondary uppercase tracking-wider">Header Title</label>
+                  <input
+                    type="text"
+                    value={annTitle}
+                    onChange={(e) => setAnnTitle(e.target.value)}
+                    placeholder="Email headline..."
+                    className={INPUT_CLASS}
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1">
+                  <label className="font-mono text-[10px] font-semibold text-text-secondary uppercase tracking-wider">Body (Markdown)</label>
+                  <textarea
+                    value={annContent}
+                    onChange={(e) => setAnnContent(e.target.value)}
+                    placeholder="Type your announcement here..."
+                    rows={8}
+                    className={`${INPUT_CLASS} leading-relaxed resize-y`}
+                  />
+                </div>
+
+                <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setShowEmailPreviewModal(true)}
+                    className={BTN_SECONDARY}
+                  >
+                    Preview Email
+                  </button>
+                  <button
+                    type="button"
+                    disabled={annSending !== null || !annSubject.trim() || !annTitle.trim() || !annContent.trim()}
+                    onClick={() => handleAnnouncement("preview")}
+                    className={BTN_SECONDARY}
+                  >
+                    {annSending === "preview" ? "Sending…" : "Send Test"}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={annSending !== null || !annSubject.trim() || !annTitle.trim() || !annContent.trim()}
+                    onClick={() => setAnnConfirmModal(true)}
+                    className={BTN_PRIMARY}
+                  >
+                    {annSending === "send" ? "Broadcasting…" : "Broadcast All"}
+                  </button>
                 </div>
               </div>
-            </div>
+            )}
+
+            {commsMode === "discord" && (
+              <div className="flex flex-col gap-3">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-[10px] font-semibold text-text-secondary uppercase tracking-wider">Target Channel</span>
+                  <div className="inline-flex rounded-full border border-border-subtle p-0.5 bg-bg-secondary/75">
+                    {(["admin", "alerts"] as const).map((ch) => (
+                      <button
+                        key={ch}
+                        type="button"
+                        onClick={() => setDiscordChannel(ch)}
+                        className={`cursor-pointer rounded-full px-3 py-1 font-mono text-[10px] font-semibold uppercase transition-colors ${
+                          discordChannel === ch
+                            ? "bg-bg-card text-text-primary shadow-2xs"
+                            : "text-text-muted hover:text-text-primary"
+                        }`}
+                      >
+                        #{ch}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <textarea
+                  value={discordMsg}
+                  onChange={(e) => setDiscordMsg(e.target.value)}
+                  placeholder="Type a message to push to Discord (Markdown supported)..."
+                  rows={6}
+                  className={`${INPUT_CLASS} font-mono leading-relaxed resize-y`}
+                />
+
+                <div className="flex justify-end gap-2 pt-1">
+                  <button
+                    type="button"
+                    disabled={discordSending}
+                    onClick={handleQuickDiscordPing}
+                    className={BTN_SECONDARY}
+                  >
+                    Quick Ping
+                  </button>
+                  <button
+                    type="button"
+                    disabled={discordSending || !discordMsg.trim()}
+                    onClick={handleDiscordSend}
+                    className={BTN_PRIMARY}
+                  >
+                    {discordSending ? "Sending…" : `Send to #${discordChannel}`}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
-          {/* Discord Dispatcher */}
-          <div className={CARD}>
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-3 mb-4">
-              <h3 className="font-serif text-base font-semibold tracking-tight text-text-primary flex items-center gap-2">
-                <TerminalSquare className="h-4 w-4 text-text-secondary" /> Discord Bot Dispatcher
-              </h3>
-              <div className="inline-flex rounded-full border border-border-subtle p-0.5 bg-bg-secondary/75">
-                {(["admin", "alerts"] as const).map((ch) => (
-                  <button
-                    key={ch}
-                    type="button"
-                    onClick={() => setDiscordChannel(ch)}
-                    className={`cursor-pointer rounded-full px-3 py-1 font-mono text-[10px] font-semibold uppercase transition-colors ${
-                      discordChannel === ch
-                        ? "bg-bg-card text-text-primary shadow-2xs"
-                        : "text-text-muted hover:text-text-primary"
-                    }`}
-                  >
-                    #{ch}
-                  </button>
-                ))}
+          {/* Right Column: Maintenance + Automated Crons */}
+          <div className="flex flex-col gap-5">
+            <div className={CARD}>
+              <div className="flex items-center justify-between border-b border-border-subtle pb-3 mb-3.5">
+                <h3 className="font-serif text-base font-semibold tracking-tight text-text-primary flex items-center gap-2">
+                  <RefreshCw className="h-4 w-4 text-text-secondary" /> System Actions
+                </h3>
+                <span className="font-mono text-[10px] uppercase tracking-wider text-text-muted">Maintenance</span>
               </div>
-            </div>
 
-            <div className="flex flex-col gap-3">
-              <textarea
-                value={discordMsg}
-                onChange={(e) => setDiscordMsg(e.target.value)}
-                placeholder="Type a message to push to Discord (Markdown supported)..."
-                rows={3}
-                className={`${INPUT_CLASS} font-mono leading-relaxed resize-y`}
-              />
-              <div className="flex justify-end gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={flushLoading}
+                  onClick={flushCache}
+                  className={`${BTN_SECONDARY} inline-flex items-center gap-1.5`}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  <span>{flushLoading ? "Flushing…" : "Flush Cache"}</span>
+                </button>
+
                 <button
                   type="button"
                   disabled={discordSending}
                   onClick={handleQuickDiscordPing}
-                  className={BTN_SECONDARY}
+                  className={`${BTN_SECONDARY} inline-flex items-center gap-1.5`}
                 >
-                  Quick Ping
+                  <Radio className="h-3.5 w-3.5" />
+                  <span>{discordSending ? "Pinging…" : "Discord Ping"}</span>
                 </button>
+
                 <button
                   type="button"
-                  disabled={discordSending || !discordMsg.trim()}
-                  onClick={handleDiscordSend}
-                  className={BTN_PRIMARY}
+                  disabled={migrationLoading}
+                  onClick={runEncryptionMigration}
+                  className={`${BTN_SECONDARY} inline-flex items-center gap-1.5`}
                 >
-                  {discordSending ? "Sending…" : `Send to #${discordChannel}`}
+                  <Shield className="h-3.5 w-3.5" />
+                  <span>{migrationLoading ? "Encrypting…" : "Re-Encrypt Data"}</span>
                 </button>
               </div>
             </div>
+
+            <CronTriggerSection
+              previewLoading={previewLoading}
+              cronRunning={cronRunning}
+              sendPreviewEmail={sendPreviewEmail}
+              handleProductionCronClick={handleProductionCronClick}
+              viewEmailPreview={viewEmailPreview}
+            />
           </div>
         </div>
       )}
 
-      {activeTab === "operations" && (
-        <div className="flex flex-col gap-5 animate-[fadeIn_0.2s_ease-out_both]">
-          {/* Compact Maintenance Actions */}
-          <div className={CARD}>
-            <div className="flex items-center justify-between border-b border-border-subtle pb-3 mb-4">
-              <h3 className="font-serif text-base font-semibold tracking-tight text-text-primary flex items-center gap-2">
-                <RefreshCw className="h-4 w-4 text-text-secondary" /> Maintenance &amp; Cache
-              </h3>
-              <span className="font-mono text-[10px] uppercase tracking-wider text-text-muted">System Actions</span>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2.5">
+      {showEmailPreviewModal && typeof document !== "undefined" && createPortal(
+        <div
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
+          onClick={() => setShowEmailPreviewModal(false)}
+        >
+          <div
+            className="flex h-[82vh] w-full max-w-3xl flex-col overflow-hidden rounded-[20px] border border-border-subtle bg-bg-card shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-border-subtle px-5 py-3.5">
+              <div className="min-w-0">
+                <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-text-muted">Announcement Preview</span>
+                <p className="truncate text-xs font-semibold text-text-primary">{annSubject || "Announcement"}</p>
+              </div>
               <button
                 type="button"
-                disabled={flushLoading}
-                onClick={flushCache}
-                className={`${BTN_SECONDARY} inline-flex items-center gap-1.5`}
+                onClick={() => setShowEmailPreviewModal(false)}
+                className="cursor-pointer rounded-full border border-border-subtle bg-bg-secondary px-3 py-1 text-xs font-medium text-text-secondary hover:text-text-primary"
               >
-                <Trash2 className="h-3.5 w-3.5" />
-                <span>{flushLoading ? "Flushing…" : "Flush Redis Cache"}</span>
-              </button>
-
-              <button
-                type="button"
-                disabled={discordSending}
-                onClick={handleQuickDiscordPing}
-                className={`${BTN_SECONDARY} inline-flex items-center gap-1.5`}
-              >
-                <Radio className="h-3.5 w-3.5" />
-                <span>{discordSending ? "Pinging…" : "Test Discord Ping"}</span>
-              </button>
-
-              <button
-                type="button"
-                disabled={migrationLoading}
-                onClick={runEncryptionMigration}
-                className={`${BTN_SECONDARY} inline-flex items-center gap-1.5`}
-              >
-                <Shield className="h-3.5 w-3.5" />
-                <span>{migrationLoading ? "Encrypting…" : "Encrypt All Users' Data"}</span>
+                Close
               </button>
             </div>
+            <iframe
+              title="Announcement Email Preview"
+              srcDoc={emailHtmlPreview}
+              className="h-full w-full flex-1 border-none bg-white"
+            />
           </div>
-
-          <CronTriggerSection
-            previewLoading={previewLoading}
-            cronRunning={cronRunning}
-            sendPreviewEmail={sendPreviewEmail}
-            handleProductionCronClick={handleProductionCronClick}
-            viewEmailPreview={viewEmailPreview}
-          />
-        </div>
+        </div>,
+        document.body
       )}
 
       {confirmModal && typeof document !== "undefined" && createPortal(

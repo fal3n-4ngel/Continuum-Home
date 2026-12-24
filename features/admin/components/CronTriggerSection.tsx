@@ -107,17 +107,17 @@ export const CronTriggerSection: React.FC<CronTriggerSectionProps> = ({
         {CRON_TASKS.map((task) => (
           <div
             key={task.id}
-            className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-3 hover:bg-bg-surface-subtle/50 transition-colors"
+            className="flex flex-wrap items-center justify-between gap-2.5 px-5 py-2.5 hover:bg-bg-surface-subtle/50 transition-colors"
           >
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 {task.icon}
-                <h4 className="text-[13px] font-semibold text-text-primary">{task.title}</h4>
+                <h4 className="truncate text-[12.5px] font-semibold text-text-primary">{task.title}</h4>
               </div>
-              <p className="text-[11px] text-text-secondary mt-0.5">{task.desc}</p>
+              <p className="truncate text-[11px] text-text-muted mt-0.5">{task.desc}</p>
             </div>
 
-            <div className="shrink-0 flex items-center gap-2 self-end sm:self-center">
+            <div className="shrink-0 flex items-center gap-1.5">
               {task.hasPreview && viewEmailPreview && (
                 <button
                   type="button"
