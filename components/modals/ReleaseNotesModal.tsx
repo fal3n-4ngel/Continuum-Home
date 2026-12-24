@@ -11,6 +11,20 @@ export interface ReleaseNotesModalProps {
   isPreview?: boolean;
 }
 
+function renderInlineBold(text: string): React.ReactNode {
+  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((part, i) => {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return (
+        <strong key={i} className="font-semibold text-text-primary">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    return <React.Fragment key={i}>{part}</React.Fragment>;
+  });
+}
+
 export const ReleaseNotesModal: React.FC<ReleaseNotesModalProps> = ({
   isOpen,
   onClose,
@@ -51,13 +65,13 @@ export const ReleaseNotesModal: React.FC<ReleaseNotesModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="flex max-h-[88vh] w-full md:max-w-[560px] flex-col overflow-hidden rounded-t-2xl md:rounded-2xl border border-border-subtle bg-bg-card shadow-2xl apple-modal-spring pb-[env(safe-area-inset-bottom)] md:pb-0"
+        className="flex max-h-[88vh] w-full md:max-w-[560px] flex-col overflow-hidden rounded-t-[20px] md:rounded-[20px] border border-border-subtle bg-bg-card shadow-2xl apple-modal-spring pb-[env(safe-area-inset-bottom)] md:pb-0"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-border-subtle p-6 pb-4 bg-bg-primary/40">
+        <div className="flex items-start justify-between gap-4 border-b border-border-subtle/80 p-6 pb-4 bg-bg-primary/40">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm border border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shadow-2xs">
-              <Sparkles size={20} />
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border-subtle bg-bg-secondary text-text-primary shadow-2xs">
+              <Sparkles size={18} />
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
@@ -65,7 +79,7 @@ export const ReleaseNotesModal: React.FC<ReleaseNotesModalProps> = ({
                   {isPreview ? "Release Preview" : "What's New"}
                 </span>
                 {releaseNote.version && (
-                  <span className="inline-flex shrink-0 items-center rounded-xs border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                  <span className="inline-flex shrink-0 items-center rounded-full border border-border-subtle bg-bg-secondary px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-text-primary">
                     {releaseNote.version}
                   </span>
                 )}
@@ -75,7 +89,7 @@ export const ReleaseNotesModal: React.FC<ReleaseNotesModalProps> = ({
               </div>
               <h2
                 id="release-notes-title"
-                className="mt-1 font-serif text-xl sm:text-2xl font-normal italic tracking-tight text-text-primary"
+                className="mt-1 font-serif text-xl sm:text-2xl font-semibold tracking-tight text-text-primary"
               >
                 {releaseNote.title || "Latest Platform Updates"}
               </h2>
@@ -85,7 +99,7 @@ export const ReleaseNotesModal: React.FC<ReleaseNotesModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="flex h-8 w-8 min-w-[32px] min-h-[32px] aspect-square p-0 shrink-0 cursor-pointer items-center justify-center rounded-xs border border-border-subtle bg-bg-secondary text-text-muted transition-all duration-200 hover:bg-bg-primary hover:text-text-primary hover:border-border-hover shadow-2xs"
+            className="flex h-8 w-8 min-w-[32px] min-h-[32px] aspect-square p-0 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border-subtle bg-bg-secondary text-text-muted transition-all duration-200 hover:bg-bg-primary hover:text-text-primary hover:border-border-hover"
             aria-label="Close release notes"
           >
             <X size={15} />
@@ -106,7 +120,7 @@ export const ReleaseNotesModal: React.FC<ReleaseNotesModalProps> = ({
                   key={idx}
                   className="font-serif text-sm font-semibold tracking-tight text-text-primary mt-4 first:mt-0 flex items-center gap-2"
                 >
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-text-primary/50" />
                   {headingText}
                 </h3>
               );
@@ -119,24 +133,24 @@ export const ReleaseNotesModal: React.FC<ReleaseNotesModalProps> = ({
 
               return (
                 <div key={idx} className="flex items-start gap-2.5 text-xs sm:text-[13px] text-text-secondary leading-relaxed">
-                  <CheckCircle2 size={14} className="text-emerald-500 shrink-0 mt-0.5" />
+                  <CheckCircle2 size={14} className="text-text-muted shrink-0 mt-0.5" />
                   <div>
                     {hasBoldPrefix ? (
                       <span>
                         <strong className="font-semibold text-text-primary">
                           {itemText.slice(2, itemText.indexOf("**", 2))}:
                         </strong>
-                        {itemText.slice(itemText.indexOf("**:", 2) + 3)}
+                        {renderInlineBold(itemText.slice(itemText.indexOf("**:", 2) + 3))}
                       </span>
                     ) : colonIdx > 0 && colonIdx < 30 ? (
                       <span>
                         <strong className="font-semibold text-text-primary">
                           {itemText.slice(0, colonIdx)}:
                         </strong>
-                        {itemText.slice(colonIdx + 1)}
+                        {renderInlineBold(itemText.slice(colonIdx + 1))}
                       </span>
                     ) : (
-                      <span>{itemText}</span>
+                      <span>{renderInlineBold(itemText)}</span>
                     )}
                   </div>
                 </div>
@@ -145,17 +159,17 @@ export const ReleaseNotesModal: React.FC<ReleaseNotesModalProps> = ({
 
             return (
               <p key={idx} className="text-xs sm:text-[13px] text-text-secondary leading-relaxed">
-                {trimmed}
+                {renderInlineBold(trimmed)}
               </p>
             );
           })}
         </div>
 
-        <div className="flex flex-col gap-2 border-t border-border-subtle p-5 sm:p-6 bg-bg-primary/20">
+        <div className="flex flex-col gap-2 border-t border-border-subtle/80 p-5 sm:p-6 bg-bg-primary/20">
           <button
             type="button"
             onClick={onClose}
-            className="flex items-center justify-center gap-2 w-full cursor-pointer rounded-sm border border-text-primary bg-text-primary py-2.5 text-xs font-mono uppercase tracking-wider font-semibold text-bg-primary transition-all duration-200 hover:opacity-90 active:scale-[0.98] shadow-xs"
+            className="flex items-center justify-center gap-2 w-full cursor-pointer rounded-full border border-text-primary bg-text-primary py-2.5 text-xs font-semibold text-bg-primary transition-all duration-200 hover:opacity-90 active:scale-[0.98]"
           >
             <span>{isPreview ? "Close Preview" : "Got It, Explore Now"}</span>
             <ArrowRight size={14} />

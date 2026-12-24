@@ -7,6 +7,7 @@ import { motion, AnimatePresence, MotionConfig } from "framer-motion";
 import { SITE_NAME, getAuthHeaders, toLocalDateStr, isUatDeployment } from "@/lib/utils";
 import { safeLocalStorage } from "@/lib/utils/storage";
 import { WatchlistItem, ReleaseNote } from "@/types";
+import { isWrappedSeasonActive } from "@/features/wrapped/wrapped-stats";
 import { useExpensesStore } from "@/lib/stores/expenses-store";
 import { useFriendsStore } from "@/lib/stores/friends-store";
 import { useUiStore } from "@/lib/stores/ui-store";
@@ -30,6 +31,7 @@ import {
   ReleaseNotesModal,
   GoodreadsModal,
   QuickAddModal,
+  ContinuumWrappedModal,
 } from "@/components/modals";
 import { InstallBanner } from "@/components/pwa";
 
@@ -53,9 +55,6 @@ export default function Dashboard() {
     expensesLoaded,
     setExpensesLoaded,
     setIsFetchingExpenses,
-    expenseSearch,
-    ledgerMinAmount,
-    ledgerMaxAmount,
   } = useExpensesStore();
   const { expenseTab, confirmDlg, setConfirmDlg, triggerConfirm } = useUiStore();
   const {
@@ -110,6 +109,7 @@ export default function Dashboard() {
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [activeReleaseNote, setActiveReleaseNote] = useState<ReleaseNote | null>(null);
   const [showReleaseNotesModal, setShowReleaseNotesModal] = useState(false);
+  const [showWrappedModal, setShowWrappedModal] = useState(false);
   const [firestoreLastSeenRelease, setFirestoreLastSeenRelease] = useState<string | null>(null);
 
   const getHeaders = useCallback(() => getAuthHeaders(user?.idToken), [user]);
@@ -272,6 +272,11 @@ export default function Dashboard() {
     setShowReleaseNotesModal(false);
   }, [activeReleaseNote, user, getHeaders]);
 
+  const handleCloseWrapped = useCallback(() => {
+    safeLocalStorage.setItem("continuum_wrapped_2026_seen", "1");
+    setShowWrappedModal(false);
+  }, []);
+
   useEffect(() => {
     if (!user) return;
     let cancelled = false;
@@ -355,6 +360,14 @@ export default function Dashboard() {
 
   const isDataLoaded =
     !user || (expensesLoaded && media.watchlistLoaded && subs.subscriptionsLoaded && investmentsLoaded && settings.settingsLoaded);
+
+  useEffect(() => {
+    if (!user || !isDataLoaded || showReleaseNotesModal || showOnboarding) return;
+    if (!isWrappedSeasonActive()) return;
+    if (expenses.length === 0 && media.watchlist.length === 0) return;
+    if (safeLocalStorage.getItem("continuum_wrapped_2026_seen")) return;
+    setShowWrappedModal(true);
+  }, [user, isDataLoaded, showReleaseNotesModal, showOnboarding, expenses.length, media.watchlist.length]);
   const isActiveTabReady =
     !user ||
     (settings.settingsLoaded &&
@@ -372,18 +385,20 @@ export default function Dashboard() {
 
   if (showLoader) {
     return (
-      <div className="flex h-screen flex-col items-center justify-center bg-bg-primary text-text-primary">
-        <div className="flex flex-col items-center gap-6">
-          <div className="grid grid-cols-2 gap-1.5 w-11 h-11">
+      <div className="flex min-h-[100dvh] w-full flex-col items-center justify-center bg-bg-primary px-6 pb-[env(safe-area-inset-bottom)] text-text-primary">
+        <div className="flex flex-col items-center gap-5 text-center">
+          <div className="grid h-10 w-10 grid-cols-2 gap-1.5">
             <div className="bento-cell bento-cell-1 rounded-[5px] bg-text-primary" />
             <div className={`bento-cell bento-cell-2 rounded-[5px] ${loaderAccentClass}`} />
             <div className={`bento-cell bento-cell-3 rounded-[5px] ${loaderAccentClass}`} />
             <div className="bento-cell bento-cell-4 rounded-[5px] bg-text-primary" />
           </div>
-          <div className="flex flex-col items-center gap-1.5 text-center animate-[heroFadeUp_0.5s_cubic-bezier(0.22,1,0.36,1)_both]">
-            <span className="font-body font-semibold text-lg tracking-tight">{SITE_NAME}</span>
-            <span className="text-[11px] tracking-wider text-text-muted font-mono uppercase">
-              {authLoading ? "Initializing security..." : "Fetching logs..."}
+          <div className="flex flex-col items-center gap-1.5 animate-[heroFadeUp_0.4s_cubic-bezier(0.22,1,0.36,1)_both]">
+            <span className="font-body text-[17px] font-semibold tracking-tight text-text-primary">
+              {SITE_NAME}
+            </span>
+            <span className="text-xs text-text-muted">
+              {authLoading ? "Securing session…" : "Loading workspace…"}
             </span>
           </div>
         </div>
@@ -464,6 +479,11 @@ export default function Dashboard() {
         setWatchlist={media.setWatchlist}
         setExpensesLoaded={setExpensesLoaded}
         onOpenQuickAdd={() => setShowQuickAdd(true)}
+        onOpenWrapped={
+          isWrappedSeasonActive() && (expenses.length > 0 || media.watchlist.length > 0)
+            ? () => setShowWrappedModal(true)
+            : undefined
+        }
       />
 
       <main className="ml-[250px] flex max-w-[1680px] min-w-0 flex-1 flex-col gap-7 overflow-x-hidden px-10 py-8 md:max-[1100px]:ml-[210px] md:max-[1100px]:gap-[22px] md:max-[1100px]:px-5 md:max-[1100px]:py-6 max-md:ml-0 max-md:w-full max-md:max-w-full max-md:gap-3.5 max-md:p-3.5 max-md:pb-[calc(130px+env(safe-area-inset-bottom))]">
@@ -482,7 +502,13 @@ export default function Dashboard() {
           >
             {activeTab === "expenses" && (
               <>
-                <ExpensesTab />
+                <ExpensesTab
+                  onOpenWrapped={
+                    isWrappedSeasonActive() && (expenses.length > 0 || media.watchlist.length > 0)
+                      ? () => setShowWrappedModal(true)
+                      : undefined
+                  }
+                />
 
                 <AnimatePresence mode="wait" initial={false}>
                   {expenseTab === "splits" && (
@@ -898,6 +924,17 @@ export default function Dashboard() {
         onCreated={fetchExpenses}
         onNavigateTab={setActiveTab}
         showInvestmentsTab={showInvestmentsTab}
+      />
+
+      <ContinuumWrappedModal
+        isOpen={showWrappedModal}
+        onClose={handleCloseWrapped}
+        userName={user?.displayName || user?.email}
+        currency={settings.currency}
+        expenses={expenses}
+        subscriptions={subs.subscriptions}
+        investments={investments}
+        watchlist={media.watchlist}
       />
 
       <InstallBanner />

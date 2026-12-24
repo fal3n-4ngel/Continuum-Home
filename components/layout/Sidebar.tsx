@@ -43,6 +43,7 @@ interface SidebarProps {
   setWatchlist: (val: any[]) => void;
   setExpensesLoaded: (val: boolean) => void;
   onOpenQuickAdd?: () => void;
+  onOpenWrapped?: () => void;
 }
 
 const navLinkClass = (active: boolean) =>
@@ -84,6 +85,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   setWatchlist,
   setExpensesLoaded,
   onOpenQuickAdd,
+  onOpenWrapped,
 }) => {
   const { theme, toggleTheme } = useTheme();
   const [showCalendarModal, setShowCalendarModal] = React.useState(false);
@@ -112,6 +114,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
         >
           <span>Quick Log</span>
           <kbd className="rounded border border-border-subtle bg-bg-card px-1.5 py-0.5 font-mono text-[10px] text-text-muted">{shortcutLabel}</kbd>
+        </button>
+      )}
+
+      {onOpenWrapped && (
+        <button
+          type="button"
+          onClick={onOpenWrapped}
+          className="mb-4 -mt-2 flex w-full cursor-pointer items-center justify-between rounded-lg border border-border-subtle bg-bg-card px-3 py-2 text-xs font-semibold text-text-primary shadow-2xs transition-all duration-150 hover:border-border-hover hover:bg-bg-secondary active:scale-[0.98]"
+        >
+          <span className="flex items-center gap-2">
+            <span className="inline-block h-2 w-2 rounded-full bg-accent-yellow" />
+            2026 Wrapped
+          </span>
+          <span className="font-mono text-[9.5px] uppercase tracking-wider text-text-muted">View →</span>
         </button>
       )}
 

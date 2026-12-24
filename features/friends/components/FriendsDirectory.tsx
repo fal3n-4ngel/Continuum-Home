@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { Users, Plus, Trash2, Pencil, Loader2, Sparkles, UserPlus, CheckCircle2, X, RefreshCw, Clock, Check } from "lucide-react";
+import { Plus, Trash2, Pencil, Loader2, CheckCircle2, X, RefreshCw, Clock, Check } from "lucide-react";
 import { useFriendsStore } from "@/lib/stores/friends-store";
 import { useUiStore } from "@/lib/stores/ui-store";
 import { useAuthStore } from "@/lib/stores/auth-store";

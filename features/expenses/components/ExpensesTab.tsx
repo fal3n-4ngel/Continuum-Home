@@ -2,7 +2,7 @@ import React from "react";
 import { createPortal } from "react-dom";
 import Papa from "papaparse";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronRight, Pencil, Trash2, Users, CheckCircle2, Clock, X, Receipt, Repeat, Split, BarChart2, TrendingUp } from "lucide-react";
+import { ChevronRight, Pencil, Trash2, Users, CheckCircle2, Clock, X, Receipt, Repeat, Split, BarChart2, TrendingUp, SlidersHorizontal, Sparkles } from "lucide-react";
 import { Expense, Subscription } from "@/types";
 import { downloadCsv, getAuthHeaders, resolvePayCycle, toLocalDateStr } from "@/lib/utils";
 
@@ -23,6 +23,7 @@ import { ThemedDatePicker } from "@/components/ui/ThemedDatePicker";
 
 interface ExpensesTabProps {
   className?: string;
+  onOpenWrapped?: () => void;
 }
 
 const LABEL_MONO = "font-mono text-[10.5px] font-semibold tracking-[0.06em] text-text-secondary uppercase";
@@ -133,7 +134,7 @@ const isSubscriptionPaidInLedger = (sub: Subscription, expenses: Expense[]) => {
   });
 };
 
-export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
+export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
   "use no memo";
   const {
     currency, setCurrency, expenseTab, setExpenseTab, activeChart, setActiveChart, triggerConfirm
@@ -148,20 +149,17 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
     ledgerCategoryFilter, setLedgerCategoryFilter, ledgerTypeFilter, ledgerTagFilter, ledgerMinAmount, setLedgerMinAmount,
     ledgerMaxAmount, setLedgerMaxAmount, ledgerStartDate, setLedgerStartDate, ledgerEndDate, setLedgerEndDate,
     ledgerSortField, setLedgerSortField,
-    ledgerSortDir, setLedgerSortDir, isFetchingExpenses, setIsFetchingExpenses, expensesLoaded, setExpensesLoaded, settingsLoaded,
+    ledgerSortDir, setLedgerSortDir, isFetchingExpenses, setIsFetchingExpenses, setExpensesLoaded, settingsLoaded,
     subscriptions, expenses, setExpenses, setIsAddingExpense, setSubscriptions, sharedSplits
   } = useExpensesStore();
-  const { friends, friendRequests } = useFriendsStore();
+  const { friends } = useFriendsStore();
   const openYouOweCount = sharedSplits.filter((s) => s.status === "open").length;
-  const friendRequestsCount = friendRequests.length;
   const [selectedFriendIds, setSelectedFriendIds] = React.useState<string[]>([]);
   const [splitMode, setSplitMode] = React.useState<"equal" | "full">("equal");
   const { user } = useAuthStore();
-  const { theme, themeId } = useTheme();
-  const isDark = theme.type === "dark";
+  const { themeId } = useTheme();
   const isWaitingForPayCycle = !settingsLoaded && (timeFilter === "salary" || timeFilter === "prev_salary");
   const isLedgerLoading = (isFetchingExpenses && expenses.length === 0) || isWaitingForPayCycle;
-  const [mountNowMs] = React.useState(() => Date.now());
 
   const getHeaders = React.useCallback(() => getAuthHeaders(user?.idToken), [user]);
 
@@ -208,6 +206,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
   const [hoveredCategory, setHoveredCategory] = React.useState<string | null>(null);
 
   const [showMoreFields, setShowMoreFields] = React.useState(false);
+  const [showMobileFilters, setShowMobileFilters] = React.useState(false);
   const [undoState, setUndoState] = React.useState<{
     id: string;
     title: string;
@@ -509,12 +508,6 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
   }, [filteredExpensesBase]);
   const largestCharge = largestItem?.amount || 0;
 
-  const topCategory = React.useMemo(() => {
-    const entries = Object.entries(chartCatBreakdown);
-    if (entries.length === 0) return "None";
-    return entries.reduce((max, cur) => ((cur[1] as number) > (max[1] as number) ? cur : max), entries[0])[0];
-  }, [chartCatBreakdown]);
-
   const addExpense = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!expenseTitle.trim() || !expenseAmount) return;
@@ -657,39 +650,164 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
     return filteredExpenses.slice(start, start + pageSize);
   }, [filteredExpenses, currentPage, pageSize]);
 
+  const firstName = React.useMemo(() => {
+    const raw = (user?.displayName || user?.email?.split("@")[0] || "").trim();
+    if (!raw) return "there";
+    return raw.split(/\s+/)[0];
+  }, [user]);
+
+  const mobileTabSwitcher = (
+    <div className="md:hidden flex w-full gap-1 rounded-full border border-border-subtle bg-bg-secondary/75 p-1">
+      <button
+        type="button"
+        onClick={() => setExpenseTab("ledger")}
+        className={`${tabPillClass(expenseTab === "ledger")} flex-1 inline-flex items-center justify-center gap-1.5`}
+      >
+        <Receipt size={13} />
+        <span>Ledger</span>
+      </button>
+      <button
+        type="button"
+        onClick={() => setExpenseTab("subscriptions")}
+        className={`${tabPillClass(expenseTab === "subscriptions")} flex-1 inline-flex items-center justify-center gap-1.5`}
+      >
+        <Repeat size={13} />
+        <span>Subs</span>
+      </button>
+      <button
+        type="button"
+        onClick={() => setExpenseTab("splits")}
+        className={`${tabPillClass(expenseTab === "splits")} flex-1 inline-flex items-center justify-center gap-1.5`}
+      >
+        <Split size={13} />
+        <span>Splits</span>
+        {openYouOweCount > 0 && (
+          <span className="rounded-full bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-400">
+            {openYouOweCount}
+          </span>
+        )}
+      </button>
+    </div>
+  );
+
   return (
     <>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex max-w-full overflow-x-auto gap-0.5 rounded-full border border-border-subtle bg-bg-secondary/75 p-1 max-md:w-full max-md:justify-between hide-scrollbar">
+      {/* Mobile Greeting Header (clean app-first entry, filters tucked behind icon) */}
+      <div className="md:hidden flex flex-col gap-2.5 mb-1">
+        <div className="flex items-center justify-between gap-2 px-0.5">
+          <div className="min-w-0">
+            <p className="text-[11px] font-medium text-text-muted leading-tight">Welcome back,</p>
+            <h1 className="truncate font-serif text-[22px] font-semibold tracking-tight text-text-primary leading-tight">
+              {firstName}
+            </h1>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            {onOpenWrapped && (
+              <button
+                type="button"
+                onClick={onOpenWrapped}
+                aria-label="Open 2026 Wrapped"
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-border-subtle bg-bg-card px-3 text-[11px] font-semibold text-text-primary shadow-2xs transition-transform active:scale-95"
+              >
+                <Sparkles size={12} className="text-accent-yellow" />
+                <span>Wrapped</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setShowMobileFilters((prev) => !prev)}
+              aria-label="Filter currency and pay period"
+              aria-expanded={showMobileFilters}
+              className={`relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border transition-colors active:scale-95 ${
+                showMobileFilters
+                  ? "border-text-primary bg-text-primary text-bg-primary"
+                  : "border-border-subtle bg-bg-card text-text-secondary hover:text-text-primary"
+              }`}
+            >
+              <SlidersHorizontal size={15} />
+            </button>
+          </div>
+        </div>
+
+        {showMobileFilters && (
+          <div className="flex items-center gap-1.5 w-full animate-[fadeIn_0.15s_ease]">
+            <ThemedSelect
+              value={currency}
+              onChange={setCurrency}
+              ariaLabel="Currency"
+              className="h-8 rounded-full px-2.5 py-0.5 text-xs font-medium bg-bg-card shrink-0"
+              options={[
+                { value: "₹", label: "₹ INR" },
+                { value: "$", label: "$ USD" },
+                { value: "€", label: "€ EUR" },
+                { value: "£", label: "£ GBP" },
+                { value: "¥", label: "¥ JPY" },
+              ]}
+            />
+
+            {expenseTab === "ledger" && timeFilter === "salary" && (
+              <ThemedSelect
+                value={String(salaryDay)}
+                onChange={(val) => handleSalaryDayChange(parseInt(val, 10))}
+                ariaLabel="Payday"
+                className="h-8 rounded-full px-2.5 py-0.5 text-xs font-medium bg-bg-card shrink-0"
+                options={Array.from({ length: 28 }, (_, i) => i + 1).map((day) => ({
+                  value: String(day),
+                  label: `Day ${day}`,
+                }))}
+              />
+            )}
+
+            {expenseTab === "ledger" && (
+              <ThemedSelect
+                value={timeFilter}
+                onChange={(val) => handleTimeFilterChange(val as any)}
+                ariaLabel="Period"
+                className="h-8 rounded-full px-3 py-0.5 text-xs font-medium bg-bg-card flex-1 min-w-0"
+                options={[
+                  { value: "7", label: "Last 7 days" },
+                  { value: "30", label: "Last 30 days" },
+                  { value: "90", label: "Last 90 days" },
+                  { value: "salary", label: "Pay Period" },
+                  { value: "prev_salary", label: "Prev Period" },
+                  { value: "all", label: "All time" },
+                ]}
+              />
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Desktop Top Toolbar */}
+      <div className="hidden md:flex mb-3 flex-wrap items-center justify-between gap-2">
+        <div className="flex max-w-full overflow-x-auto gap-0.5 rounded-full border border-border-subtle bg-bg-secondary/75 p-1 hide-scrollbar">
           <button
             type="button"
             onClick={() => setExpenseTab("ledger")}
             aria-label="Ledger"
             title="Ledger"
-            className={`${tabPillClass(expenseTab === "ledger")} max-md:flex-1 inline-flex items-center justify-center gap-1.5`}
+            className={`${tabPillClass(expenseTab === "ledger")} inline-flex items-center justify-center gap-1.5`}
           >
-            <Receipt size={15} className="md:hidden" />
-            <span className="hidden md:inline">Ledger</span>
+            <span>Ledger</span>
           </button>
           <button
             type="button"
             onClick={() => setExpenseTab("subscriptions")}
             aria-label="Subscriptions"
             title="Subscriptions"
-            className={`${tabPillClass(expenseTab === "subscriptions")} max-md:flex-1 inline-flex items-center justify-center gap-1.5`}
+            className={`${tabPillClass(expenseTab === "subscriptions")} inline-flex items-center justify-center gap-1.5`}
           >
-            <Repeat size={15} className="md:hidden" />
-            <span className="hidden md:inline">Subscriptions</span>
+            <span>Subscriptions</span>
           </button>
           <button
             type="button"
             onClick={() => setExpenseTab("splits")}
             aria-label="Splits"
             title="Splits"
-            className={`${tabPillClass(expenseTab === "splits")} max-md:flex-1 inline-flex items-center justify-center gap-1.5`}
+            className={`${tabPillClass(expenseTab === "splits")} inline-flex items-center justify-center gap-1.5`}
           >
-            <Split size={15} className="md:hidden" />
-            <span className="hidden md:inline">Splits</span>
+            <span>Splits</span>
             {openYouOweCount > 0 && (
               <span className="rounded-full bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-400">
                 {openYouOweCount}
@@ -698,7 +816,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
           </button>
         </div>
 
-        <div className="flex items-center gap-1.5 max-md:w-full">
+        <div className="flex items-center gap-1.5">
           <ThemedSelect
             value={currency}
             onChange={setCurrency}
@@ -745,8 +863,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
         </div>
       </div>
 
-      {expenseTab === "ledger" && (
-        <div className="flex flex-col gap-5 md:gap-6 animate-[fadeIn_0.4s_cubic-bezier(0.16,1,0.3,1)_forwards]">
+      <div className={`flex flex-col gap-5 md:gap-6 animate-[fadeIn_0.4s_cubic-bezier(0.16,1,0.3,1)_forwards] ${expenseTab !== "ledger" ? "md:hidden" : ""}`}>
           <div className={BENTO_CARD}>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
               <div className="flex flex-wrap items-center gap-2">
@@ -810,84 +927,119 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
               </div>
             </div>
 
-            <div className="rounded-xl bg-bg-primary/70 dark:bg-white/[0.03] p-4">
-              <div className="mb-3 flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.06em] text-text-secondary">
-                      {activeChart === "category" ? "Total Spent" : "Daily Average"}
+            {/* Unified Stat Strip (stays anchored across chart switches) */}
+            <div className="mb-4 flex items-center justify-between gap-4 border-b border-border-subtle/60 pb-4">
+              <div className="flex flex-wrap items-start gap-x-6 gap-y-2.5 md:gap-x-0 min-w-0">
+                <div className="min-w-0 md:pr-7">
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-text-secondary">
+                      Total Spent
                     </span>
-                    <span className="rounded-full border border-border-subtle bg-bg-card px-2 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-text-secondary">
+                    <span className="rounded-full border border-border-subtle bg-bg-secondary/80 px-1.5 py-0.5 font-mono text-[9.5px] font-semibold tabular-nums text-text-secondary">
                       {isLedgerLoading ? "—" : `${filteredExpenses.length} txns`}
                     </span>
                   </div>
-                  <p className="mt-1 text-3xl sm:text-[32px] font-bold tracking-[-0.02em] tabular-nums text-text-primary leading-none">
+                  <p className="mt-1.5 text-2xl sm:text-[28px] font-bold tracking-[-0.02em] tabular-nums text-text-primary leading-none">
                     {isLedgerLoading ? (
-                      <span className="skeleton-shimmer inline-block h-8 w-32 rounded-lg align-middle" />
-                    ) : activeChart === "category" ? (
-                      `${currency}${totalSpent.toLocaleString()}`
+                      <span className="skeleton-shimmer inline-block h-7 w-28 rounded-lg align-middle" />
                     ) : (
-                      `${currency}${Math.round(dailyTrend.length > 0 ? dailyTrend.reduce((s, [, v]) => s + v, 0) / dailyTrend.length : 0).toLocaleString()}`
+                      `${currency}${totalSpent.toLocaleString()}`
                     )}
                   </p>
-                  {activeChart === "trend" && dailyTrend.length > 0 && (
-                    <span className="mt-1 inline-block font-mono text-[10.5px] text-text-muted">
-                      Peak: {currency}{maxDailyAmt.toLocaleString()} · Excl. recurring
-                    </span>
-                  )}
                 </div>
 
-                {(() => {
-                  const previewCat = hoveredCategory || ledgerCategoryFilter || null;
-                  const topCatEntry = previewCat && chartCatBreakdown[previewCat] !== undefined
-                    ? ([previewCat, chartCatBreakdown[previewCat]] as [string, number])
-                    : Object.entries(chartCatBreakdown)[0];
-                  const topSharePct = totalSpent > 0 && topCatEntry ? Math.min(100, Math.round((topCatEntry[1] / totalSpent) * 100)) : 0;
-                  const ringRadius = 26;
-                  const ringCirc = 2 * Math.PI * ringRadius;
-                  const ringOffset = ringCirc * (1 - topSharePct / 100);
-                  return (
-                    <div
-                      className="flex shrink-0 flex-col items-center gap-0.5"
-                      title={topCatEntry ? `${topCatEntry[0]}: ${topSharePct}% of total spend` : "No category share yet"}
-                    >
-                      <div className="relative flex h-[68px] w-[68px] items-center justify-center">
-                        <svg className="h-full w-full -rotate-90" viewBox="0 0 64 64">
-                          <circle
-                            cx="32"
-                            cy="32"
-                            r={ringRadius}
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="5"
-                            className="text-border-subtle/70"
-                          />
-                          <circle
-                            cx="32"
-                            cy="32"
-                            r={ringRadius}
-                            fill="none"
-                            stroke="var(--accent-terracotta)"
-                            strokeWidth="5"
-                            strokeLinecap="round"
-                            strokeDasharray={ringCirc}
-                            strokeDashoffset={isLedgerLoading ? ringCirc : ringOffset}
-                            className="transition-all duration-500 ease-out"
-                          />
-                        </svg>
-                        <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                          <span className="text-[15px] font-bold leading-none tabular-nums text-text-primary">
-                            {isLedgerLoading ? "—" : `${topSharePct}%`}
-                          </span>
-                        </div>
-                      </div>
-                      <span className="max-w-[74px] truncate font-mono text-[9.5px] font-medium text-text-secondary">
-                        {isLedgerLoading ? "…" : topCatEntry ? topCatEntry[0] : "Share"}
+                <div className="min-w-0 md:border-l md:border-border-subtle/60 md:px-7">
+                  <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-text-secondary block">
+                    Daily Avg
+                  </span>
+                  <div className="mt-1.5 flex items-baseline gap-2">
+                    <p className="text-2xl sm:text-[28px] font-bold tracking-[-0.02em] tabular-nums text-text-primary leading-none">
+                      {isLedgerLoading ? (
+                        <span className="skeleton-shimmer inline-block h-7 w-20 rounded-lg align-middle" />
+                      ) : (
+                        `${currency}${Math.round(dailyTrend.length > 0 ? dailyTrend.reduce((s, [, v]) => s + v, 0) / dailyTrend.length : 0).toLocaleString()}`
+                      )}
+                    </p>
+                    {!isLedgerLoading && dailyTrend.length > 0 && (
+                      <span className="hidden lg:inline font-mono text-[10px] text-text-muted">
+                        Peak {currency}{maxDailyAmt.toLocaleString()}
                       </span>
+                    )}
+                  </div>
+                </div>
+
+                {!isLedgerLoading && largestCharge > 0 && (
+                  <div className="hidden md:block min-w-0 border-l border-border-subtle/60 pl-7">
+                    <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-text-secondary block">
+                      Largest
+                    </span>
+                    <div className="mt-1.5 flex items-baseline gap-2">
+                      <p className="text-[28px] font-bold tracking-[-0.02em] tabular-nums text-text-primary leading-none">
+                        {currency}{largestCharge.toLocaleString()}
+                      </p>
+                      {largestItem?.title && (
+                        <span className="max-w-[140px] truncate text-xs text-text-muted">
+                          {largestItem.title}
+                        </span>
+                      )}
                     </div>
-                  );
-                })()}
+                  </div>
+                )}
               </div>
+
+              {(() => {
+                const previewCat = hoveredCategory || ledgerCategoryFilter || null;
+                const topCatEntry = previewCat && chartCatBreakdown[previewCat] !== undefined
+                  ? ([previewCat, chartCatBreakdown[previewCat]] as [string, number])
+                  : Object.entries(chartCatBreakdown)[0];
+                const topSharePct = totalSpent > 0 && topCatEntry ? Math.min(100, Math.round((topCatEntry[1] / totalSpent) * 100)) : 0;
+                const ringRadius = 22;
+                const ringCirc = 2 * Math.PI * ringRadius;
+                const ringOffset = ringCirc * (1 - topSharePct / 100);
+                return (
+                  <div
+                    className="flex shrink-0 flex-col items-center gap-0.5"
+                    title={topCatEntry ? `${topCatEntry[0]}: ${topSharePct}% of total spend` : "No category share yet"}
+                  >
+                    <div className="relative flex h-[56px] w-[56px] items-center justify-center">
+                      <svg className="h-full w-full -rotate-90" viewBox="0 0 56 56">
+                        <circle
+                          cx="28"
+                          cy="28"
+                          r={ringRadius}
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="4.5"
+                          className="text-border-subtle/70"
+                        />
+                        <circle
+                          cx="28"
+                          cy="28"
+                          r={ringRadius}
+                          fill="none"
+                          stroke="var(--accent-terracotta)"
+                          strokeWidth="4.5"
+                          strokeLinecap="round"
+                          strokeDasharray={ringCirc}
+                          strokeDashoffset={isLedgerLoading ? ringCirc : ringOffset}
+                          className="transition-all duration-500 ease-out"
+                        />
+                      </svg>
+                      <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+                        <span className="text-[13px] font-bold leading-none tabular-nums text-text-primary">
+                          {isLedgerLoading ? "—" : `${topSharePct}%`}
+                        </span>
+                      </div>
+                    </div>
+                    <span className="max-w-[68px] truncate font-mono text-[9.5px] font-medium text-text-secondary">
+                      {isLedgerLoading ? "…" : topCatEntry ? topCatEntry[0] : "Share"}
+                    </span>
+                  </div>
+                );
+              })()}
+            </div>
+
+            <div className="h-[276px] flex flex-col justify-between rounded-xl bg-bg-primary/70 dark:bg-white/[0.03] p-4">
 
             {activeChart === "category" ? (() => {
               const catEntries = Object.entries(chartCatBreakdown).slice(0, 6);
@@ -903,8 +1055,8 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
                   <div
                     className={`flex h-[220px] items-end pt-2 pb-1 ${
                       fewCategories
-                        ? "justify-start gap-5 sm:gap-8"
-                        : "justify-between gap-2 sm:gap-4 xl:justify-start xl:gap-9"
+                        ? "justify-start gap-5 sm:gap-8 lg:gap-10"
+                        : "justify-between gap-2 sm:gap-4 lg:justify-start lg:gap-10"
                     }`}
                   >
                     {catEntries.map(([cat, total], idx) => {
@@ -924,14 +1076,14 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
                           onMouseEnter={() => setHoveredCategory(cat)}
                           onMouseLeave={() => setHoveredCategory(null)}
                           className={`flex cursor-pointer flex-col items-center gap-1.5 ${
-                            fewCategories ? "w-[64px] xl:w-[76px] shrink-0" : "min-w-0 flex-1 xl:flex-none xl:w-[76px]"
+                            fewCategories ? "w-[64px] xl:w-[84px] shrink-0" : "min-w-0 flex-1 lg:flex-none lg:w-[76px] xl:w-[84px]"
                           }`}
                           title={isSelected ? "Click to clear filter" : `${cat}: ${currency}${total.toLocaleString()} (${pct}%)`}
                         >
                           <span className={`text-[10px] font-semibold tabular-nums transition-colors duration-200 ${isInactive ? "text-text-muted/60" : "text-text-secondary"}`}>
                             {total >= 1000 ? `${currency}${(total / 1000).toFixed(1)}k` : `${currency}${total.toLocaleString()}`}
                           </span>
-                          <div className="flex h-[168px] w-full max-w-[46px] xl:max-w-[58px] items-end justify-center">
+                          <div className="flex h-[168px] w-full max-w-[46px] xl:max-w-[66px] items-end justify-center">
                             <div
                               className={`flex w-full flex-col-reverse gap-[4px] transition-opacity duration-200 ${
                                 isSelected ? "ring-2 ring-text-primary ring-offset-2 ring-offset-bg-primary rounded-[7px] p-[1px]" : ""
@@ -978,9 +1130,9 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
                 </div>
               );
             })() : (
-              <div className="flex h-[205px] items-end justify-start gap-2.5 overflow-x-auto overflow-y-hidden pt-2 pb-1">
+              <div className="flex h-full items-end justify-start gap-2.5 overflow-x-auto overflow-y-hidden pt-2 pb-1">
                 {dailyTrend.map(([date, total]) => {
-                  const barHeightPx = total > 0 ? Math.max(Math.round((total / maxDailyAmt) * 155), 14) : 0;
+                  const barHeightPx = total > 0 ? Math.max(Math.round((total / maxDailyAmt) * 172), 14) : 0;
                   const dateParts = date.split("-");
                   const dateLabel = dateParts.length === 3 ? dateParts[2] : date;
                   const isDaySelected = ledgerStartDate === date && ledgerEndDate === date;
@@ -1046,7 +1198,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
             {!isLedgerLoading && (largestCharge > 0 || totalIncome > 0) && (
               <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
                 {largestCharge > 0 && (
-                  <span className="flex items-center gap-1.5 text-text-secondary">
+                  <span className="flex md:hidden items-center gap-1.5 text-text-secondary">
                     <span className="h-1.5 w-1.5 rounded-full bg-accent-terracotta" />
                     <span className="font-mono text-[10px] uppercase tracking-wider text-text-muted">Largest</span>
                     <span className="font-semibold tabular-nums text-text-primary">{currency}{largestCharge.toLocaleString()}</span>
@@ -1062,7 +1214,11 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
             )}
           </div>
 
-          {upcomingSubscriptions.length > 0 && (
+          {mobileTabSwitcher}
+
+          {expenseTab === "ledger" && (
+            <>
+              {upcomingSubscriptions.length > 0 && (
             <div className={BENTO_CARD}>
               <h3 className="text-sm font-semibold tracking-[-0.3px] text-text-primary mb-3 flex items-center gap-1.5">
                 <span>📅</span> Upcoming Bills (Next 7 Days)
@@ -1125,7 +1281,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
             </div>
           )}
 
-          <div className="grid grid-cols-1 xl:grid-cols-[300px_1fr] gap-6">
+          <div className="grid grid-cols-1 xl:grid-cols-[300px_1fr] items-start gap-6">
             <div className="hidden md:flex flex-col gap-5">
               <div className={BENTO_CARD}>
                 <span className={`${LABEL_MONO} mb-3.5 block`}>Log Transaction</span>
@@ -1512,8 +1668,9 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = () => {
               )}
             </div>
           </div>
+            </>
+          )}
         </div>
-      )}
 
       {mounted && showLogModal && pendingSubToPay && createPortal(
         <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-xs transition-opacity">

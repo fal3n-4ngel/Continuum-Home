@@ -1,20 +1,14 @@
 import React from "react";
 import { createPortal } from "react-dom";
 import { InvestmentAsset, InvestmentCategory, InvestmentQuote, FdCompounding } from "@/types";
-import { getEffectiveAmount, computeFdMaturityValue, daysUntil, FD_COMPOUNDING_LABELS } from "@/lib/finance";
+import { getEffectiveAmount, computeFdMaturityValue, FD_COMPOUNDING_LABELS } from "@/lib/finance";
 import {
-  TrendingUp,
-  TrendingDown,
-  HelpCircle,
-  ShieldAlert,
-  BookOpen,
   Compass,
   Info,
   RotateCw,
   Plus,
   Trash2,
   AlertTriangle,
-  DollarSign,
   Tag,
   CheckCircle2
 } from "lucide-react";
@@ -59,10 +53,7 @@ interface InvestmentsTabProps {
   selectSuggestion: (s: InvestmentQuote) => void;
 }
 
-const STAT_CARD = "flex flex-col gap-1 rounded-card border border-border-subtle bg-bg-card p-5 shadow-subtle relative overflow-hidden transition-all duration-150 hover:border-border-hover";
 const LABEL_MONO = "font-mono text-[10px] font-semibold tracking-[0.8px] text-text-secondary uppercase";
-const STAT_VALUE = "text-[28px] font-bold tracking-tight text-text-primary";
-const STAT_SUBTEXT = "mt-1 text-[11px] text-text-muted";
 const BENTO_CARD = "rounded-card border border-border-subtle bg-bg-card p-5 md:p-6 shadow-subtle";
 const BTN_PRIMARY = "cursor-pointer rounded-full border border-text-primary bg-text-primary px-4 py-2 text-xs font-semibold text-bg-primary shadow-xs transition-all duration-150 hover:opacity-90 active:scale-[0.97] disabled:opacity-50";
 const BTN_SECONDARY = "cursor-pointer rounded-full border border-border-subtle bg-bg-card px-4 py-2 text-xs font-semibold text-text-primary shadow-2xs transition-all duration-150 hover:bg-bg-primary hover:border-border-hover disabled:opacity-50";

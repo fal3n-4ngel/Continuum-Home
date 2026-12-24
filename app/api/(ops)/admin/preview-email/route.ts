@@ -1,7 +1,7 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { withAdmin } from "@/lib/utils/route-handlers";
 import { env } from "@/lib/utils";
-import { buildUnsubscribeUrl, buildGuestUnsubscribeUrl } from "@/lib/auth";
+import { buildGuestUnsubscribeUrl } from "@/lib/auth";
 import { buildPortfolioEmail } from "@/emails/templates/portfolio";
 import { buildExpensesEmail } from "@/emails/templates/expenses";
 import { buildSubscriptionsEmail, buildFamilyMemberSubscriptionEmail } from "@/emails/templates/subscriptions";
