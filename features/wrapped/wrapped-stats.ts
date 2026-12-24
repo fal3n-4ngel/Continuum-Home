@@ -1,13 +1,24 @@
-import { Expense, InvestmentAsset, Subscription, WatchlistItem } from "@/types";
+import { Expense, InvestmentAsset, MediaType, Subscription, WatchlistItem } from "@/types";
 
 export interface WrappedCustomContent {
   introQuote?: string;
   spendQuote?: string;
   categoryQuote?: string;
   peakQuote?: string;
+  screenQuote?: string;
+  bookQuote?: string;
   mediaQuote?: string;
   personaTitle?: string;
   personaQuote?: string;
+}
+
+export interface WrappedMediaHighlight {
+  title: string;
+  type: MediaType;
+  rating: number | null;
+  coverImage: string | null;
+  year: number | null;
+  progress: number;
 }
 
 export interface WrappedStats2026 {
@@ -29,8 +40,15 @@ export interface WrappedStats2026 {
     shows: number;
     anime: number;
     books: number;
+    booksInProgress: number;
+    screenInProgress: number;
+    totalEpisodesWatched: number;
+    totalBookProgress: number;
+    avgRating: number | null;
     totalCompleted: number;
     totalLibrary: number;
+    topScreen: WrappedMediaHighlight[];
+    topBooks: WrappedMediaHighlight[];
     spotlightTitle: string | null;
   };
   totalTrackedMoments: number;
@@ -47,6 +65,26 @@ function annualizeSubscriptionCost(sub: Subscription): number {
   const cost = Number(sub.cost) || 0;
   if (sub.billingCycle === "yearly") return cost;
   return cost * 12;
+}
+
+function sortByRatingAndRecency(items: WatchlistItem[]): WatchlistItem[] {
+  return [...items].sort((a, b) => {
+    const rA = a.rating ?? -1;
+    const rB = b.rating ?? -1;
+    if (rB !== rA) return rB - rA;
+    return (b.updatedAt || 0) - (a.updatedAt || 0);
+  });
+}
+
+function toHighlight(item: WatchlistItem): WrappedMediaHighlight {
+  return {
+    title: item.title,
+    type: item.type,
+    rating: item.rating ?? null,
+    coverImage: item.coverImage ?? null,
+    year: item.year ?? null,
+    progress: item.progress || 0,
+  };
 }
 
 function derivePersona(
@@ -104,7 +142,6 @@ export function computeWrapped2026(params: {
   const yearExpenses = (params.expenses || []).filter(
     (e) => typeof e.date === "string" && e.date.startsWith(yearPrefix)
   );
-  // Fallback to all expenses if user hasn't dated items in 2026 yet
   const sourceExpenses = yearExpenses.length > 0 ? yearExpenses : (params.expenses || []);
 
   const spendRows = sourceExpenses.filter(
@@ -179,6 +216,31 @@ export function computeWrapped2026(params: {
   const anime = completed.filter((w) => w.type === "anime").length;
   const books = completed.filter((w) => w.type === "book").length;
 
+  const booksInProgress = allWatchlist.filter((w) => w.type === "book" && w.status === "watching").length;
+  const screenInProgress = allWatchlist.filter((w) => w.type !== "book" && w.status === "watching").length;
+
+  const totalEpisodesWatched = allWatchlist
+    .filter((w) => w.type === "show" || w.type === "anime")
+    .reduce((sum, w) => sum + (Number(w.progress) || 0), 0);
+
+  const totalBookProgress = allWatchlist
+    .filter((w) => w.type === "book")
+    .reduce((sum, w) => sum + (Number(w.progress) || 0), 0);
+
+  const ratedItems = allWatchlist.filter((w) => typeof w.rating === "number" && w.rating > 0);
+  const avgRating =
+    ratedItems.length > 0
+      ? Number((ratedItems.reduce((sum, w) => sum + (w.rating || 0), 0) / ratedItems.length).toFixed(1))
+      : null;
+
+  const screenCompleted = sortByRatingAndRecency(completed.filter((w) => w.type !== "book"));
+  const screenFallback = sortByRatingAndRecency(allWatchlist.filter((w) => w.type !== "book"));
+  const topScreen = (screenCompleted.length > 0 ? screenCompleted : screenFallback).slice(0, 3).map(toHighlight);
+
+  const booksCompleted = sortByRatingAndRecency(completed.filter((w) => w.type === "book"));
+  const booksFallback = sortByRatingAndRecency(allWatchlist.filter((w) => w.type === "book"));
+  const topBooks = (booksCompleted.length > 0 ? booksCompleted : booksFallback).slice(0, 3).map(toHighlight);
+
   const spotlightItem =
     completed.find((w) => typeof w.rating === "number" && w.rating >= 8) ||
     completed[0] ||
@@ -214,8 +276,15 @@ export function computeWrapped2026(params: {
       shows,
       anime,
       books,
+      booksInProgress,
+      screenInProgress,
+      totalEpisodesWatched,
+      totalBookProgress,
+      avgRating,
       totalCompleted: completed.length,
       totalLibrary: allWatchlist.length,
+      topScreen,
+      topBooks,
       spotlightTitle: spotlightItem?.title || null,
     },
     totalTrackedMoments,

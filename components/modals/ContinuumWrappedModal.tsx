@@ -15,12 +15,14 @@ import {
   BookOpen,
   Repeat,
   Award,
+  Star,
 } from "lucide-react";
 import { Expense, InvestmentAsset, Subscription, WatchlistItem } from "@/types";
 import { computeWrapped2026, WrappedCustomContent } from "@/features/wrapped/wrapped-stats";
 import { useTheme } from "@/lib/theme/use-theme";
 import { getTheme } from "@/lib/theme/themes";
 import { LogoMark } from "@/components/Logo";
+import { isSafeImageUrl } from "@/lib/utils";
 
 interface ContinuumWrappedModalProps {
   isOpen: boolean;
@@ -34,7 +36,7 @@ interface ContinuumWrappedModalProps {
   customContent?: WrappedCustomContent | null;
 }
 
-const SLIDE_COUNT = 6;
+const SLIDE_COUNT = 7;
 const SLIDE_DURATION_MS = 6500;
 
 export const ContinuumWrappedModal: React.FC<ContinuumWrappedModalProps> = ({
@@ -136,7 +138,7 @@ export const ContinuumWrappedModal: React.FC<ContinuumWrappedModalProps> = ({
   const accentC = palette[2] || "#7C98A6";
   const accentD = palette[3] || "#556B2F";
 
-  const slideAccents = [accentA, accentB, accentC, accentD, accentB, accentA];
+  const slideAccents = [accentA, accentB, accentC, accentD, accentC, accentB, accentA];
   const currentAccent = slideAccents[slideIdx % slideAccents.length];
 
   const maxMonthVal = Math.max(...stats.monthlyTotals.map((m) => m.total), 1);
@@ -179,14 +181,14 @@ export const ContinuumWrappedModal: React.FC<ContinuumWrappedModalProps> = ({
                   type="button"
                   onClick={() => goToSlide(i)}
                   aria-label={`Go to slide ${i + 1}`}
-                  className="h-1 flex-1 cursor-pointer overflow-hidden rounded-full bg-border-subtle/70 p-0 border-none"
+                  className="h-1 flex-1 cursor-pointer overflow-hidden rounded-full border-none bg-border-subtle/70 p-0"
                 >
                   {isPast && <div className="h-full w-full rounded-full bg-text-primary" />}
                   {isCurrent && (
                     <motion.div
                       key={`prog-${slideIdx}-${isPaused ? "paused" : "play"}`}
                       initial={{ width: "0%" }}
-                      animate={{ width: isPaused || slideIdx === SLIDE_COUNT - 1 ? "100%" : "100%" }}
+                      animate={{ width: "100%" }}
                       transition={{
                         duration: isPaused || slideIdx === SLIDE_COUNT - 1 ? 0 : SLIDE_DURATION_MS / 1000,
                         ease: "linear",
@@ -278,7 +280,7 @@ export const ContinuumWrappedModal: React.FC<ContinuumWrappedModalProps> = ({
                       <span className="font-mono font-semibold tabular-nums text-text-primary">{stats.txnCount}</span>
                     </div>
                     <div className="mt-2 flex items-center justify-between text-xs text-text-secondary">
-                      <span>Library titles tracked</span>
+                      <span>Movies, shows &amp; books</span>
                       <span className="font-mono font-semibold tabular-nums text-text-primary">{stats.media.totalLibrary}</span>
                     </div>
                   </div>
@@ -303,7 +305,6 @@ export const ContinuumWrappedModal: React.FC<ContinuumWrappedModalProps> = ({
                     </p>
                   </div>
 
-                  {/* 12-month bar rhythm */}
                   <div className="rounded-2xl border border-border-subtle bg-bg-secondary/45 p-4">
                     <div className="mb-3 flex items-center justify-between">
                       <span className="font-mono text-[10px] uppercase tracking-wider text-text-muted">
@@ -320,7 +321,7 @@ export const ContinuumWrappedModal: React.FC<ContinuumWrappedModalProps> = ({
                         const hPct = m.total > 0 ? Math.max(10, Math.round((m.total / maxMonthVal) * 100)) : 4;
                         const isPeak = stats.peakMonth?.month === m.month && m.total > 0;
                         return (
-                          <div key={m.month} className="flex flex-1 flex-col items-center gap-1.5 h-full justify-end">
+                          <div key={m.month} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
                             <div
                               className="w-full rounded-t-[4px] transition-all duration-500"
                               style={{
@@ -461,57 +462,138 @@ export const ContinuumWrappedModal: React.FC<ContinuumWrappedModalProps> = ({
                 </div>
               )}
 
-              {/* SLIDE 4: CULTURE & LIBRARY */}
+              {/* SLIDE 4: MOVIES, SHOWS & ANIME */}
               {slideIdx === 4 && (
                 <div className="flex h-full flex-col justify-between py-2">
                   <div>
                     <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-text-muted">
-                      04 · Culture &amp; Library
+                      04 · On Screen
                     </span>
                     <h2 className="mt-2 font-serif text-3xl font-semibold leading-tight text-text-primary">
-                      Stories you lived through.
+                      {stats.media.movies + stats.media.shows + stats.media.anime} titles finished.
                     </h2>
                     <p className="mt-1.5 text-xs text-text-secondary">
-                      {stats.media.totalCompleted} completed out of {stats.media.totalLibrary} tracked in your library
+                      {stats.media.movies} movies · {stats.media.shows} shows · {stats.media.anime} anime
+                      {stats.media.totalEpisodesWatched > 0 && ` · ${stats.media.totalEpisodesWatched.toLocaleString()} eps`}
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2.5">
-                    {[
-                      { label: "Movies", val: stats.media.movies, icon: <Film size={14} /> },
-                      { label: "TV Shows", val: stats.media.shows, icon: <Sparkles size={14} /> },
-                      { label: "Anime", val: stats.media.anime, icon: <Sparkles size={14} /> },
-                      { label: "Books", val: stats.media.books, icon: <BookOpen size={14} /> },
-                    ].map((item, idx) => (
-                      <div
-                        key={item.label}
-                        className="flex flex-col justify-between rounded-2xl border border-border-subtle bg-bg-secondary/50 p-3.5"
-                      >
-                        <div className="flex items-center justify-between text-text-muted">
-                          <span className="font-mono text-[10px] uppercase tracking-wider">{item.label}</span>
-                          <span style={{ color: palette[idx % palette.length] }}>{item.icon}</span>
-                        </div>
-                        <div className="mt-2 text-2xl font-bold tabular-nums text-text-primary">{item.val}</div>
+                  <div className="flex flex-col gap-2.5">
+                    {stats.media.topScreen.length === 0 ? (
+                      <div className="rounded-2xl border border-border-subtle bg-bg-secondary/45 p-5 text-center text-xs text-text-muted">
+                        <Film size={20} className="mx-auto mb-2 opacity-60" />
+                        No movies, shows, or anime logged yet.
                       </div>
-                    ))}
+                    ) : (
+                      stats.media.topScreen.map((item) => (
+                        <div
+                          key={`${item.type}-${item.title}`}
+                          className="flex items-center gap-3 rounded-2xl border border-border-subtle bg-bg-secondary/50 p-2.5"
+                        >
+                          {isSafeImageUrl(item.coverImage) ? (
+                            <img
+                              src={item.coverImage!}
+                              alt={item.title}
+                              className="h-14 w-10 shrink-0 rounded-lg object-cover border border-border-subtle"
+                            />
+                          ) : (
+                            <div className="flex h-14 w-10 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-bg-card text-text-muted">
+                              <Film size={15} />
+                            </div>
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <div className="truncate text-xs font-semibold text-text-primary">{item.title}</div>
+                            <div className="mt-0.5 flex items-center gap-1.5 font-mono text-[10px] uppercase text-text-muted">
+                              <span>{item.type}</span>
+                              {item.year && <span>· {item.year}</span>}
+                            </div>
+                          </div>
+                          {item.rating !== null && (
+                            <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border-subtle bg-bg-card px-2 py-0.5 font-mono text-[10px] font-semibold text-text-primary">
+                              <Star size={10} style={{ color: accentB }} />
+                              {item.rating}
+                            </span>
+                          )}
+                        </div>
+                      ))
+                    )}
                   </div>
 
-                  {stats.media.spotlightTitle ? (
-                    <div className="rounded-xl border border-border-subtle bg-bg-secondary/40 px-3.5 py-2.5 text-xs text-text-secondary">
-                      Spotlight title:{" "}
-                      <span className="font-semibold text-text-primary">{stats.media.spotlightTitle}</span>
-                    </div>
-                  ) : null}
-
                   <p className="text-[13px] italic leading-relaxed text-text-secondary">
-                    “{customContent?.mediaQuote ||
-                      "Between spreadsheets and pay cycles, you still made room for great stories."}”
+                    “{customContent?.screenQuote ||
+                      customContent?.mediaQuote ||
+                      "Every evening had a soundtrack, a finale, or a late-night rewatch."}”
                   </p>
                 </div>
               )}
 
-              {/* SLIDE 5: SUMMARY / PERSONA */}
+              {/* SLIDE 5: BOOKS & READING */}
               {slideIdx === 5 && (
+                <div className="flex h-full flex-col justify-between py-2">
+                  <div>
+                    <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-text-muted">
+                      05 · Pages &amp; Books
+                    </span>
+                    <h2 className="mt-2 font-serif text-3xl font-semibold leading-tight text-text-primary">
+                      {stats.media.books} book{stats.media.books === 1 ? "" : "s"} completed.
+                    </h2>
+                    <p className="mt-1.5 text-xs text-text-secondary">
+                      {stats.media.booksInProgress > 0
+                        ? `${stats.media.booksInProgress} currently reading`
+                        : "Quiet chapters between busy days"}
+                      {stats.media.totalBookProgress > 0 && ` · ${stats.media.totalBookProgress.toLocaleString()} logged progress`}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-col gap-2.5">
+                    {stats.media.topBooks.length === 0 ? (
+                      <div className="rounded-2xl border border-border-subtle bg-bg-secondary/45 p-5 text-center text-xs text-text-muted">
+                        <BookOpen size={20} className="mx-auto mb-2 opacity-60" />
+                        No books logged in your library yet.
+                      </div>
+                    ) : (
+                      stats.media.topBooks.map((book) => (
+                        <div
+                          key={`book-${book.title}`}
+                          className="flex items-center gap-3 rounded-2xl border border-border-subtle bg-bg-secondary/50 p-2.5"
+                        >
+                          {isSafeImageUrl(book.coverImage) ? (
+                            <img
+                              src={book.coverImage!}
+                              alt={book.title}
+                              className="h-14 w-10 shrink-0 rounded-lg object-cover border border-border-subtle"
+                            />
+                          ) : (
+                            <div className="flex h-14 w-10 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-bg-card text-text-muted">
+                              <BookOpen size={15} />
+                            </div>
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <div className="truncate text-xs font-semibold text-text-primary">{book.title}</div>
+                            <div className="mt-0.5 font-mono text-[10px] uppercase text-text-muted">
+                              Book{book.year ? ` · ${book.year}` : ""}
+                            </div>
+                          </div>
+                          {book.rating !== null && (
+                            <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border-subtle bg-bg-card px-2 py-0.5 font-mono text-[10px] font-semibold text-text-primary">
+                              <Star size={10} style={{ color: accentB }} />
+                              {book.rating}
+                            </span>
+                          )}
+                        </div>
+                      ))
+                    )}
+                  </div>
+
+                  <p className="text-[13px] italic leading-relaxed text-text-secondary">
+                    “{customContent?.bookQuote ||
+                      "A good book is the quietest investment you can make."}”
+                  </p>
+                </div>
+              )}
+
+              {/* SLIDE 6: SUMMARY / PERSONA */}
+              {slideIdx === 6 && (
                 <div className="flex h-full flex-col justify-between py-2">
                   <div>
                     <div className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-bg-secondary/80 px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-widest text-text-secondary">
@@ -540,15 +622,15 @@ export const ContinuumWrappedModal: React.FC<ContinuumWrappedModalProps> = ({
                       </div>
                     </div>
                     <div>
-                      <span className="font-mono text-[9.5px] uppercase tracking-wider text-text-muted">Annual Subs</span>
+                      <span className="font-mono text-[9.5px] uppercase tracking-wider text-text-muted">Movies &amp; Shows</span>
                       <div className="mt-0.5 text-lg font-bold tabular-nums text-text-primary">
-                        {currency}{stats.annualSubCost.toLocaleString()}
+                        {stats.media.movies + stats.media.shows + stats.media.anime} finished
                       </div>
                     </div>
                     <div>
-                      <span className="font-mono text-[9.5px] uppercase tracking-wider text-text-muted">Completed</span>
+                      <span className="font-mono text-[9.5px] uppercase tracking-wider text-text-muted">Books Read</span>
                       <div className="mt-0.5 text-lg font-bold tabular-nums text-text-primary">
-                        {stats.media.totalCompleted} titles
+                        {stats.media.books} finished
                       </div>
                     </div>
                   </div>
