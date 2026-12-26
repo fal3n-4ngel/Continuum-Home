@@ -71,6 +71,7 @@ export interface AdminUser {
   email: string;
   displayName?: string | null;
   photoURL?: string | null;
+  aiOptOut?: boolean;
 }
 
 export async function listAllUsers(): Promise<AdminUser[]> {
@@ -103,7 +104,10 @@ export async function listAllUsers(): Promise<AdminUser[]> {
         const snap = prefSnaps[j];
         if (snap?.exists) {
           if (snap.data()?.deleted === true) continue;
-          activeUsers.push(chunk[j]!);
+          activeUsers.push({
+            ...chunk[j]!,
+            aiOptOut: snap.data()?.aiOptOut === true,
+          });
         } else {
           missingIndices.push(j);
         }
@@ -1493,6 +1497,31 @@ export async function adminSaveDailyRecommendation(
     .collection("recommendations")
     .doc(`${type}_${date}`)
     .set({ ...recommendation, expireAt });
+}
+
+export async function adminListRecentRecommendationTitles(
+  uid: string,
+  type: string
+): Promise<string[]> {
+  try {
+    const db = getAdminDb();
+    const snap = await db
+      .collection("users")
+      .doc(uid)
+      .collection("recommendations")
+      .limit(40)
+      .get();
+    const titles: string[] = [];
+    for (const doc of snap.docs) {
+      const data = doc.data();
+      if (data?.type === type && typeof data?.title === "string" && data.title.trim()) {
+        titles.push(data.title.trim());
+      }
+    }
+    return titles;
+  } catch {
+    return [];
+  }
 }
 
 export async function adminPurgeUserData(uid: string): Promise<void> {

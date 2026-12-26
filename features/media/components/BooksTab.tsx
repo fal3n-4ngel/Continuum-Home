@@ -224,7 +224,7 @@ export const BooksTab: React.FC<BooksTabProps> = ({
       });
   }, [idToken, aiOptOut]);
 
-  const logRecommendation = async (status: "completed" | "dropped") => {
+  const logRecommendation = async (status: "plan_to_watch" | "completed" | "dropped") => {
     if (!rec) return;
     setLogActionLoading(true);
     try {
@@ -239,6 +239,7 @@ export const BooksTab: React.FC<BooksTabProps> = ({
         coverImage: rec.coverImage || null,
         year: rec.releaseYear ? parseInt(rec.releaseYear, 10) : null,
         notes: `Author: ${rec.author}`,
+        ...(status === "completed" ? { completedAt: Date.now() } : {}),
       };
 
       const apiRes = await fetch("/api/watchlist", {
@@ -600,14 +601,22 @@ export const BooksTab: React.FC<BooksTabProps> = ({
                         </div>
                       </div>
                     ) : (
-                      <div className="grid grid-cols-2 gap-2">
+                      <div className="grid grid-cols-3 gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => logRecommendation("plan_to_watch")}
+                          disabled={logActionLoading}
+                          className="rounded-md border border-border-subtle bg-bg-card text-[11px] font-semibold text-text-primary py-2 hover:bg-bg-secondary cursor-pointer disabled:opacity-50"
+                        >
+                          + Plan
+                        </button>
                         <button
                           type="button"
                           onClick={() => setShowRatingSelector(true)}
                           disabled={logActionLoading}
                           className="rounded-md border border-text-primary bg-text-primary text-[11px] font-semibold text-bg-primary py-2 hover:opacity-90 cursor-pointer disabled:opacity-50 animate-[fadeIn_0.2s_ease]"
                         >
-                          Completed
+                          Done
                         </button>
                         <button
                           type="button"
@@ -615,7 +624,7 @@ export const BooksTab: React.FC<BooksTabProps> = ({
                           disabled={logActionLoading}
                           className="rounded-md border border-border-subtle bg-transparent text-[11px] font-semibold text-[#b3666b] dark:text-rose-400 py-2 hover:bg-[#fef2f2] dark:hover:bg-rose-950/30 hover:border-red-200 dark:hover:border-rose-800/40 cursor-pointer disabled:opacity-50"
                         >
-                          Dropped
+                          Drop
                         </button>
                       </div>
                     )}
