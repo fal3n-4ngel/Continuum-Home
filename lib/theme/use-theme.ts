@@ -6,7 +6,7 @@ import { safeLocalStorage } from '@/lib/utils/storage';
 
 export type CardRadiusOption = 'sharp' | 'subtle' | 'rounded' | 'soft';
 export type CardShadowOption = 'flat' | 'subtle' | 'elevated';
-export type HeadingFontOption = 'serif' | 'sans' | 'mono';
+export type HeadingFontOption = 'serif' | 'instrument' | 'sans' | 'space' | 'mono';
 
 const STORAGE_KEY = 'continuum_theme';
 const PREF_DARK_KEY = 'continuum_preferred_dark';
@@ -26,8 +26,10 @@ const RADIUS_MAP: Record<CardRadiusOption, { card: string; button: string }> = {
 };
 
 const FONT_MAP: Record<HeadingFontOption, string> = {
-  serif: "'Playfair Display', serif",
-  sans: "'Plus Jakarta Sans', sans-serif",
+  serif: "var(--font-playfair), 'Playfair Display', serif",
+  instrument: "var(--font-instrument), 'Instrument Serif', serif",
+  sans: "var(--font-jakarta), 'Plus Jakarta Sans', sans-serif",
+  space: "var(--font-space), 'Space Grotesk', sans-serif",
   mono: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
 };
 

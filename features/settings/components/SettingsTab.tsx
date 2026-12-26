@@ -93,10 +93,12 @@ const SHADOW_OPTIONS: { id: CardShadowOption; label: string; desc: string }[] = 
   { id: "elevated", label: "Elevated", desc: "Expressive ambient floating cards" },
 ];
 
-const FONT_OPTIONS: { id: HeadingFontOption; label: string; fontName: string; desc: string; sampleClass: string }[] = [
-  { id: "serif", label: "Editorial Serif", fontName: "Playfair Display", desc: "Literary, warm & distinguished (Default)", sampleClass: "font-serif italic" },
-  { id: "sans", label: "Modern Sans", fontName: "Plus Jakarta Sans", desc: "Crisp, clean & contemporary", sampleClass: "font-sans font-bold" },
-  { id: "mono", label: "Technical Mono", fontName: "Monospace", desc: "Precision, data-dense & analytical", sampleClass: "font-mono font-semibold" },
+const FONT_OPTIONS: { id: HeadingFontOption; label: string; fontName: string; desc: string; sampleClass: string; previewFont: string }[] = [
+  { id: "serif", label: "Editorial Serif", fontName: "Playfair Display", desc: "Literary, warm & distinguished (Default)", sampleClass: "italic", previewFont: "var(--font-playfair), 'Playfair Display', serif" },
+  { id: "instrument", label: "Display Serif", fontName: "Instrument Serif", desc: "Tall, crisp & modern editorial", sampleClass: "italic", previewFont: "var(--font-instrument), 'Instrument Serif', serif" },
+  { id: "sans", label: "Modern Sans", fontName: "Plus Jakarta Sans", desc: "Crisp, clean & contemporary", sampleClass: "font-bold", previewFont: "var(--font-jakarta), 'Plus Jakarta Sans', sans-serif" },
+  { id: "space", label: "Geometric Grotesk", fontName: "Space Grotesk", desc: "Architectural, bold & tech-forward", sampleClass: "font-bold", previewFont: "var(--font-space), 'Space Grotesk', sans-serif" },
+  { id: "mono", label: "Technical Mono", fontName: "Monospace", desc: "Precision, data-dense & analytical", sampleClass: "font-semibold", previewFont: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" },
 ];
 
 export const SettingsTab: React.FC<SettingsTabProps> = ({
@@ -466,7 +468,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
                 </h2>
               </div>
               <div className={CARD_BODY}>
-                <div className="grid grid-cols-3 gap-2 max-sm:grid-cols-1">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-sm:grid-cols-1">
                   {FONT_OPTIONS.map((opt) => {
                     const isCurrent = headingFont === opt.id;
                     return (
@@ -489,7 +491,10 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
                             </div>
                           )}
                         </div>
-                        <span className={`text-lg text-text-primary block pt-1 ${opt.sampleClass}`}>
+                        <span
+                          className={`text-lg text-text-primary block pt-1 ${opt.sampleClass}`}
+                          style={{ fontFamily: opt.previewFont }}
+                        >
                           Aa Bb 12
                         </span>
                         <span className="text-[9.5px] font-mono text-text-muted">{opt.fontName}</span>

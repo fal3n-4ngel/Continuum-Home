@@ -635,7 +635,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
     <div className="flex flex-col gap-6 animate-[fadeIn_0.4s_cubic-bezier(0.16,1,0.3,1)_forwards]">
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div>
-          <h1 className="hidden md:block text-2xl font-bold tracking-tight text-text-primary">Data Export & Reports</h1>
+          <h1 className="hidden md:block font-serif text-2xl font-bold tracking-tight text-text-primary">Data Export &amp; Reports</h1>
           <p className="hidden md:block mt-0.5 text-xs text-text-secondary">
             Filter, verify, and export your personal finance and media records into standard CSV format.
           </p>
