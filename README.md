@@ -1,4 +1,4 @@
-<h1 align="center">Continuum — One Dashboard. Everything You Track.</h1>
+<h1 align="center">Continuum — Unified Personal Finance &amp; Media Dashboard</h1>
 
 <p align="center">
   <a href="https://github.com/fal3n-4ngel/Continuum-Home/issues"><img src="https://img.shields.io/github/issues/fal3n-4ngel/Continuum-Home?color=fab387&labelColor=303446&style=for-the-badge" alt="Issues"></a>
@@ -10,29 +10,41 @@
 <img width="2073" height="1269" alt="Continuum Dashboard" src="https://github.com/user-attachments/assets/d1968d0b-ee2d-4375-8f60-a03bdd9c3521" />
 
 <p align="center">
-  <a href="https://continuum-home.vercel.app/"><strong>🚀 Try Continuum Live Demo</strong></a>
+  <a href="https://continuum-home.vercel.app/"><strong>Live Demo</strong></a> ·
+  <a href="docs/architecture.md"><strong>Architecture</strong></a> ·
+  <a href="docs/security.md"><strong>Security</strong></a> ·
+  <a href="docs/observability-and-ci.md"><strong>Observability &amp; CI</strong></a>
 </p>
 
 ---
 
-## What is Continuum?
+## Overview
 
-Continuum is a self-hostable personal dashboard for tracking daily expenses, financial health, investment portfolios, subscriptions, and media/book watchlists.
+**Continuum** is a self-hostable personal dashboard for tracking daily expenses, financial health, investment portfolios, recurring subscriptions, and media/book watchlists.
 
-It gives you a clean web dashboard for everyday tracking, backed by a **Model Context Protocol (MCP) server (`/api/mcp`)** and **OpenAPI 3.1 specification (`/api/openapi.json`)** so you can plug your data directly into ChatGPT Plugins, Claude Desktop, Cursor, Windsurf, or any MCP/OpenAPI-compatible AI assistant.
+Built with **Next.js 16**, **TypeScript (strict mode)**, **Firebase Auth & Firestore**, and **Upstash Redis**, it also exposes a native **Model Context Protocol (MCP) server (`/api/mcp`)** and **OpenAPI 3.1 specification (`/api/openapi.json`)** for seamless integration with Claude, ChatGPT, Cursor, Windsurf, and custom AI agents.
 
 ---
 
-## Features
+## Core Capabilities
 
-- **💸 Expenses**: Quick-log cash and card spending, filter by **Current / Previous Pay Period**, category, tag, or date range, export CSVs, and view category distribution & daily trends.
-- **🫀 Financial Health**: Target-driven daily/weekly safe spending limits, recurring-bill-aware cycle projections, salary history snapshotting (with optional retroactive overwrite), cash-on-hand reconciliation, and liquidity runway.
-- **💳 Subscriptions & Recurring Rules**: Track monthly/yearly subscriptions and recurring income, edit rules inline (name, amount, cycle, due date, category, auto-post), and auto-post due entries to your ledger.
-- **📈 Portfolio**: Multi-asset tracker for stocks, mutual funds (live NAV via AMFI), SIPs, gold, fixed deposits, and crypto.
-- **🎬 Watchlist & 📚 Books**: Unified tracking for movies, TV shows, anime, and books with Trakt, TMDB, AniList, Letterboxd, and Goodreads RSS sync plus OpenLibrary covers.
-- **🤖 Universal MCP & ChatGPT Plugin**: Connect `/api/mcp` via OAuth 2.0 (RFC 8414 + Dynamic Client Registration) or Bearer API key to ChatGPT Plugins, Claude, Cursor, or custom AI agents (`/assistant/plugin` setup guide; legacy Custom GPTs deprecated ahead of Dec 11, 2026).
-- **🎨 14 Themes & Digest Emails**: Light, dark, and curated color themes with customizable geometry/typography, plus mobile-friendly weekly/monthly expense, renewal, and portfolio close emails.
-- **🔐 Post-Quantum Resistant Encryption**: Financial records, holdings, and BigQuery/Monolith audit payloads are encrypted at rest with **AES-256-GCM** (`v2:` HKDF-SHA-512, providing ~128-bit post-quantum security against Grover's algorithm) using your own master key, with `ENCRYPTION_KEY_PREVIOUS` key-rotation support.
+- **Expenses & Shared Splits** — Log cash and card spending, filter by current/previous pay cycle, category, tag, or date range, split expenses with friends, export CSVs, and inspect category/trend breakdowns.
+- **Financial Health** — Target-driven daily/weekly safe-spend limits, recurring-bill-aware cycle projections, salary history snapshotting, cash-on-hand reconciliation, and liquidity runway metrics.
+- **Subscriptions & Recurring Rules** — Track monthly/yearly subscriptions and recurring income, manage family-plan shares, and auto-post due entries to your ledger.
+- **Portfolio Tracking** — Multi-asset portfolio tracker for equities, Indian mutual funds (live AMFI NAV), SIPs, gold, fixed deposits, and crypto.
+- **Watchlist & Books** — Unified tracking for movies, TV shows, anime, manga, and books with Trakt, TMDB, AniList, Letterboxd, and Goodreads RSS/CSV sync plus AI recommendations.
+- **MCP & OAuth 2.0 Integration** — Connect `/api/mcp` via OAuth 2.0 (RFC 8414 + Dynamic Client Registration + PKCE) or Bearer API key (`/assistant/plugin`).
+- **Themes & Digest Emails** — 14 curated themes, configurable typography/geometry, and responsive weekly/monthly expense, renewal, and portfolio close digests via Resend.
+
+---
+
+## Engineering & Security Highlights
+
+- **Zero-Privilege Data Plane** — User-facing API routes and repositories (`app/api/(core)/**`, `lib/firebase/repositories/**`) forward the caller's Firebase ID token to the Firestore REST API rather than using elevated Admin credentials.
+- **Authenticated Encryption at Rest** — Sensitive financial records, holdings, and telemetry payloads are encrypted with **AES-256-GCM** (`v2:` HKDF-SHA-512) with fail-closed key validation and zero-downtime key rotation (`ENCRYPTION_KEY_PREVIOUS`).
+- **Observability & Quality Gates** — Instrumented with Sentry (`@sentry/nextjs`), severity-routed Discord incident/cron alerts, SonarQube Cloud (OIDC + Vitest LCOV coverage), CodeQL, and Playwright E2E verification.
+
+See the [Documentation](#documentation) section below for full specifications.
 
 ---
 
@@ -48,17 +60,13 @@ npm ci
 
 ### 2. Configure Environment
 
-Copy the example environment file:
 ```bash
 cp .env.example .env.local
-```
-
-Generate a 256-bit encryption key:
-```bash
 openssl rand -base64 32
 ```
 
-Add your Firebase configuration and generated encryption key to `.env.local`:
+Populate `.env.local` with your Firebase config and generated 256-bit `ENCRYPTION_KEY`:
+
 ```env
 FIREBASE_CONFIG={"apiKey":"...","authDomain":"...","projectId":"..."}
 ENCRYPTION_KEY="<output-from-openssl-rand-base64-32>"
@@ -66,39 +74,40 @@ ENCRYPTION_KEY="<output-from-openssl-rand-base64-32>"
 # ENCRYPTION_KEY_PREVIOUS="<previous-key>"
 ```
 
-Deploy Firestore security rules and index overrides:
+Validate configuration and deploy Firestore security rules & indexes:
+
 ```bash
+npm run verify:config
 firebase login
 firebase use <your-project-id>
 firebase deploy --only firestore:rules,firestore:indexes
 ```
 
-### 3. Run
+### 3. Run & Verify
 
 ```bash
-# Development
-npm run dev
-
-# Run tests
-npm test
-
-# Production build
-npm run build
-npm run start
+npm run dev          # Development server
+npm run lint         # ESLint
+npm test             # Vitest unit, security & API suites
+npm run test:e2e     # Playwright end-to-end tests
+npm run build        # Production build
+npm run start        # Production server
 ```
 
 ---
 
 ## Documentation
 
-- **[System Architecture](docs/architecture.md)** — Topology, multi-tenant isolation, caching, and threat model.
-- **[Security & Encryption](docs/security.md)** — Cryptographic details, authentication flow, and token boundaries.
-- **[Database Schema](docs/firebase-schema.md)** — Subcollections, data models, and migration utilities.
-- **[AI Agent & MCP Setup](docs/custom-agent-instructions.md)** — ChatGPT MCP Plugin (`/assistant/plugin`), OAuth 2.0, and agent instructions.
+- **[System Architecture](docs/architecture.md)** — Topology, multi-tenant isolation, caching, and data flow.
+- **[Security & Encryption](docs/security.md)** — Cryptographic specification (`v2:` AES-256-GCM), authentication boundaries, and key rotation.
+- **[Threat Model](docs/threat-model.md)** — Attack vectors, trust boundaries, and mitigations.
+- **[Observability, Quality & CI/CD](docs/observability-and-ci.md)** — Sentry error tracking, Discord severity alerting, SonarQube Cloud (OIDC + LCOV), and CI/CD pipelines.
+- **[Database Schema](docs/firebase-schema.md)** — Firestore subcollections, data models, and migration utilities.
+- **[AI Agent & MCP Setup](docs/custom-agent-instructions.md)** — MCP Plugin (`/assistant/plugin`), OAuth 2.0, and agent instructions.
 
 ---
 
-## 👥 Contributors
+## Contributors
 
 <table>
 <tr>
@@ -114,18 +123,12 @@ npm run start
 
 ## License
 
-This project is open-source under the [MIT License](LICENSE). Contributions are welcome—see [CONTRIBUTING.md](CONTRIBUTING.md).
+Open-source under the [MIT License](LICENSE). Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ---
 
-## 📝 Author's Note
+## About & Support
 
-> Well, it's been a while since I worked on any public projects—mostly coz I rarely get time after work, and even when I do, it's usually personal APIs or portfolio updates.
->
-> I already had a system to track my expenses and movies via my personal API, which I enhanced when ChatGPT released Custom GPTs so I could add stuff directly via chat (use AI without paying for an API). Instead of putting AI inside my API, I put my API inside AI (sounded cool in my head).
->
-> Anyway, a friend saw it and wanted it too, so rather than handing over my personal API collection, I decided to build a proper dashboard instead. Most of new UI themes and stuff are built with Antigravity on top of my legacy dashboard, but I did put a lot of effort and time into the core logic and flows.. so no worries , if something breaks or screws up it's totally on me.
->
-> Hosting a custom GPT is kinda costly, so please do sponsor me via the button below  :)
+Continuum started as a personal API for tracking expenses and media through AI assistants ("putting my API inside AI, rather than AI inside my API") and evolved into a full-featured, privacy-first personal dashboard.
 
 <a href="https://www.buymeacoffee.com/fal3n-4ngel" target="_blank"><img src="https://www.buymeacoffee.com/assets/img/custom_images/orange_img.png" alt="Buy Me A Coffee" style="height: 41px !important;width: 174px !important;box-shadow: 0px 3px 2px 0px rgba(190, 190, 190, 0.5) !important;-webkit-box-shadow: 0px 3px 2px 0px rgba(190, 190, 190, 0.5) !important;" ></a>
