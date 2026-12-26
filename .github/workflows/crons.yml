@@ -1,0 +1,86 @@
+name: Scheduled Crons
+
+on:
+  schedule:
+    # 02:00 UTC (7:30 AM IST) daily — Recommendations
+    - cron: '0 2 * * *'
+    # 03:00 UTC (8:30 AM IST) daily — Subscription Alerts
+    - cron: '0 3 * * *'
+    # 12:00 UTC (5:30 PM IST) Mon-Fri — Portfolio Close
+    - cron: '0 12 * * 1-5'
+    # 04:00 UTC (9:30 AM IST) Sunday — Weekly Expense Summary
+    - cron: '0 4 * * 0'
+    # 04:30 UTC (10:00 AM IST) day 1 of month — Monthly Expense Summary
+    - cron: '30 4 1 * *'
+  workflow_dispatch:
+    inputs:
+      job:
+        description: 'Cron job to trigger'
+        required: true
+        type: choice
+        default: recommendations
+        options:
+          - recommendations
+          - subscriptions
+          - portfolio
+          - expenses_weekly
+          - expenses_monthly
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cron-${{ github.event.schedule || inputs.job || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    outputs:
+      endpoint: ${{ steps.map.outputs.endpoint }}
+      job_name: ${{ steps.map.outputs.job_name }}
+    steps:
+      - name: Map schedule or input to cron endpoint
+        id: map
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
+          MANUAL_JOB: ${{ inputs.job }}
+        run: |
+          case "${MANUAL_JOB:-$SCHEDULE}" in
+            "0 2 * * *"|recommendations)
+              echo "endpoint=/api/cron/recommendations" >> "$GITHUB_OUTPUT"
+              echo "job_name=Daily Recommendations" >> "$GITHUB_OUTPUT"
+              ;;
+            "0 3 * * *"|subscriptions)
+              echo "endpoint=/api/cron/subscriptions" >> "$GITHUB_OUTPUT"
+              echo "job_name=Daily Subscription Alerts" >> "$GITHUB_OUTPUT"
+              ;;
+            "0 12 * * 1-5"|portfolio)
+              echo "endpoint=/api/cron/portfolio" >> "$GITHUB_OUTPUT"
+              echo "job_name=Daily Portfolio Close" >> "$GITHUB_OUTPUT"
+              ;;
+            "0 4 * * 0"|expenses_weekly)
+              echo "endpoint=/api/cron/expenses?period=weekly" >> "$GITHUB_OUTPUT"
+              echo "job_name=Weekly Expense Summary" >> "$GITHUB_OUTPUT"
+              ;;
+            "30 4 1 * *"|expenses_monthly)
+              echo "endpoint=/api/cron/expenses?period=monthly" >> "$GITHUB_OUTPUT"
+              echo "job_name=Monthly Expense Summary" >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo "Unknown cron schedule or job: ${MANUAL_JOB:-$SCHEDULE}" >&2
+              exit 1
+              ;;
+          esac
+
+  trigger-cron:
+    needs: resolve
+    uses: ./.github/workflows/shared-cron-action.yml
+    with:
+      endpoint: ${{ needs.resolve.outputs.endpoint }}
+      job_name: ${{ needs.resolve.outputs.job_name }}
+    secrets:
+      APP_URL: ${{ secrets.APP_URL }}
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_CRONS_WEBHOOK_URL || secrets.DISCORD_WEBHOOK_URL }}
+      DISCORD_ALERT_PING: ${{ secrets.DISCORD_ALERT_PING }}

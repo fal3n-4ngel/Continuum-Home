@@ -24,6 +24,8 @@ on:
         required: true
       DISCORD_WEBHOOK_URL:
         required: false
+      DISCORD_ALERT_PING:
+        required: false
 
 # contents: read is needed to resolve the local reusable workflow the alert
 # job calls; the cron trigger itself needs no repo access.
@@ -58,8 +60,8 @@ jobs:
             exit 1
           fi
 
-          # --max-time is generous because the recommendations cron throttles
-          # itself against Gemini's free tier and legitimately runs for minutes.
+          # --max-time is generous because user-facing crons (e.g. recommendations,
+          # portfolio) process multiple users and external APIs.
           HTTP_CODE=$(curl -sS -L -X "${METHOD}" "${APP_URL}${ENDPOINT}" \
             -H "Authorization: Bearer ${CRON_SECRET}" \
             --max-time 900 \
@@ -93,7 +95,8 @@ jobs:
     if: always() && (needs.trigger-cron.result == 'failure' || needs.trigger-cron.result == 'cancelled')
     uses: ./.github/workflows/discord-notify.yml
     with:
-      title: "🚨 Cron Workflow Failed: ${{ inputs.job_name != '' && inputs.job_name || inputs.endpoint }}"
+      title: "🚨 [SEV-1] Cron Workflow Failed: ${{ inputs.job_name != '' && inputs.job_name || inputs.endpoint }}"
       description: ${{ needs.trigger-cron.outputs.failure_detail != '' && needs.trigger-cron.outputs.failure_detail || 'Cron endpoint trigger failed or timed out. Check GitHub Actions run logs for details.' }}
     secrets:
       DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+      DISCORD_ALERT_PING: ${{ secrets.DISCORD_ALERT_PING }}

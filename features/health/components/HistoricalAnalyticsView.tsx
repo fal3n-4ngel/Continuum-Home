@@ -479,7 +479,7 @@ export const HistoricalAnalyticsView: React.FC<HistoricalAnalyticsViewProps> = (
         <div className="flex flex-col gap-6 rounded-card border border-border-subtle bg-bg-card p-5 md:p-6 shadow-subtle">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border-subtle/60 pb-4">
             <div className="flex items-center flex-wrap gap-2">
-              <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-text-primary leading-snug">
+              <h2 className="font-serif text-xl sm:text-2xl font-bold tracking-tight text-text-primary leading-snug">
                 {currentSelection.fullLabel}
               </h2>
               {currentSelection.isCurrent && (

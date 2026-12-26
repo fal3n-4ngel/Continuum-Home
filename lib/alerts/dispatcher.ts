@@ -27,6 +27,14 @@ export function resolveWebhookUrl(channel: AlertChannel): string | null {
       null
     );
   }
+  if (channel === "crons") {
+    return (
+      process.env.DISCORD_CRONS_WEBHOOK_URL ||
+      process.env.DISCORD_ALERTS_WEBHOOK_URL ||
+      process.env.DISCORD_WEBHOOK_URL ||
+      null
+    );
+  }
   return (
     process.env.DISCORD_ALERTS_WEBHOOK_URL ||
     process.env.DISCORD_WEBHOOK_URL ||
@@ -37,6 +45,7 @@ export function resolveWebhookUrl(channel: AlertChannel): string | null {
 export interface PostEmbedOptions {
   username?: string;
   avatarUrl?: string;
+  ping?: boolean;
 }
 
 export async function postDiscordEmbed(
@@ -63,11 +72,21 @@ export async function postDiscordEmbed(
   }
 
   const defaultUsername =
-    channel === "admin" || channel === "events" ? "Continuum Admin" : "Continuum Alerts";
+    channel === "admin" || channel === "events"
+      ? "Continuum Admin"
+      : channel === "crons"
+      ? "Continuum Crons"
+      : "Continuum Alerts";
   const body: Record<string, unknown> = {
     username: options?.username || defaultUsername,
     embeds: [safeEmbed],
   };
+  const rawPing = process.env.DISCORD_ALERT_PING?.trim();
+  const pingTarget = rawPing && /^\d+$/.test(rawPing) ? `<@&${rawPing}>` : rawPing;
+  if (options?.ping && pingTarget) {
+    body.content = clamp(pingTarget, 200);
+    body.allowed_mentions = { parse: ["roles", "users"] };
+  }
   if (options?.avatarUrl) {
     body.avatar_url = options.avatarUrl;
   }

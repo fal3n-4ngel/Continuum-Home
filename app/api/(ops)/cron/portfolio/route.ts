@@ -1,16 +1,16 @@
-import { NextRequest, NextResponse } from "next/server";
-import { listAllUsers, adminGetPortfolio, adminUpdatePortfolioValuationHistory, adminGetEmailSubscriptions, type AdminUser } from "@/lib/firebase/firebase-admin";
+import { NextResponse } from "next/server";
+import { adminGetPortfolio, adminUpdatePortfolioValuationHistory, adminGetEmailSubscriptions, type AdminUser } from "@/lib/firebase/firebase-admin";
 import { createPriceFetcher, getUsdToInrRate, type PriceFetcher } from "@/lib/finance";
 import { getEffectiveAmount } from "@/lib/finance";
-import { hasCronBeenSentToday, markCronAsSentToday } from "@/lib/cron";
+import { hasCronBeenSentToday, markCronAsSentToday, runUserCron } from "@/lib/cron";
 import { getIstDateString } from "@/lib/utils";
-import { reportCronFailures, type CronUserResult } from "@/lib/cron";
 import { withCron } from "@/lib/utils/route-handlers";
 import { buildUnsubscribeUrl } from "@/lib/auth";
 import { buildPortfolioEmail } from "@/emails/templates/portfolio";
 import { env, resolveEmailRecipient } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 300;
 
 type ProcessResult = { sent: false; reason: string } | { sent: true; valuation: number; pnl: number };
 
@@ -160,25 +160,21 @@ export const POST = withCron(
   "portfolio",
   async (req) => {
     const force = req.nextUrl.searchParams.get("force") === "true";
-    const users = await listAllUsers();
     const usdToInr = await getUsdToInrRate();
     const fetchPrice = createPriceFetcher();
 
-    const results: CronUserResult[] = [];
-    for (const user of users) {
-      try {
-        const outcome = await processUser(user, usdToInr, env.RESEND_API_KEY, fetchPrice, force);
-        results.push({ uid: user.uid, email: user.email, sent: outcome.sent, reason: outcome.sent ? undefined : outcome.reason });
-      } catch (err) {
-        console.error(`Error in cron/portfolio for uid ${user.uid}:`, err);
-        results.push({ uid: user.uid, email: user.email, sent: false, error: err instanceof Error ? err.message : "Unknown error" });
-      }
-    }
+    const summary = await runUserCron(
+      "portfolio",
+      (user) => processUser(user, usdToInr, env.RESEND_API_KEY, fetchPrice, force)
+    );
 
-    reportCronFailures("portfolio", results);
-
-    const sentCount = results.filter((r) => r.sent).length;
-    return NextResponse.json({ success: true, usersProcessed: users.length, emailsSent: sentCount, results });
+    return NextResponse.json({
+      success: true,
+      usersProcessed: summary.usersProcessed,
+      emailsSent: summary.sentCount,
+      durationMs: summary.durationMs,
+      results: summary.results,
+    });
   },
   { requireResend: true }
 );

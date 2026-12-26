@@ -407,7 +407,7 @@ export const SubscriptionsTab: React.FC<SubscriptionsTabProps> = ({
 
   return (
     <div className="flex flex-col gap-5 animate-[fadeIn_0.4s_cubic-bezier(0.16,1,0.3,1)_forwards]">
-      <h1 className="hidden md:block text-2xl font-bold tracking-tight text-text-primary">Active Subscriptions</h1>
+      <h1 className="hidden md:block font-serif text-2xl font-bold tracking-tight text-text-primary">Active Subscriptions</h1>
       <div className="rounded-card border border-border-subtle bg-bg-card p-4 md:p-5 shadow-subtle">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>

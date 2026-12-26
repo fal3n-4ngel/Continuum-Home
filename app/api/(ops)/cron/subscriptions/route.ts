@@ -1,7 +1,6 @@
 import { createHash } from "crypto";
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import {
-  listAllUsers,
   adminListSubscriptions,
   adminGetEmailSubscriptions,
   adminCreateIdempotentExpense,
@@ -13,9 +12,8 @@ import {
   type AdminUser,
 } from "@/lib/firebase/firebase-admin";
 import { collectDueBillingDates, buildRecurringExpenseEntry } from "@/lib/finance";
-import { hasCronBeenSentToday, markCronAsSentToday } from "@/lib/cron";
+import { hasCronBeenSentToday, markCronAsSentToday, runUserCron } from "@/lib/cron";
 import { getIstDateString } from "@/lib/utils";
-import { reportCronFailures, type CronUserResult } from "@/lib/cron";
 import { withCron } from "@/lib/utils/route-handlers";
 import { buildUnsubscribeUrl, buildGuestUnsubscribeUrl } from "@/lib/auth";
 import { buildSubscriptionsEmail, buildFamilyMemberSubscriptionEmail } from "@/emails/templates/subscriptions";
@@ -23,6 +21,7 @@ import { env } from "@/lib/utils";
 import { sendResendEmail } from "@/lib/email/resend";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 300;
 
 type ProcessResult = { sent: false; reason: string; familyEmailsSent?: number } | { sent: true; emailed: number; familyEmailsSent: number };
 
@@ -236,23 +235,19 @@ export const POST = withCron(
   "subscriptions",
   async (req) => {
     const force = req.nextUrl.searchParams.get("force") === "true";
-    const users = await listAllUsers();
 
-    const results: CronUserResult[] = [];
-    for (const user of users) {
-      try {
-        const outcome = await processUser(user, env.RESEND_API_KEY, force);
-        results.push({ uid: user.uid, email: user.email, sent: outcome.sent, reason: outcome.sent ? undefined : outcome.reason });
-      } catch (err) {
-        console.error(`Error in cron/subscriptions for uid ${user.uid}:`, err);
-        results.push({ uid: user.uid, email: user.email, sent: false, error: err instanceof Error ? err.message : "Unknown error" });
-      }
-    }
+    const summary = await runUserCron(
+      "subscriptions",
+      (user) => processUser(user, env.RESEND_API_KEY, force)
+    );
 
-    reportCronFailures("subscriptions", results);
-
-    const sentCount = results.filter((r) => r.sent).length;
-    return NextResponse.json({ success: true, usersProcessed: users.length, emailsSent: sentCount, results });
+    return NextResponse.json({
+      success: true,
+      usersProcessed: summary.usersProcessed,
+      emailsSent: summary.sentCount,
+      durationMs: summary.durationMs,
+      results: summary.results,
+    });
   },
   { requireResend: true }
 );

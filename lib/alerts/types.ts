@@ -1,4 +1,5 @@
-export type AlertChannel = "alerts" | "admin" | "events";
+export type AlertChannel = "alerts" | "admin" | "events" | "crons";
+export type AlertSeverity = "SEV-1" | "SEV-2" | "SEV-3" | "SEV-4";
 
 export interface DiscordEmbedField {
   name: string;
@@ -33,6 +34,7 @@ export interface ErrorNoticeOptions {
   context: string;
   error: unknown;
   status?: number;
+  severity?: AlertSeverity;
   userId?: string | null;
   userEmail?: string | null;
   extraFields?: Record<string, string>;

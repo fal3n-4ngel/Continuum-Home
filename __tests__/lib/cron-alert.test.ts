@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { reportCronFailures, reportCronAbort, type CronUserResult } from "@/lib/cron";
+import { reportCronFailures, reportCronAbort, reportCronSummary, type CronUserResult } from "@/lib/cron";
 
 const { pending } = vi.hoisted(() => ({ pending: [] as Promise<unknown>[] }));
 vi.mock("@vercel/functions", () => ({
@@ -120,5 +120,55 @@ describe("cron alerting", () => {
     reportCronFailures("portfolio", [{ uid: "a", email: "a@x.com", sent: false, error: "boom" }]);
 
     await expect(flush()).resolves.not.toThrow();
+  });
+
+  it("posts a green summary embed with counts and skip breakdown on success", async () => {
+    const results: CronUserResult[] = [
+      { uid: "a", email: "a@x.com", sent: true },
+      { uid: "b", email: "b@x.com", sent: false, reason: "deduplicated" },
+      { uid: "c", email: "c@x.com", sent: false, reason: "deduplicated" },
+    ];
+
+    reportCronSummary("recommendations", results, 1450);
+    await flush();
+
+    expect(fetchSpy).toHaveBeenCalledOnce();
+    const embed = lastPayload(fetchSpy).embeds[0];
+    expect(embed.title).toContain("Cron Completed: recommendations");
+    const fields = Object.fromEntries(embed.fields.map((f: any) => [f.name, f.value]));
+    expect(fields.Processed).toBe("3");
+    expect(fields["Sent / Updated"]).toBe("1");
+    expect(fields.Skipped).toBe("2");
+    expect(fields.Failed).toBe("0 / 3");
+    expect(fields.Duration).toBe("1.4s");
+    expect(fields["Skip Breakdown"]).toContain("deduplicated (2)");
+  });
+
+  it("posts a partial failure summary embed with errors", async () => {
+    const results: CronUserResult[] = [
+      { uid: "a", email: "a@x.com", sent: true },
+      { uid: "b", email: "b@x.com", sent: false, error: "timeout" },
+    ];
+
+    reportCronSummary("portfolio", results, 420);
+    await flush();
+
+    expect(fetchSpy).toHaveBeenCalledOnce();
+    const embed = lastPayload(fetchSpy).embeds[0];
+    expect(embed.title).toContain("Cron Partial: portfolio");
+    const fields = Object.fromEntries(embed.fields.map((f: any) => [f.name, f.value]));
+    expect(fields.Duration).toBe("420ms");
+    expect(fields.Errors).toContain("b@x.com: timeout");
+  });
+
+  it("prefers DISCORD_CRONS_WEBHOOK_URL when configured", async () => {
+    process.env.DISCORD_CRONS_WEBHOOK_URL = "https://discord.test/crons-webhook";
+
+    reportCronSummary("subscriptions", [{ uid: "a", email: "a@x.com", sent: true }], 100);
+    await flush();
+    delete process.env.DISCORD_CRONS_WEBHOOK_URL;
+
+    expect(fetchSpy).toHaveBeenCalledOnce();
+    expect(fetchSpy.mock.calls[0]?.[0]).toBe("https://discord.test/crons-webhook");
   });
 });

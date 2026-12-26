@@ -25,6 +25,8 @@ on:
       # step below) rather than erroring when the secret isn't configured.
       DISCORD_WEBHOOK_URL:
         required: false
+      DISCORD_ALERT_PING:
+        required: false
 
 permissions: {}
 
@@ -35,6 +37,7 @@ jobs:
       - name: Post to Discord
         env:
           WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          ALERT_PING: ${{ secrets.DISCORD_ALERT_PING }}
           TITLE: ${{ inputs.title }}
           DESCRIPTION: ${{ inputs.description }}
           COLOR: ${{ inputs.color }}
@@ -52,9 +55,13 @@ jobs:
             --arg title "$TITLE" \
             --arg description "$DESCRIPTION" \
             --arg run_url "$RUN_URL" \
+            --arg ping "${ALERT_PING:-}" \
             --argjson color "$COLOR" \
-            '{
+            '($ping | if test("^[0-9]+$") then "<@&\(.)>" else . end) as $resolved_ping |
+            {
               username: "Continuum Alerts",
+              content: (if $resolved_ping == "" then null else $resolved_ping end),
+              allowed_mentions: (if $resolved_ping == "" then null else { parse: ["roles", "users"] } end),
               embeds: [{
                 title: $title,
                 description: (if $description == "" then null else $description end),
