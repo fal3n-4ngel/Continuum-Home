@@ -179,6 +179,25 @@ describe("Alerts Subsystem — Multi-Channel Webhook Routing", () => {
 
       expect(fetchSpy).not.toHaveBeenCalled();
     });
+
+    it("pings DISCORD_ALERT_PING on SEV-1/SEV-2 and stays quiet on SEV-3/SEV-4", async () => {
+      process.env.DISCORD_ALERT_PING = "<@&999888777>";
+
+      notifyError({ context: "POST /api/core", error: new Error("DB down"), status: 503 });
+      await flush();
+      let call = lastCall(fetchSpy)!;
+      expect(call.body.content).toBe("<@&999888777>");
+      expect(call.body.allowed_mentions).toEqual({ parse: ["roles", "users"] });
+      expect(call.body.embeds[0].title).toContain("[SEV-1]");
+
+      notifyError({ context: "POST /api/rate", error: new Error("Rate limited"), status: 429 });
+      await flush();
+      call = lastCall(fetchSpy)!;
+      expect(call.body.content).toBeUndefined();
+      expect(call.body.embeds[0].title).toContain("[SEV-3]");
+
+      delete process.env.DISCORD_ALERT_PING;
+    });
   });
 
   describe("Events & Admin Lifecycle: Event Notifiers", () => {

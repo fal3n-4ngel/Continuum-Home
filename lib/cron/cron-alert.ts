@@ -23,13 +23,15 @@ export function reportCronFailures(job: string, results: CronUserResult[]): void
   if (failures.length === 0) return;
 
   const isTotalFailure = failures.length === results.length;
+  const severity = isTotalFailure ? "SEV-1" : "SEV-2";
 
   waitUntil(
     postDiscordEmbed(
       {
-        title: `${isTotalFailure ? "🚨" : "⚠️"} Cron Failures: ${job}`,
+        title: `${isTotalFailure ? "🚨" : "⚠️"} [${severity}] Cron Failures: ${job}`,
         color: isTotalFailure ? DISCORD_RED : DISCORD_ORANGE,
         fields: [
+          { name: "Severity", value: severity, inline: true },
           { name: "Job", value: job, inline: true },
           { name: "Failed", value: `${failures.length} / ${results.length}`, inline: true },
           { name: "Errors", value: formatFailures(failures) },
@@ -40,7 +42,8 @@ export function reportCronFailures(job: string, results: CronUserResult[]): void
             : "Continuum System • Partial cron failure",
         },
       },
-      "crons"
+      "crons",
+      { ping: true }
     )
   );
 }
@@ -49,15 +52,17 @@ export function reportCronAbort(job: string, reason: string): void {
   waitUntil(
     postDiscordEmbed(
       {
-        title: `🚨 Cron Aborted: ${job}`,
+        title: `🚨 [SEV-1] Cron Aborted: ${job}`,
         color: DISCORD_RED,
         fields: [
+          { name: "Severity", value: "SEV-1", inline: true },
           { name: "Job", value: job, inline: true },
           { name: "Reason", value: reason },
         ],
         footer: { text: "Continuum System • Cron could not run" },
       },
-      "crons"
+      "crons",
+      { ping: true }
     )
   );
 }
@@ -89,10 +94,11 @@ export function reportCronSummary(
   const isTotalFailure = hasFailures && failures.length === results.length;
   const durationLabel = durationMs >= 1000 ? `${(durationMs / 1000).toFixed(1)}s` : `${durationMs}ms`;
 
+  const severity = isTotalFailure ? "SEV-1" : hasFailures ? "SEV-2" : null;
   const title = isTotalFailure
-    ? `🚨 Cron Failed: ${job}`
+    ? `🚨 [SEV-1] Cron Failed: ${job}`
     : hasFailures
-    ? `⚠️ Cron Partial: ${job}`
+    ? `⚠️ [SEV-2] Cron Partial: ${job}`
     : `✅ Cron Completed: ${job}`;
 
   const color = isTotalFailure
@@ -102,6 +108,7 @@ export function reportCronSummary(
     : DISCORD_GREEN;
 
   const fields: { name: string; value: string; inline?: boolean }[] = [
+    ...(severity ? [{ name: "Severity", value: severity, inline: true }] : []),
     { name: "Job", value: job, inline: true },
     { name: "Duration", value: durationLabel, inline: true },
     { name: "Processed", value: String(results.length), inline: true },
@@ -131,7 +138,8 @@ export function reportCronSummary(
             : "Continuum System • Cron run tracked",
         },
       },
-      "crons"
+      "crons",
+      { ping: hasFailures }
     )
   );
 }

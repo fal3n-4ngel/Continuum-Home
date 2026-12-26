@@ -45,6 +45,7 @@ export function resolveWebhookUrl(channel: AlertChannel): string | null {
 export interface PostEmbedOptions {
   username?: string;
   avatarUrl?: string;
+  ping?: boolean;
 }
 
 export async function postDiscordEmbed(
@@ -80,6 +81,11 @@ export async function postDiscordEmbed(
     username: options?.username || defaultUsername,
     embeds: [safeEmbed],
   };
+  const pingTarget = process.env.DISCORD_ALERT_PING?.trim();
+  if (options?.ping && pingTarget) {
+    body.content = clamp(pingTarget, 200);
+    body.allowed_mentions = { parse: ["roles", "users"] };
+  }
   if (options?.avatarUrl) {
     body.avatar_url = options.avatarUrl;
   }

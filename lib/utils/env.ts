@@ -97,6 +97,9 @@ export const env = {
       ""
     );
   },
+  get DISCORD_ALERT_PING(): string {
+    return process.env.DISCORD_ALERT_PING || "";
+  },
   get DISCORD_ADMIN_WEBHOOK_URL(): string {
     return (
       process.env.DISCORD_ADMIN_WEBHOOK_URL ||
