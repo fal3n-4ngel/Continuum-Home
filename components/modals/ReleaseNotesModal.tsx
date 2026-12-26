@@ -57,6 +57,7 @@ export const ReleaseNotesModal: React.FC<ReleaseNotesModalProps> = ({
       onClick={onClose}
     >
       <div
+        role="presentation"
         className="flex max-h-[88vh] w-full md:max-w-[560px] flex-col overflow-hidden rounded-t-[20px] md:rounded-[20px] border border-border-subtle bg-bg-card shadow-2xl apple-modal-spring pb-[env(safe-area-inset-bottom)] md:pb-0"
         onClick={(e) => e.stopPropagation()}
       >

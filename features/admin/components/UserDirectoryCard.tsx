@@ -54,7 +54,7 @@ export const UserDirectoryCard: React.FC<UserDirectoryCardProps> = ({ getHeaders
   );
 
   useEffect(() => {
-    fetchUsers("");
+    void fetchUsers("");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -101,7 +101,7 @@ export const UserDirectoryCard: React.FC<UserDirectoryCardProps> = ({ getHeaders
   };
 
   const handleCopyUid = (uid: string) => {
-    navigator.clipboard.writeText(uid);
+    navigator.clipboard.writeText(uid).catch(() => {});
     setCopiedUid(true);
     setTimeout(() => setCopiedUid(false), 1600);
   };
@@ -123,7 +123,7 @@ export const UserDirectoryCard: React.FC<UserDirectoryCardProps> = ({ getHeaders
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            fetchUsers(query);
+            void fetchUsers(query);
           }}
           className="flex flex-wrap items-center gap-2 max-sm:w-full"
         >

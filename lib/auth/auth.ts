@@ -8,6 +8,7 @@ import { redis } from "@/lib/utils";
 export interface AuthedUser {
   uid: string;
   email: string | null;
+  emailVerified?: boolean;
   displayName: string | null;
 }
 
@@ -104,6 +105,7 @@ export async function verifyIdToken(config: FirebaseWebConfig, idToken: string):
   const user: AuthedUser = {
     uid: account.localId,
     email: account.email || null,
+    emailVerified: Boolean(account.emailVerified),
     displayName: account.displayName || null,
   };
   await cacheSet(cacheKey, user, TOKEN_CACHE_TTL);

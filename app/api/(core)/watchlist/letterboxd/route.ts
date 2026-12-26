@@ -35,8 +35,8 @@ export async function GET(req: NextRequest) {
         const ratingMatch = item.match(/<letterboxd:memberRating>([\d.]+)<\/letterboxd:memberRating>/);
 
         const title = titleMatch ? titleMatch[1].trim() : null;
-        const year = yearMatch ? parseInt(yearMatch[1], 10) : null;
-        const rating = ratingMatch ? parseFloat(ratingMatch[1]) * 2 : null;
+        const year = yearMatch ? Number.parseInt(yearMatch[1], 10) : null;
+        const rating = ratingMatch ? Number.parseFloat(ratingMatch[1]) * 2 : null;
 
         return {
           title,

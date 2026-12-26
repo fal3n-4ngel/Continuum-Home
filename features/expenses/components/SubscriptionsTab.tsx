@@ -125,8 +125,8 @@ const FamilyMembersEditor: React.FC<FamilyMembersEditorProps> = ({
       setErr("Maximum 10 family members per plan.");
       return;
     }
-    const parsedShare = share.trim() ? parseFloat(share) : null;
-    if (parsedShare !== null && (isNaN(parsedShare) || parsedShare < 0)) {
+    const parsedShare = share.trim() ? Number.parseFloat(share) : null;
+    if (parsedShare !== null && (Number.isNaN(parsedShare) || parsedShare < 0)) {
       setErr("Share must be a valid non-negative number.");
       return;
     }
@@ -344,7 +344,7 @@ export const SubscriptionsTab: React.FC<SubscriptionsTabProps> = ({
     subscriptions.forEach((s) => {
       if (s.category) set.add(s.category);
     });
-    return Array.from(set).sort();
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
   }, [expenses, customCategories, subscriptions]);
 
   const startIconEdit = (id: string, current: string | null) => {
@@ -375,8 +375,8 @@ export const SubscriptionsTab: React.FC<SubscriptionsTabProps> = ({
   const saveSubEdit = (e: React.FormEvent, id: string) => {
     e.preventDefault();
     if (!updateSubscription) return;
-    const parsedCost = parseFloat(editDraft.cost);
-    if (!editDraft.name.trim() || isNaN(parsedCost) || parsedCost < 0) return;
+    const parsedCost = Number.parseFloat(editDraft.cost);
+    if (!editDraft.name.trim() || Number.isNaN(parsedCost) || parsedCost < 0) return;
     updateSubscription(id, {
       name: editDraft.name.trim(),
       cost: parsedCost,
@@ -549,7 +549,7 @@ export const SubscriptionsTab: React.FC<SubscriptionsTabProps> = ({
             <FamilyMembersEditor
               members={subFamilyMembers}
               onChange={setSubFamilyMembers}
-              totalCost={parseFloat(subCost) || 0}
+              totalCost={Number.parseFloat(subCost) || 0}
               currency={currency}
               sendMemberEmails={subSendMemberEmails}
               onToggleSendMemberEmails={setSubSendMemberEmails}
@@ -742,7 +742,7 @@ export const SubscriptionsTab: React.FC<SubscriptionsTabProps> = ({
                       <FamilyMembersEditor
                         members={editDraft.familyMembers}
                         onChange={(members) => setEditDraft((prev) => ({ ...prev, familyMembers: members }))}
-                        totalCost={parseFloat(editDraft.cost) || 0}
+                        totalCost={Number.parseFloat(editDraft.cost) || 0}
                         currency={currency}
                         sendMemberEmails={editDraft.sendMemberEmails}
                         onToggleSendMemberEmails={(send) => setEditDraft((prev) => ({ ...prev, sendMemberEmails: send }))}
@@ -762,7 +762,6 @@ export const SubscriptionsTab: React.FC<SubscriptionsTabProps> = ({
                     {editingIconId === sub.id ? (
                       <input
                         type="text"
-                        autoFocus
                         value={iconDraft}
                         onChange={(e) => setIconDraft(e.target.value)}
                         onBlur={() => commitIconEdit(sub.id)}

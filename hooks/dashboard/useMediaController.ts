@@ -96,7 +96,7 @@ export function useMediaController({
   function disconnectAnilist() {
     safeLocalStorage.removeItem("anilist_token");
     setAnilistUser(null);
-    patchSettings({ integrations: { anilist: null } });
+    void patchSettings({ integrations: { anilist: null } });
   }
 
   async function loadTraktUser(accessToken: string, refreshToken: string, idToken: string | undefined) {
@@ -133,19 +133,19 @@ export function useMediaController({
     safeLocalStorage.removeItem("trakt_access_token");
     safeLocalStorage.removeItem("trakt_refresh_token");
     setTraktUser(null);
-    patchSettings({ integrations: { trakt: null } });
+    void patchSettings({ integrations: { trakt: null } });
   }
 
   function disconnectLetterboxd() {
     safeLocalStorage.removeItem("letterboxd_username");
     setLetterboxdUsername("");
-    patchSettings({ integrations: { letterboxd: null } });
+    void patchSettings({ integrations: { letterboxd: null } });
   }
 
   function disconnectGoodreads() {
     safeLocalStorage.removeItem("goodreads_user_id");
     setGoodreadsUserId("");
-    patchSettings({ integrations: { goodreads: null } });
+    void patchSettings({ integrations: { goodreads: null } });
   }
 
   const [isSyncingAnilist, setIsSyncingAnilist] = useState(false);
@@ -905,7 +905,7 @@ export function useMediaController({
           updatedAt: Date.now(),
         };
         setWatchlist((prev) => [createdItem, ...prev.filter((item) => item.id !== createdItem.id)]);
-        fetchWatchlist();
+        void fetchWatchlist();
         pushWatchlistUpdate(user?.idToken, createdItem, { status: "plan_to_watch" }).catch((e) => console.error(e));
         return true;
       }
@@ -955,8 +955,8 @@ export function useMediaController({
             const result = await syncRes.json();
             setShowLetterboxdModal(false);
             safeLocalStorage.setItem("letterboxd_username", letterboxdUsername.trim());
-            patchSettings({ integrations: { letterboxd: { username: letterboxdUsername.trim() } } });
-            fetchWatchlist();
+            void patchSettings({ integrations: { letterboxd: { username: letterboxdUsername.trim() } } });
+            void fetchWatchlist();
             setSyncPreview((prev) => ({ ...prev, isOpen: false }));
             triggerAlert("Letterboxd Sync Complete", `Successfully synced ${result.added || 0} new and ${result.updated || 0} updated movies!`, "success");
           } else {
@@ -1017,8 +1017,8 @@ export function useMediaController({
             const result = await syncRes.json();
             setShowGoodreadsModal(false);
             safeLocalStorage.setItem("goodreads_user_id", goodreadsUserId.trim());
-            patchSettings({ integrations: { goodreads: { userId: goodreadsUserId.trim() } } });
-            fetchWatchlist();
+            void patchSettings({ integrations: { goodreads: { userId: goodreadsUserId.trim() } } });
+            void fetchWatchlist();
             setSyncPreview((prev) => ({ ...prev, isOpen: false }));
             triggerAlert("Goodreads Sync Complete", `Successfully synced ${result.added || 0} new and ${result.updated || 0} updated books!`, "success");
           } else {
@@ -1070,7 +1070,7 @@ export function useMediaController({
           if (syncRes.ok) {
             const result = await syncRes.json();
             setShowGoodreadsModal(false);
-            fetchWatchlist();
+            void fetchWatchlist();
             setSyncPreview((prev) => ({ ...prev, isOpen: false }));
             triggerAlert("Goodreads CSV Import Complete", `Successfully imported ${result.added || 0} new and ${result.updated || 0} updated books!`, "success");
           } else {
@@ -1163,7 +1163,7 @@ export function useMediaController({
           updatedAt: Date.now(),
         };
         setWatchlist((prev) => [createdItem, ...prev.filter((item) => item.id !== createdItem.id)]);
-        fetchWatchlist();
+        void fetchWatchlist();
         return true;
       }
       return false;
@@ -1177,11 +1177,11 @@ export function useMediaController({
   useEffect(() => {
     if (!user) return;
     const aniToken = safeLocalStorage.getItem("anilist_token");
-    if (aniToken) loadAnilistUser(aniToken);
+    if (aniToken) void loadAnilistUser(aniToken);
 
     const trAcc = safeLocalStorage.getItem("trakt_access_token");
     const trRef = safeLocalStorage.getItem("trakt_refresh_token");
-    if (trAcc && trRef) loadTraktUser(trAcc, trRef, user.idToken);
+    if (trAcc && trRef) void loadTraktUser(trAcc, trRef, user.idToken);
 
     const lbUser = safeLocalStorage.getItem("letterboxd_username");
     if (lbUser) setLetterboxdUsername(lbUser);
@@ -1192,7 +1192,7 @@ export function useMediaController({
 
   useEffect(() => {
     const handleWatchlistUpdate = () => {
-      fetchWatchlist();
+      void fetchWatchlist();
     };
     window.addEventListener("watchlist-updated", handleWatchlistUpdate);
     return () => window.removeEventListener("watchlist-updated", handleWatchlistUpdate);

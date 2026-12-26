@@ -1,12 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCredentials } from "@/lib/auth";
+import { env } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
-  const host = req.headers.get("x-forwarded-host") || req.headers.get("host") || req.nextUrl.host;
-  const proto = req.headers.get("x-forwarded-proto") || req.nextUrl.protocol.replace(":", "") || "http";
-  const origin = `${proto}://${host}`;
+  const origin = env.APP_URL || req.nextUrl.origin;
   const code = req.nextUrl.searchParams.get("code");
 
   if (!code) {

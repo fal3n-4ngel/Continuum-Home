@@ -43,7 +43,7 @@ export const FriendsDirectory: React.FC<FriendsDirectoryProps> = ({
 
   useEffect(() => {
     if (!user) return;
-    (async () => {
+    void (async () => {
       try {
         const [friendsRes, reqsRes] = await Promise.all([
           fetch("/api/friends", { headers: getAuthHeaders(user?.idToken) }),

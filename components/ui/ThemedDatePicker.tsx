@@ -23,7 +23,7 @@ const MONTHS = [
 function parseYmd(ymd: string): Date {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd || "");
   if (!m) return new Date();
-  return new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10));
+  return new Date(Number.parseInt(m[1], 10), Number.parseInt(m[2], 10) - 1, Number.parseInt(m[3], 10));
 }
 
 export const ThemedDatePicker: React.FC<ThemedDatePickerProps> = ({

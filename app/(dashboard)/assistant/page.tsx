@@ -31,7 +31,7 @@ export default function AssistantIntegrationPage() {
 
   useEffect(() => {
     let unsubscribe: (() => void) | null = null;
-    (async () => {
+    void (async () => {
       try {
         const res = await fetch("/api/auth/config");
         if (!res.ok) throw new Error("Could not load Firebase configuration.");
@@ -329,11 +329,11 @@ Confirm Destructive Actions: If the user asks to delete a major investment or wi
               <table className="w-full text-[11px] font-mono text-text-secondary border-collapse">
                 <tbody>
                   <tr>
-                    <td className="pr-4 pb-1.5 font-semibold text-text-primary whitespace-nowrap">Auth URL</td>
+                    <th scope="row" className="pr-4 pb-1.5 text-left font-semibold text-text-primary whitespace-nowrap">Auth URL</th>
                     <td className="pb-1.5 break-all">{origin || SITE_URL}/api/oauth/authorize</td>
                   </tr>
                   <tr>
-                    <td className="pr-4 font-semibold text-text-primary whitespace-nowrap">Token URL</td>
+                    <th scope="row" className="pr-4 text-left font-semibold text-text-primary whitespace-nowrap">Token URL</th>
                     <td className="break-all">{origin || SITE_URL}/api/oauth/token</td>
                   </tr>
                 </tbody>

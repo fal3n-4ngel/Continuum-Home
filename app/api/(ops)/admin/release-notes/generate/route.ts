@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { execSync } from "child_process";
+import { execFileSync } from "child_process";
 import { withAdmin } from "@/lib/utils/route-handlers";
 import { executeGroqJson } from "@/lib/integrations/groq";
 
@@ -46,11 +46,13 @@ async function fetchGitHubRelease(targetTag?: string): Promise<ReleaseSourceData
   return null;
 }
 
+const GIT_BIN = process.platform === "win32" ? "C:\\Program Files\\Git\\cmd\\git.exe" : "/usr/bin/git";
+
 function getGitTagRelease(targetTag?: string): ReleaseSourceData {
   let tag = targetTag && targetTag !== "latest" && targetTag !== "auto" && targetTag !== "upcoming" ? targetTag : "";
   if (!tag) {
     try {
-      tag = execSync("git describe --tags --abbrev=0", { encoding: "utf-8" }).trim();
+      tag = execFileSync(GIT_BIN, ["describe", "--tags", "--abbrev=0"], { encoding: "utf-8" }).trim();
     } catch {
       tag = "v1.3.0";
     }
@@ -58,15 +60,15 @@ function getGitTagRelease(targetTag?: string): ReleaseSourceData {
 
   let prevTag = "";
   try {
-    prevTag = execSync(`git describe --tags --abbrev=0 ${tag}^`, { encoding: "utf-8" }).trim();
+    prevTag = execFileSync(GIT_BIN, ["describe", "--tags", "--abbrev=0", `${tag}^`], { encoding: "utf-8" }).trim();
   } catch {}
 
-  const cmd = prevTag
-    ? `git log ${prevTag}..${tag} --pretty=format:"%h - %s"`
-    : `git log ${tag} -n 15 --pretty=format:"%h - %s"`;
+  const gitArgs = prevTag
+    ? ["log", `${prevTag}..${tag}`, "--pretty=format:%h - %s"]
+    : ["log", tag, "-n", "15", "--pretty=format:%h - %s"];
 
   try {
-    const raw = execSync(cmd, { encoding: "utf-8" });
+    const raw = execFileSync(GIT_BIN, gitArgs, { encoding: "utf-8" });
     const commits = raw
       .split("\n")
       .map((line) => line.trim())

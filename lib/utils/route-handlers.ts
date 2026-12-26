@@ -87,7 +87,11 @@ export function withAdmin(
   handler: (req: NextRequest, session: Session, ctx?: RouteContext) => Promise<NextResponse>
 ): Handler {
   return withUser(label, async (req, session, ctx) => {
-    if (!env.ADMIN_EMAIL || session.user.email !== env.ADMIN_EMAIL) {
+    if (
+      !env.ADMIN_EMAIL ||
+      session.user.email !== env.ADMIN_EMAIL ||
+      session.user.emailVerified === false
+    ) {
       return NextResponse.json({ error: "Forbidden: Admin access required." }, { status: 403 });
     }
     return handler(req, session, ctx);

@@ -48,7 +48,7 @@ function asDate(value: unknown, field: string): string | undefined {
     badRequest(`Field '${field}' must be a date in YYYY-MM-DD format.`);
   }
   const parsed = new Date(`${value}T00:00:00Z`);
-  if (isNaN(parsed.getTime())) badRequest(`Field '${field}' is not a valid calendar date.`);
+  if (Number.isNaN(parsed.getTime())) badRequest(`Field '${field}' is not a valid calendar date.`);
   return value as string;
 }
 

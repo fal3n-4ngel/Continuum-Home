@@ -2,6 +2,7 @@ import React from "react";
 import { Trash2, Check, Loader2, X, Search } from "lucide-react";
 import { WatchlistItem, SearchResult } from "@/types";
 import { isSafeImageUrl } from "@/lib/utils";
+import { handleKeyboardActivation } from "@/lib/utils/a11y";
 
 interface WatchlistTabProps {
   watchlist: WatchlistItem[];
@@ -313,7 +314,7 @@ export const WatchlistTab: React.FC<WatchlistTabProps> = ({
     if (!rec) return;
     setLogActionLoading(true);
     try {
-      const score = status === "completed" ? parseInt(ratingInput, 10) : null;
+      const score = status === "completed" ? Number.parseInt(ratingInput, 10) : null;
       const body = {
         title: rec.title,
         type: activeCategoryTab,
@@ -322,7 +323,7 @@ export const WatchlistTab: React.FC<WatchlistTabProps> = ({
         totalEpisodes: null,
         rating: score,
         coverImage: rec.coverImage || null,
-        year: rec.releaseYear ? parseInt(rec.releaseYear, 10) : null,
+        year: rec.releaseYear ? Number.parseInt(rec.releaseYear, 10) : null,
         ...(status === "completed" ? { completedAt: Date.now() } : {}),
       };
 
@@ -835,7 +836,10 @@ export const WatchlistTab: React.FC<WatchlistTabProps> = ({
               filteredWatchlist.slice(0, visibleCount).map((item) => (
                 <div key={item.id} className="group flex flex-col rounded-[14px] border border-border-subtle bg-bg-card shadow-sm transition-all duration-300 hover:shadow-md hover:-translate-y-1">
                   <div
+                    role="button"
+                    tabIndex={0}
                     onClick={() => onItemClick(item)}
+                    onKeyDown={(e) => handleKeyboardActivation(e, () => onItemClick(item))}
                     className="relative aspect-[2/3] w-full overflow-hidden rounded-t-[14px] cursor-pointer"
                   >
                     {isSafeImageUrl(item.coverImage) ? (
@@ -866,7 +870,7 @@ export const WatchlistTab: React.FC<WatchlistTabProps> = ({
                       <Trash2 className="h-3.5 w-3.5" strokeWidth={2.5} />
                     </button>
                     {(item.type === "show" || item.type === "anime") && (
-                      <div className="absolute bottom-2 right-2 z-10 flex items-center gap-1 rounded bg-black/60 px-1.5 py-0.5 text-white backdrop-blur-md max-md:opacity-100 opacity-0 group-hover:opacity-100 transition-all duration-200" onClick={(e) => e.stopPropagation()}>
+                      <div role="presentation" className="absolute bottom-2 right-2 z-10 flex items-center gap-1 rounded bg-black/60 px-1.5 py-0.5 text-white backdrop-blur-md max-md:opacity-100 opacity-0 group-hover:opacity-100 transition-all duration-200" onClick={(e) => e.stopPropagation()}>
                         <span className="font-mono text-[9px] font-medium mr-0.5">
                           Ep {item.progress || 0}
                         </span>

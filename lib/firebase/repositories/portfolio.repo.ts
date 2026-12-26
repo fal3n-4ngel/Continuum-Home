@@ -55,8 +55,8 @@ export function portfolioCacheKey(session: Session): string {
 
 function decryptNumber(raw: unknown): number | undefined {
   if (raw === undefined || raw === null) return undefined;
-  const parsed = typeof raw === "string" ? parseFloat(decrypt(raw)) : Number(raw);
-  return isNaN(parsed) ? undefined : parsed;
+  const parsed = typeof raw === "string" ? Number.parseFloat(decrypt(raw)) : Number(raw);
+  return Number.isNaN(parsed) ? undefined : parsed;
 }
 
 export function encryptAsset(a: InvestmentAsset): Record<string, unknown> {

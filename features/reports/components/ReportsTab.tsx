@@ -94,7 +94,7 @@ const ExpenseReportCard: React.FC<{ expenses: Expense[]; currency: string; salar
   const categories = useMemo(() => {
     const set = new Set<string>();
     expenses.forEach((e) => e.category && set.add(e.category));
-    return Array.from(set).sort();
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
   }, [expenses]);
 
   const filtered = useMemo(() => {
@@ -103,10 +103,10 @@ const ExpenseReportCard: React.FC<{ expenses: Expense[]; currency: string; salar
         if (dateFrom && (!e.date || e.date < dateFrom)) return false;
         if (dateTo && (!e.date || e.date > dateTo)) return false;
         if (category && e.category !== category) return false;
-        const min = parseFloat(minAmount);
-        if (!isNaN(min) && (e.amount || 0) < min) return false;
-        const max = parseFloat(maxAmount);
-        if (!isNaN(max) && (e.amount || 0) > max) return false;
+        const min = Number.parseFloat(minAmount);
+        if (!Number.isNaN(min) && (e.amount || 0) < min) return false;
+        const max = Number.parseFloat(maxAmount);
+        if (!Number.isNaN(max) && (e.amount || 0) > max) return false;
         return true;
       })
       .sort((a, b) => (a.date || "").localeCompare(b.date || ""));
@@ -141,16 +141,16 @@ const ExpenseReportCard: React.FC<{ expenses: Expense[]; currency: string; salar
 
         <div className="grid grid-cols-2 gap-2.5">
           <div>
-            <label className="mb-1 block text-[10px] text-text-muted uppercase font-semibold">From</label>
-            <input type="date" lang="en-CA" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className={`${INPUT_CLASS} text-xs`} />
+            <label htmlFor="report-exp-from" className="mb-1 block text-[10px] text-text-muted uppercase font-semibold">From</label>
+            <input id="report-exp-from" type="date" lang="en-CA" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className={`${INPUT_CLASS} text-xs`} />
           </div>
           <div>
-            <label className="mb-1 block text-[10px] text-text-muted uppercase font-semibold">To</label>
-            <input type="date" lang="en-CA" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className={`${INPUT_CLASS} text-xs`} />
+            <label htmlFor="report-exp-to" className="mb-1 block text-[10px] text-text-muted uppercase font-semibold">To</label>
+            <input id="report-exp-to" type="date" lang="en-CA" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className={`${INPUT_CLASS} text-xs`} />
           </div>
         </div>
         <div>
-          <label className="mb-1 block text-[10px] text-text-muted uppercase font-semibold">Category</label>
+          <span className="mb-1 block text-[10px] text-text-muted uppercase font-semibold">Category</span>
           <ThemedSelect
             value={category}
             onChange={setCategory}
@@ -242,10 +242,10 @@ const InvestmentReportCard: React.FC<{ investments: InvestmentAsset[]; currency:
         if (status === "sold" && !i.isSold) return false;
 
         const val = getEffectiveAmount(i);
-        const minVal = parseFloat(minValuation);
-        if (!isNaN(minVal) && val < minVal) return false;
-        const maxVal = parseFloat(maxValuation);
-        if (!isNaN(maxVal) && val > maxVal) return false;
+        const minVal = Number.parseFloat(minValuation);
+        if (!Number.isNaN(minVal) && val < minVal) return false;
+        const maxVal = Number.parseFloat(maxValuation);
+        if (!Number.isNaN(maxVal) && val > maxVal) return false;
 
         return true;
       })
@@ -284,7 +284,7 @@ const InvestmentReportCard: React.FC<{ investments: InvestmentAsset[]; currency:
       <div className={CARD_BODY}>
         <div className="grid grid-cols-2 gap-2.5">
           <div>
-            <label className="mb-1 block text-[10px] text-text-muted uppercase font-semibold">Category</label>
+            <span className="mb-1 block text-[10px] text-text-muted uppercase font-semibold">Category</span>
             <ThemedSelect
               value={category}
               onChange={(val) => setCategory(val as any)}
@@ -297,7 +297,7 @@ const InvestmentReportCard: React.FC<{ investments: InvestmentAsset[]; currency:
             />
           </div>
           <div>
-            <label className="mb-1 block text-[10px] text-text-muted uppercase font-semibold">Status</label>
+            <span className="mb-1 block text-[10px] text-text-muted uppercase font-semibold">Status</span>
             <ThemedSelect
               value={status}
               onChange={(val) => setStatus(val as any)}
@@ -505,12 +505,12 @@ const MediaReportCard: React.FC<{ title: string; icon: React.ReactNode; type: Me
     return typeItems
       .filter((i) => {
         if (status !== "all" && i.status !== status) return false;
-        const yFrom = parseInt(yearFrom, 10);
-        if (!isNaN(yFrom) && (i.year || 0) < yFrom) return false;
-        const yTo = parseInt(yearTo, 10);
-        if (!isNaN(yTo) && (i.year || 0) > yTo) return false;
-        const minR = parseFloat(minRating);
-        if (!isNaN(minR) && (i.rating || 0) < minR) return false;
+        const yFrom = Number.parseInt(yearFrom, 10);
+        if (!Number.isNaN(yFrom) && (i.year || 0) < yFrom) return false;
+        const yTo = Number.parseInt(yearTo, 10);
+        if (!Number.isNaN(yTo) && (i.year || 0) > yTo) return false;
+        const minR = Number.parseFloat(minRating);
+        if (!Number.isNaN(minR) && (i.rating || 0) < minR) return false;
         const entryDate = i.createdAt ? toLocalDateStr(new Date(i.createdAt)) : "";
         if (addedFrom && (!entryDate || entryDate < addedFrom)) return false;
         if (addedTo && (!entryDate || entryDate > addedTo)) return false;
@@ -541,7 +541,7 @@ const MediaReportCard: React.FC<{ title: string; icon: React.ReactNode; type: Me
       <ReportCardHeader title={title} icon={icon} count={filtered.length} noun="title" />
       <div className={CARD_BODY}>
         <div>
-          <label className="mb-1 block text-[10px] text-text-muted uppercase font-semibold">Status</label>
+          <span className="mb-1 block text-[10px] text-text-muted uppercase font-semibold">Status</span>
           <ThemedSelect
             value={status}
             onChange={(val) => setStatus(val as MediaStatus | "all")}
@@ -552,26 +552,26 @@ const MediaReportCard: React.FC<{ title: string; icon: React.ReactNode; type: Me
         </div>
         <div className="grid grid-cols-2 gap-2.5">
           <div>
-            <label className="mb-1 block text-[10px] text-text-muted uppercase font-semibold">Year From</label>
-            <input type="number" placeholder="e.g. 2000" value={yearFrom} onChange={(e) => setYearFrom(e.target.value)} className={`${INPUT_CLASS} text-xs`} />
+            <label htmlFor={`report-year-from-${title}`} className="mb-1 block text-[10px] text-text-muted uppercase font-semibold">Year From</label>
+            <input id={`report-year-from-${title}`} type="number" placeholder="e.g. 2000" value={yearFrom} onChange={(e) => setYearFrom(e.target.value)} className={`${INPUT_CLASS} text-xs`} />
           </div>
           <div>
-            <label className="mb-1 block text-[10px] text-text-muted uppercase font-semibold">Year To</label>
-            <input type="number" placeholder="e.g. 2026" value={yearTo} onChange={(e) => setYearTo(e.target.value)} className={`${INPUT_CLASS} text-xs`} />
+            <label htmlFor={`report-year-to-${title}`} className="mb-1 block text-[10px] text-text-muted uppercase font-semibold">Year To</label>
+            <input id={`report-year-to-${title}`} type="number" placeholder="e.g. 2026" value={yearTo} onChange={(e) => setYearTo(e.target.value)} className={`${INPUT_CLASS} text-xs`} />
           </div>
         </div>
         <div>
-          <label className="mb-1 block text-[10px] text-text-muted uppercase font-semibold">Min Rating Score (0-10)</label>
-          <input type="number" min="0" max="10" placeholder="0–10" value={minRating} onChange={(e) => setMinRating(e.target.value)} className={`${INPUT_CLASS} text-xs`} />
+          <label htmlFor={`report-min-rating-${title}`} className="mb-1 block text-[10px] text-text-muted uppercase font-semibold">Min Rating Score (0-10)</label>
+          <input id={`report-min-rating-${title}`} type="number" min="0" max="10" placeholder="0–10" value={minRating} onChange={(e) => setMinRating(e.target.value)} className={`${INPUT_CLASS} text-xs`} />
         </div>
         <div className="grid grid-cols-2 gap-2.5 border-t border-border-subtle pt-2.5">
           <div>
-            <label className="mb-1 block text-[10px] text-text-muted uppercase font-semibold">Added From</label>
-            <input type="date" lang="en-CA" value={addedFrom} onChange={(e) => setAddedFrom(e.target.value)} className={`${INPUT_CLASS} text-xs`} />
+            <label htmlFor={`report-added-from-${title}`} className="mb-1 block text-[10px] text-text-muted uppercase font-semibold">Added From</label>
+            <input id={`report-added-from-${title}`} type="date" lang="en-CA" value={addedFrom} onChange={(e) => setAddedFrom(e.target.value)} className={`${INPUT_CLASS} text-xs`} />
           </div>
           <div>
-            <label className="mb-1 block text-[10px] text-text-muted uppercase font-semibold">Added To</label>
-            <input type="date" lang="en-CA" value={addedTo} onChange={(e) => setAddedTo(e.target.value)} className={`${INPUT_CLASS} text-xs`} />
+            <label htmlFor={`report-added-to-${title}`} className="mb-1 block text-[10px] text-text-muted uppercase font-semibold">Added To</label>
+            <input id={`report-added-to-${title}`} type="date" lang="en-CA" value={addedTo} onChange={(e) => setAddedTo(e.target.value)} className={`${INPUT_CLASS} text-xs`} />
           </div>
         </div>
 

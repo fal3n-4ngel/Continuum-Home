@@ -12,7 +12,7 @@ export function getNextFutureBillingDate(dateStr: string, cycle: string): string
     const date = new Date(`${dateStr}T00:00:00`);
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    if (isNaN(date.getTime())) return dateStr;
+    if (Number.isNaN(date.getTime())) return dateStr;
     while (date < today) {
       if (cycle === "monthly") {
         date.setMonth(date.getMonth() + 1);

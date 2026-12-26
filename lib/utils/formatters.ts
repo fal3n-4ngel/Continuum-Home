@@ -10,7 +10,7 @@ export function getCurrencySymbol(currencySymbolOrCode?: string | null): string 
 }
 
 export function formatINR(amount: number, maxFractions: number = 2, minFractions: number = 0): string {
-  if (isNaN(amount) || amount === null || amount === undefined) {
+  if (Number.isNaN(amount) || amount === null || amount === undefined) {
     return "₹0";
   }
   return `₹${amount.toLocaleString("en-IN", {
@@ -20,7 +20,7 @@ export function formatINR(amount: number, maxFractions: number = 2, minFractions
 }
 
 export function formatCompactINR(amount: number): string {
-  if (isNaN(amount) || amount === null || amount === undefined) {
+  if (Number.isNaN(amount) || amount === null || amount === undefined) {
     return "₹0";
   }
   return `₹${new Intl.NumberFormat("en-IN", {
@@ -30,7 +30,7 @@ export function formatCompactINR(amount: number): string {
 }
 
 export function formatPercentage(value: number, maxFractions: number = 2, includeSign: boolean = false): string {
-  if (isNaN(value) || value === null || value === undefined) {
+  if (Number.isNaN(value) || value === null || value === undefined) {
     return "0%";
   }
   const sign = includeSign && value > 0 ? "+" : "";

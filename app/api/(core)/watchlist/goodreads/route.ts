@@ -58,8 +58,8 @@ export function parseGoodreadsRssXml(xml: string, defaultStatus: "watching" | "c
     const rawYear = cleanXmlText(yearMatch?.[1]);
     const rawRating = cleanXmlText(ratingMatch?.[1]);
 
-    const year = rawYear && /^\d{4}$/.test(rawYear) ? parseInt(rawYear, 10) : null;
-    const parsedRating = rawRating ? parseFloat(rawRating) : 0;
+    const year = rawYear && /^\d{4}$/.test(rawYear) ? Number.parseInt(rawYear, 10) : null;
+    const parsedRating = rawRating ? Number.parseFloat(rawRating) : 0;
     const rating = parsedRating > 0 && parsedRating <= 5 ? Math.round(parsedRating * 2) : null;
 
     // Filter out Goodreads placeholder/nophoto image URLs

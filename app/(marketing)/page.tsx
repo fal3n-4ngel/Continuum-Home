@@ -53,7 +53,7 @@ export default function MarketingPage() {
     }
 
     let unsubscribe: (() => void) | undefined;
-    import("firebase/app").then(async ({ initializeApp, getApps }) => {
+    void import("firebase/app").then(async ({ initializeApp, getApps }) => {
       try {
         const res = await fetch("/api/auth/config");
         if (!res.ok) return;

@@ -76,7 +76,7 @@ export const ProClaimsQueue: React.FC<ProClaimsQueueProps> = ({
   );
 
   const handleCopyUid = (uid: string) => {
-    navigator.clipboard.writeText(uid);
+    navigator.clipboard.writeText(uid).catch(() => {});
     setCopiedUid(uid);
     setTimeout(() => setCopiedUid(null), 1800);
   };
@@ -330,10 +330,12 @@ export const ProClaimsQueue: React.FC<ProClaimsQueueProps> = ({
       {/* Grant Pro Modal */}
       {showGrantModal && (
         <div
+          role="presentation"
           className="fixed inset-0 z-[9999] flex items-center justify-center bg-text-primary/40 backdrop-blur-[4px] p-4"
           onClick={() => setShowGrantModal(false)}
         >
           <div
+            role="presentation"
             className="relative w-full max-w-[420px] rounded-card border border-border-subtle bg-bg-card p-6 shadow-2xl flex flex-col gap-4"
             onClick={(e) => e.stopPropagation()}
           >
@@ -380,10 +382,12 @@ export const ProClaimsQueue: React.FC<ProClaimsQueueProps> = ({
       {/* Revoke Pro Modal */}
       {revokingUser && (
         <div
+          role="presentation"
           className="fixed inset-0 z-[9999] flex items-center justify-center bg-text-primary/40 backdrop-blur-[4px] p-4"
           onClick={() => setRevokingUser(null)}
         >
           <div
+            role="presentation"
             className="relative w-full max-w-[400px] rounded-card border border-border-subtle bg-bg-card p-6 shadow-2xl flex flex-col gap-4"
             onClick={(e) => e.stopPropagation()}
           >

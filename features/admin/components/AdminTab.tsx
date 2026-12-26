@@ -261,9 +261,9 @@ Thank you for being part of our journey!`);
   };
 
   useEffect(() => {
-    fetchProClaims();
-    fetchProUsers();
-    fetchActiveRelease();
+    void fetchProClaims();
+    void fetchProUsers();
+    void fetchActiveRelease();
   }, [user.idToken]);
 
   const handleGenerateReleaseNotesAI = async () => {
@@ -649,8 +649,9 @@ Thank you for being part of our journey!`);
 
                 <div className="grid grid-cols-1 sm:grid-cols-[120px_1fr] gap-2.5">
                   <div className="flex flex-col gap-1">
-                    <label className="font-mono text-[10px] font-semibold text-text-secondary uppercase tracking-wider">Version</label>
+                    <label htmlFor="admin-rel-version" className="font-mono text-[10px] font-semibold text-text-secondary uppercase tracking-wider">Version</label>
                     <input
+                      id="admin-rel-version"
                       type="text"
                       value={relVersion}
                       onChange={(e) => setRelVersion(e.target.value)}
@@ -659,8 +660,9 @@ Thank you for being part of our journey!`);
                     />
                   </div>
                   <div className="flex flex-col gap-1">
-                    <label className="font-mono text-[10px] font-semibold text-text-secondary uppercase tracking-wider">Headline</label>
+                    <label htmlFor="admin-rel-headline" className="font-mono text-[10px] font-semibold text-text-secondary uppercase tracking-wider">Headline</label>
                     <input
+                      id="admin-rel-headline"
                       type="text"
                       value={relTitle}
                       onChange={(e) => setRelTitle(e.target.value)}
@@ -671,8 +673,9 @@ Thank you for being part of our journey!`);
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="font-mono text-[10px] font-semibold text-text-secondary uppercase tracking-wider">Notes (Markdown)</label>
+                  <label htmlFor="admin-rel-notes" className="font-mono text-[10px] font-semibold text-text-secondary uppercase tracking-wider">Notes (Markdown)</label>
                   <textarea
+                    id="admin-rel-notes"
                     value={relContent}
                     onChange={(e) => setRelContent(e.target.value)}
                     placeholder="What's new in this release..."
@@ -705,8 +708,9 @@ Thank you for being part of our journey!`);
             {commsMode === "announcement" && (
               <div className="flex flex-col gap-3">
                 <div className="flex flex-col gap-1">
-                  <label className="font-mono text-[10px] font-semibold text-text-secondary uppercase tracking-wider">Subject Line</label>
+                  <label htmlFor="admin-ann-subject" className="font-mono text-[10px] font-semibold text-text-secondary uppercase tracking-wider">Subject Line</label>
                   <input
+                    id="admin-ann-subject"
                     type="text"
                     value={annSubject}
                     onChange={(e) => setAnnSubject(e.target.value)}
@@ -716,8 +720,9 @@ Thank you for being part of our journey!`);
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="font-mono text-[10px] font-semibold text-text-secondary uppercase tracking-wider">Header Title</label>
+                  <label htmlFor="admin-ann-title" className="font-mono text-[10px] font-semibold text-text-secondary uppercase tracking-wider">Header Title</label>
                   <input
+                    id="admin-ann-title"
                     type="text"
                     value={annTitle}
                     onChange={(e) => setAnnTitle(e.target.value)}
@@ -727,8 +732,9 @@ Thank you for being part of our journey!`);
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="font-mono text-[10px] font-semibold text-text-secondary uppercase tracking-wider">Body (Markdown)</label>
+                  <label htmlFor="admin-ann-body" className="font-mono text-[10px] font-semibold text-text-secondary uppercase tracking-wider">Body (Markdown)</label>
                   <textarea
+                    id="admin-ann-body"
                     value={annContent}
                     onChange={(e) => setAnnContent(e.target.value)}
                     placeholder="Type your announcement here..."
@@ -897,10 +903,12 @@ Thank you for being part of our journey!`);
 
       {showEmailPreviewModal && typeof document !== "undefined" && createPortal(
         <div
+          role="presentation"
           className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
           onClick={() => setShowEmailPreviewModal(false)}
         >
           <div
+            role="presentation"
             className="flex h-[82vh] w-full max-w-3xl flex-col overflow-hidden rounded-[20px] border border-border-subtle bg-bg-card shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
@@ -929,10 +937,12 @@ Thank you for being part of our journey!`);
 
       {confirmModal && typeof document !== "undefined" && createPortal(
         <div
+          role="presentation"
           className="fixed inset-0 z-[9999] flex items-center justify-center bg-text-primary/40 backdrop-blur-[4px] p-4"
           onClick={() => setConfirmModal(null)}
         >
           <div
+            role="presentation"
             className="relative w-[400px] max-w-[90vw] rounded-[20px] border border-border-subtle bg-bg-card p-6 shadow-2xl flex flex-col gap-4"
             onClick={(e) => e.stopPropagation()}
           >
@@ -967,10 +977,12 @@ Thank you for being part of our journey!`);
 
       {annConfirmModal && typeof document !== "undefined" && createPortal(
         <div
+          role="presentation"
           className="fixed inset-0 z-[9999] flex items-center justify-center bg-text-primary/40 backdrop-blur-[4px] p-4"
           onClick={() => setAnnConfirmModal(false)}
         >
           <div
+            role="presentation"
             className="relative w-[400px] max-w-[90vw] rounded-[20px] border border-border-subtle bg-bg-card p-6 shadow-2xl flex flex-col gap-4"
             onClick={(e) => e.stopPropagation()}
           >

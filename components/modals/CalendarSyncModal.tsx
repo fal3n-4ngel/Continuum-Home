@@ -55,7 +55,7 @@ export const CalendarSyncModal: React.FC<CalendarSyncModalProps> = ({ isOpen, on
 
   const copyCalendarUrl = () => {
     if (!calUrls?.url) return;
-    navigator.clipboard.writeText(calUrls.url);
+    navigator.clipboard.writeText(calUrls.url).catch(() => {});
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
   };
@@ -64,6 +64,7 @@ export const CalendarSyncModal: React.FC<CalendarSyncModalProps> = ({ isOpen, on
 
   return createPortal(
     <div
+      role="presentation"
       className="fixed inset-0 z-[9999] flex items-end md:items-center justify-center bg-black/45 backdrop-blur-sm md:p-4"
       onClick={onClose}
     >

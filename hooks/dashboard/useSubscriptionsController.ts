@@ -99,9 +99,9 @@ export function useSubscriptionsController({
       setSubscriptionsLoaded(true);
       const memberEmails = rolled.flatMap((s) => (s.familyMembers || []).map((m) => m.email));
       if (memberEmails.length > 0) {
-        checkFamilyMembers(memberEmails);
+        void checkFamilyMembers(memberEmails);
       }
-      fetchSharedSubscriptions();
+      void fetchSharedSubscriptions();
     },
     [getHeaders, setSubscriptions, setSubscriptionsLoaded, checkFamilyMembers, fetchSharedSubscriptions]
   );
@@ -147,7 +147,7 @@ export function useSubscriptionsController({
           headers: getHeaders(),
           body: JSON.stringify({
             name: subName.trim(),
-            cost: parseFloat(subCost),
+            cost: Number.parseFloat(subCost),
             billingCycle: subCycle,
             nextBillingDate: subNextDate,
             icon: subIcon.trim() || null,
@@ -174,7 +174,7 @@ export function useSubscriptionsController({
           if (shouldSyncShared && created.id) {
             await syncSharedSubscription(created.id);
           }
-          fetchSubscriptions();
+          void fetchSubscriptions();
         }
       } catch (err) {
         console.error(err);

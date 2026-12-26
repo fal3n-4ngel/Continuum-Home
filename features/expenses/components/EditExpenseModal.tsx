@@ -70,8 +70,8 @@ export const EditExpenseModal: React.FC<EditExpenseModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!expense) return;
-    const parsedAmount = parseFloat(amount);
-    if (!title.trim() || isNaN(parsedAmount) || parsedAmount <= 0) {
+    const parsedAmount = Number.parseFloat(amount);
+    if (!title.trim() || Number.isNaN(parsedAmount) || parsedAmount <= 0) {
       setErrorMessage("Please enter a valid title and positive amount.");
       return;
     }
@@ -249,13 +249,13 @@ export const EditExpenseModal: React.FC<EditExpenseModalProps> = ({
 
           <div>
             <div className="mb-1 flex items-center justify-between">
-              <label className="text-[11px] font-medium text-text-muted">Splits (Optional)</label>
+              <span className="text-[11px] font-medium text-text-muted">Splits (Optional)</span>
               <div className="flex items-center gap-2">
                 {splits.some((s) => s.friendId || s.friendEmail) && (
                   <button
                     type="button"
                     onClick={() => {
-                      const parsed = parseFloat(amount) || 0;
+                      const parsed = Number.parseFloat(amount) || 0;
                       const openFriendCount = splits.filter((s) => (s.friendId || s.friendEmail) && s.status !== "settled").length;
                       if (parsed > 0 && openFriendCount > 0) {
                         const share = Number((parsed / (openFriendCount + 1)).toFixed(2));
@@ -305,7 +305,7 @@ export const EditExpenseModal: React.FC<EditExpenseModalProps> = ({
                     )
                   );
                 } else {
-                  const parsed = parseFloat(amount) || 0;
+                  const parsed = Number.parseFloat(amount) || 0;
                   const nextFriendCount = splits.filter((s) => s.friendId || s.friendEmail).length + 1;
                   const share = parsed > 0 ? Number((parsed / (nextFriendCount + 1)).toFixed(2)) : 0;
                   setSplits([
@@ -343,7 +343,7 @@ export const EditExpenseModal: React.FC<EditExpenseModalProps> = ({
                       value={split.amount}
                       onChange={(e) =>
                         setSplits(
-                          splits.map((s, i) => (i === idx ? { ...s, amount: parseFloat(e.target.value) || 0 } : s))
+                          splits.map((s, i) => (i === idx ? { ...s, amount: Number.parseFloat(e.target.value) || 0 } : s))
                         )
                       }
                       className="w-24 rounded-lg border border-border-subtle bg-bg-card px-2.5 py-1.5 text-[12px] text-text-primary outline-none"

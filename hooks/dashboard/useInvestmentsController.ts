@@ -130,9 +130,9 @@ export function useInvestmentsController({
             ? {
                 name: invName.trim(),
                 category: invCategory,
-                amount: parseFloat(invAmount),
-                investedAmount: parseFloat(invAmount),
-                interestRate: parseFloat(invInterestRate),
+                amount: Number.parseFloat(invAmount),
+                investedAmount: Number.parseFloat(invAmount),
+                interestRate: Number.parseFloat(invInterestRate),
                 startDate: invStartDate,
                 maturityDate: invMaturityDate,
                 compounding: invCompounding,
@@ -141,14 +141,14 @@ export function useInvestmentsController({
             : {
                 name: invName.trim(),
                 category: invCategory,
-                amount: parseFloat(invAmount),
-                investedAmount: parseFloat(invAmount),
-                quantity: invQuantity ? parseFloat(invQuantity) : undefined,
-                buyPrice: invBuyPrice ? parseFloat(invBuyPrice) : undefined,
+                amount: Number.parseFloat(invAmount),
+                investedAmount: Number.parseFloat(invAmount),
+                quantity: invQuantity ? Number.parseFloat(invQuantity) : undefined,
+                buyPrice: invBuyPrice ? Number.parseFloat(invBuyPrice) : undefined,
                 notes: invNotes.trim() || undefined,
                 mfSchemeCode: invMfSchemeCode || undefined,
                 startDate: invCategory === "sip" && invStartDate ? invStartDate : undefined,
-                sipDay: invCategory === "sip" && invSipDay ? parseInt(invSipDay, 10) : undefined,
+                sipDay: invCategory === "sip" && invSipDay ? Number.parseInt(invSipDay, 10) : undefined,
               };
         const res = await fetch("/api/portfolio", {
           method: "POST",
@@ -166,7 +166,7 @@ export function useInvestmentsController({
           setInvStartDate("");
           setInvMaturityDate("");
           setInvSipDay("");
-          fetchInvestments();
+          void fetchInvestments();
         }
       } catch (err) {
         console.error(err);
@@ -268,7 +268,7 @@ export function useInvestmentsController({
           headers: getHeaders(),
           body: JSON.stringify({ assets: pricedAssets }),
         });
-        if (saveRes.ok) fetchInvestments();
+        if (saveRes.ok) void fetchInvestments();
       }
     } catch (err) {
       console.error(err);

@@ -300,7 +300,8 @@ export default function Dashboard() {
             setShowReleaseNotesModal(true);
           }
         }
-      });
+      })
+      .catch(() => {});
   }, [user, settings.settingsLoaded, firestoreLastSeenRelease]);
 
   const handleDismissReleaseNotes = useCallback(() => {
@@ -327,7 +328,7 @@ export default function Dashboard() {
   useEffect(() => {
     if (!user) return;
     let cancelled = false;
-    (async () => {
+    void (async () => {
       try {
         const res = await fetch("/api/bootstrap", { headers: getHeaders() });
         if (res.ok) {
@@ -352,7 +353,7 @@ export default function Dashboard() {
         }
       } catch {}
       if (cancelled) return;
-      Promise.allSettled([
+      void Promise.allSettled([
         fetchExpenses(),
         media.fetchWatchlist(),
         subs.fetchSubscriptions(),
@@ -399,7 +400,7 @@ export default function Dashboard() {
           notes: `Logged from Financial Health reconciliation for cycle ${payCycle.startStr} – ${payCycle.endStr}`,
         }),
       });
-      if (res.ok) fetchExpenses();
+      if (res.ok) void fetchExpenses();
     } catch (err) {
       console.error(err);
     }
@@ -462,7 +463,7 @@ export default function Dashboard() {
               .signInWithPopup(firebaseAuth.auth, new firebaseAuth.GoogleAuthProvider())
               .catch((err: any) => {
                 if (err.code === "auth/popup-blocked" || err.code === "auth/cancelled-popup-request") {
-                  firebaseAuth.signInWithRedirect(firebaseAuth.auth, new firebaseAuth.GoogleAuthProvider());
+                  void firebaseAuth.signInWithRedirect(firebaseAuth.auth, new firebaseAuth.GoogleAuthProvider());
                 } else {
                   console.error("Login failed:", err);
                 }
@@ -926,7 +927,7 @@ export default function Dashboard() {
         triggerAlert={media.triggerAlert}
         onSuccess={() => {
           setIsDataCorrectionOpen(false);
-          media.fetchWatchlist();
+          void media.fetchWatchlist();
         }}
       />
 
@@ -968,7 +969,7 @@ export default function Dashboard() {
         isOpen={showQuickAdd}
         onClose={() => setShowQuickAdd(false)}
         currency={settings.currency}
-        categories={Array.from(new Set(expenses.map((e) => e.category).filter((c): c is string => Boolean(c)))).sort()}
+        categories={Array.from(new Set(expenses.map((e) => e.category).filter((c): c is string => Boolean(c)))).sort((a, b) => a.localeCompare(b))}
         getHeaders={getHeaders}
         onCreated={fetchExpenses}
         onNavigateTab={setActiveTab}

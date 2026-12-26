@@ -58,7 +58,7 @@ const normalizeCsvDate = (dateStr: string): string => {
 
   try {
     const d = new Date(clean);
-    if (!isNaN(d.getTime())) {
+    if (!Number.isNaN(d.getTime())) {
       const yStr = d.getFullYear();
       const mStr = String(d.getMonth() + 1).padStart(2, "0");
       const dStr = String(d.getDate()).padStart(2, "0");
@@ -86,9 +86,9 @@ const chartPillClass = (active: boolean) =>
 const advanceBillingDate = (dateStr: string, cycle: "monthly" | "yearly"): string => {
   const parts = dateStr.split("-");
   if (parts.length !== 3) return dateStr;
-  const year = parseInt(parts[0], 10);
-  const month = parseInt(parts[1], 10);
-  const day = parseInt(parts[2], 10);
+  const year = Number.parseInt(parts[0], 10);
+  const month = Number.parseInt(parts[1], 10);
+  const day = Number.parseInt(parts[2], 10);
 
   const d = new Date(year, month - 1, day);
   if (cycle === "monthly") {
@@ -304,9 +304,9 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
             const title = titleField ? String(row[titleField] ?? "").trim() : "";
             const rawAmount = amountField ? String(row[amountField] ?? "") : "0";
             const amtStr = rawAmount.replace(/[^\d\.]/g, "") || "0";
-            const amount = parseFloat(amtStr);
+            const amount = Number.parseFloat(amtStr);
 
-            if (!title || isNaN(amount) || amount <= 0) continue;
+            if (!title || Number.isNaN(amount) || amount <= 0) continue;
 
             const category = categoryField && row[categoryField] ? String(row[categoryField]).trim() : "Other";
 
@@ -359,7 +359,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
     const parseDateOnly = (dateStr: string) => {
       const parts = dateStr.split("-");
       if (parts.length !== 3) return new Date();
-      return new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+      return new Date(Number.parseInt(parts[0]), Number.parseInt(parts[1]) - 1, Number.parseInt(parts[2]));
     };
 
     return (subscriptions || []).filter((sub) => {
@@ -402,7 +402,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
       if (sub.nextBillingDate <= todayStr) {
         if (isSubscriptionPaidInLedger(sub, expenses)) {
           const nextDate = advanceBillingDate(sub.nextBillingDate, sub.billingCycle);
-          updateSubscription(sub.id, { nextBillingDate: nextDate });
+          void updateSubscription(sub.id, { nextBillingDate: nextDate });
         }
       }
     });
@@ -422,7 +422,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
       if (e.category) s.add(e.category);
     });
     customCategories.forEach((c) => s.add(c));
-    return Array.from(s).sort();
+    return Array.from(s).sort((a, b) => a.localeCompare(b));
   }, [expenses, customCategories]);
 
   const filteredExpensesBase = React.useMemo(() => {
@@ -518,7 +518,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
         .map((t) => t.trim())
         .filter(Boolean)
         .slice(0, 20);
-      const parsedAmount = parseFloat(expenseAmount);
+      const parsedAmount = Number.parseFloat(expenseAmount);
       const selectedFriends = friends.filter((f) => selectedFriendIds.includes(f.id));
       const friendSplits =
         expenseType === "expense" && selectedFriends.length > 0 && Number.isFinite(parsedAmount) && parsedAmount > 0
@@ -555,7 +555,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
         setExpenseNotes("");
         setExpenseTags("");
         setSelectedFriendIds([]);
-        fetchExpenses();
+        void fetchExpenses();
       }
     } catch (err) {
       console.error(err);
@@ -623,7 +623,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
           notes: `Logged automatically from subscription: ${sub.name}`,
         }),
       });
-      if (res.ok) fetchExpenses();
+      if (res.ok) void fetchExpenses();
     } catch (err) {
       console.error(err);
     }
@@ -639,7 +639,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
       const data = await res.json();
       totalAdded += data.added || 0;
     }
-    fetchExpenses();
+    void fetchExpenses();
     return totalAdded;
   };
 
@@ -764,7 +764,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
             {expenseTab === "ledger" && timeFilter === "salary" && (
               <ThemedSelect
                 value={String(salaryDay)}
-                onChange={(val) => handleSalaryDayChange(parseInt(val, 10))}
+                onChange={(val) => handleSalaryDayChange(Number.parseInt(val, 10))}
                 ariaLabel="Payday"
                 className="h-8 rounded-full px-2.5 py-0.5 text-xs font-medium bg-bg-card shrink-0"
                 options={Array.from({ length: 28 }, (_, i) => i + 1).map((day) => ({
@@ -849,7 +849,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
           {expenseTab === "ledger" && timeFilter === "salary" && (
             <ThemedSelect
               value={String(salaryDay)}
-              onChange={(val) => handleSalaryDayChange(parseInt(val, 10))}
+              onChange={(val) => handleSalaryDayChange(Number.parseInt(val, 10))}
               ariaLabel="Payday"
               className="h-8 rounded-full px-2.5 py-0.5 text-xs font-medium bg-bg-card shrink-0"
               options={Array.from({ length: 28 }, (_, i) => i + 1).map((day) => ({
@@ -1085,12 +1085,13 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
                       const pct = totalSpent > 0 ? Math.round((total / totalSpent) * 100) : 0;
 
                       return (
-                        <div
+                        <button
+                          type="button"
                           key={cat}
                           onClick={() => setLedgerCategoryFilter(isSelected ? "" : cat)}
                           onMouseEnter={() => setHoveredCategory(cat)}
                           onMouseLeave={() => setHoveredCategory(null)}
-                          className={`flex cursor-pointer flex-col items-center gap-1.5 ${
+                          className={`flex cursor-pointer flex-col items-center gap-1.5 border-none bg-transparent p-0 ${
                             fewCategories ? "w-[64px] xl:w-[84px] shrink-0" : "min-w-0 flex-1 lg:flex-none lg:w-[76px] xl:w-[84px]"
                           }`}
                           title={isSelected ? "Click to clear filter" : `${cat}: ${currency}${total.toLocaleString()} (${pct}%)`}
@@ -1131,7 +1132,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
                           >
                             {cat}
                           </span>
-                        </div>
+                        </button>
                       );
                     })}
                     {catEntries.length === 0 && <p className="self-center text-[13px] text-text-muted">No transactions to plot.</p>}
@@ -1159,13 +1160,14 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
                   const segColors = ["var(--accent-terracotta)", "var(--accent-yellow)", "var(--accent-blue)"];
 
                   return (
-                    <div
+                    <button
+                      type="button"
                       key={date}
                       onClick={() => {
                         setLedgerStartDate(isDaySelected ? "" : date);
                         setLedgerEndDate(isDaySelected ? "" : date);
                       }}
-                      className="group flex min-w-[34px] max-w-[44px] flex-1 shrink-0 cursor-pointer flex-col items-center gap-1.5"
+                      className="group flex min-w-[34px] max-w-[44px] flex-1 shrink-0 cursor-pointer flex-col items-center gap-1.5 border-none bg-transparent p-0"
                       title={isDaySelected ? "Click to clear date filter" : `${date}: ${currency}${total.toLocaleString()} (click to filter)`}
                     >
                       <div className="flex h-[165px] w-full max-w-[34px] flex-col justify-end">
@@ -1203,7 +1205,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
                       <span className={`w-full text-center font-mono text-[10px] tabular-nums transition-colors ${isDaySelected ? "font-bold text-text-primary" : "text-text-muted group-hover:text-text-primary"}`}>
                         {dateLabel}
                       </span>
-                    </div>
+                    </button>
                   );
                 })}
                 {dailyTrend.length === 0 && <p className="self-center text-[13px] text-text-muted">No transaction history to plot.</p>}
@@ -1241,7 +1243,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
               <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-3">
                 {upcomingSubscriptions.map((sub) => {
                   const parts = sub.nextBillingDate ? sub.nextBillingDate.split("-") : [];
-                  const dueStr = parts.length === 3 ? new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2])).toLocaleDateString("en-IN", { month: "short", day: "numeric" }) : sub.nextBillingDate;
+                  const dueStr = parts.length === 3 ? new Date(Number.parseInt(parts[0]), Number.parseInt(parts[1]) - 1, Number.parseInt(parts[2])).toLocaleDateString("en-IN", { month: "short", day: "numeric" }) : sub.nextBillingDate;
                   return (
                     <div key={sub.id} className="flex items-center justify-between rounded-lg border border-border-subtle bg-bg-primary/20 p-3.5 hover:border-border-hover transition-all duration-200">
                       <div className="flex items-center gap-3">
@@ -1276,7 +1278,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
                                 `Skip this billing cycle for ${sub.name}?`,
                                 () => {
                                   const nextDate = advanceBillingDate(sub.nextBillingDate, sub.billingCycle);
-                                  updateSubscription(sub.id, { nextBillingDate: nextDate });
+                                  void updateSubscription(sub.id, { nextBillingDate: nextDate });
                                 },
                                 false,
                                 "Skip Cycle"
@@ -1535,7 +1537,10 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
                     const isIncome = exp.type === "income";
                     const isSettledSplitLog = Boolean(exp.tags?.includes("split-settled"));
                     const displayTitle = isSettledSplitLog
-                      ? exp.title.replace(/\s*\(settled with [^)]+\)$/i, "")
+                      ? (() => {
+                          const m = /\(settled with [^)]+\)$/i.exec(exp.title);
+                          return m ? exp.title.slice(0, m.index).trimEnd() : exp.title;
+                        })()
                       : exp.title;
                     const splits = exp.splits || [];
                     const openTotal = splits
@@ -1703,7 +1708,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
                 onClick={async () => {
                   await logSubscriptionExpense(pendingSubToPay);
                   const nextDate = advanceBillingDate(pendingSubToPay.nextBillingDate, pendingSubToPay.billingCycle);
-                  updateSubscription(pendingSubToPay.id, { nextBillingDate: nextDate });
+                  void updateSubscription(pendingSubToPay.id, { nextBillingDate: nextDate });
                   setShowLogModal(false);
                   setPendingSubToPay(null);
                 }}
@@ -1715,7 +1720,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
                 type="button"
                 onClick={() => {
                   const nextDate = advanceBillingDate(pendingSubToPay.nextBillingDate, pendingSubToPay.billingCycle);
-                  updateSubscription(pendingSubToPay.id, { nextBillingDate: nextDate });
+                  void updateSubscription(pendingSubToPay.id, { nextBillingDate: nextDate });
                   setShowLogModal(false);
                   setPendingSubToPay(null);
                 }}
@@ -1787,7 +1792,10 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
         const isIncome = selectedMobileExp.type === "income";
         const isSettledSplitLog = Boolean(selectedMobileExp.tags?.includes("split-settled"));
         const displayTitle = isSettledSplitLog
-          ? selectedMobileExp.title.replace(/\s*\(settled with [^)]+\)$/i, "")
+          ? (() => {
+              const m = /\(settled with [^)]+\)$/i.exec(selectedMobileExp.title);
+              return m ? selectedMobileExp.title.slice(0, m.index).trimEnd() : selectedMobileExp.title;
+            })()
           : selectedMobileExp.title;
         const displayNotes =
           isSettledSplitLog && selectedMobileExp.notes

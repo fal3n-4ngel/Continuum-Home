@@ -290,8 +290,8 @@ export const HistoricalAnalyticsView: React.FC<HistoricalAnalyticsViewProps> = (
 
     for (const e of expenses) {
       if (e.date && e.date.length >= 4) {
-        const y = parseInt(e.date.slice(0, 4), 10);
-        if (!isNaN(y) && y >= 2000 && y <= currentYear + 1) {
+        const y = Number.parseInt(e.date.slice(0, 4), 10);
+        if (!Number.isNaN(y) && y >= 2000 && y <= currentYear + 1) {
           years.add(y);
         }
       }

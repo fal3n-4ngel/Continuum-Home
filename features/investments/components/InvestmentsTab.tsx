@@ -749,10 +749,11 @@ export const InvestmentsTab: React.FC<InvestmentsTabProps> = ({
               {currentFieldConfig.searchEnabled && invSuggestions.length > 0 && (
                 <div className="absolute top-full right-0 left-0 z-[100] mt-1 max-h-[180px] overflow-y-auto rounded-lg border border-border-subtle bg-bg-card p-1 shadow-md">
                   {invSuggestions.map((s, idx) => (
-                    <div
+                    <button
+                      type="button"
                       key={idx}
                       onClick={() => selectSuggestion(s)}
-                      className="flex cursor-pointer justify-between rounded px-2.5 py-2 text-[11px] hover:bg-bg-secondary"
+                      className="flex w-full cursor-pointer justify-between rounded border-none bg-transparent px-2.5 py-2 text-left text-[11px] hover:bg-bg-secondary"
                     >
                       {s.type === "MUTUALFUND_IN" ? (
                         <>
@@ -765,7 +766,7 @@ export const InvestmentsTab: React.FC<InvestmentsTabProps> = ({
                           <span className="text-[10px] text-text-muted truncate max-w-[150px]">{s.name}</span>
                         </>
                       )}
-                    </div>
+                    </button>
                   ))}
                 </div>
               )}
@@ -869,8 +870,8 @@ export const InvestmentsTab: React.FC<InvestmentsTabProps> = ({
                     <span className="font-mono font-bold">
                       {currency}
                       {computeFdMaturityValue(
-                        parseFloat(invAmount) || 0,
-                        parseFloat(invInterestRate) || 0,
+                        Number.parseFloat(invAmount) || 0,
+                        Number.parseFloat(invInterestRate) || 0,
                         invStartDate,
                         invMaturityDate,
                         invCompounding
@@ -1159,7 +1160,6 @@ export const InvestmentsTab: React.FC<InvestmentsTabProps> = ({
                   setSellError(null);
                 }}
                 className={INPUT_CLASS}
-                autoFocus
               />
               {sellError && (
                 <span className="text-[10px] text-rose-600 font-semibold px-0.5 mt-1">

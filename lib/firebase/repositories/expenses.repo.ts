@@ -73,7 +73,7 @@ export async function getRawExpenses(session: Session): Promise<ExpenseRecord[]>
     const category = decrypt(data.category as string || "");
     const notes = decrypt(data.notes as string || "");
     const amountStr = typeof data.amount === "string" ? decrypt(data.amount) : String(data.amount ?? "");
-    const amountParsed = amountStr ? parseFloat(amountStr) : null;
+    const amountParsed = amountStr ? Number.parseFloat(amountStr) : null;
 
     const tags = decryptJsonArray<string>(data.tags);
     const splits = decryptJsonArray<ExpenseSplit>(data.splits);
@@ -82,7 +82,7 @@ export async function getRawExpenses(session: Session): Promise<ExpenseRecord[]>
     return {
       id,
       title: title || "Untitled",
-      amount: (amountParsed === null || isNaN(amountParsed)) ? null : amountParsed,
+      amount: (amountParsed === null || Number.isNaN(amountParsed)) ? null : amountParsed,
       category: category || null,
       date: (data.date as string) || null,
       notes: notes || null,
