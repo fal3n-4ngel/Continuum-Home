@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: health-cron
+  cancel-in-progress: true
+
 jobs:
   trigger-cron:
     uses: ./.github/workflows/shared-cron-action.yml

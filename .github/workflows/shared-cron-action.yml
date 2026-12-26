@@ -58,8 +58,8 @@ jobs:
             exit 1
           fi
 
-          # --max-time is generous because the recommendations cron throttles
-          # itself against Gemini's free tier and legitimately runs for minutes.
+          # --max-time is generous because user-facing crons (e.g. recommendations,
+          # portfolio) process multiple users and external APIs.
           HTTP_CODE=$(curl -sS -L -X "${METHOD}" "${APP_URL}${ENDPOINT}" \
             -H "Authorization: Bearer ${CRON_SECRET}" \
             --max-time 900 \

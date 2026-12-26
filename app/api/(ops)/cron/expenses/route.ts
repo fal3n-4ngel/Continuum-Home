@@ -1,14 +1,14 @@
-import { NextRequest, NextResponse } from "next/server";
-import { listAllUsers, adminListExpenses, adminGetEmailSubscriptions, type AdminUser } from "@/lib/firebase/firebase-admin";
-import { hasCronBeenSentToday, markCronAsSentToday } from "@/lib/cron";
+import { NextResponse } from "next/server";
+import { adminListExpenses, adminGetEmailSubscriptions, type AdminUser } from "@/lib/firebase/firebase-admin";
+import { hasCronBeenSentToday, markCronAsSentToday, runUserCron } from "@/lib/cron";
 import { getIstDateString } from "@/lib/utils";
-import { reportCronFailures, type CronUserResult } from "@/lib/cron";
 import { withCron } from "@/lib/utils/route-handlers";
 import { buildUnsubscribeUrl } from "@/lib/auth";
 import { buildExpensesEmail, expensesPeriodTitle } from "@/emails/templates/expenses";
 import { env, resolveEmailRecipient } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 300;
 
 type ProcessResult = { sent: false; reason: string } | { sent: true; total: number };
 
@@ -103,23 +103,19 @@ export const POST = withCron(
     const daysLimit = period === "monthly" ? 30 : 7;
     const force = searchParams.get("force") === "true";
 
-    const users = await listAllUsers();
+    const summary = await runUserCron(
+      `expenses (${period})`,
+      (user) => processUser(user, period, daysLimit, env.RESEND_API_KEY, force)
+    );
 
-    const results: CronUserResult[] = [];
-    for (const user of users) {
-      try {
-        const outcome = await processUser(user, period, daysLimit, env.RESEND_API_KEY, force);
-        results.push({ uid: user.uid, email: user.email, sent: outcome.sent, reason: outcome.sent ? undefined : outcome.reason });
-      } catch (err) {
-        console.error(`Error in cron/expenses for uid ${user.uid}:`, err);
-        results.push({ uid: user.uid, email: user.email, sent: false, error: err instanceof Error ? err.message : "Unknown error" });
-      }
-    }
-
-    reportCronFailures(`expenses (${period})`, results);
-
-    const sentCount = results.filter((r) => r.sent).length;
-    return NextResponse.json({ success: true, period, usersProcessed: users.length, emailsSent: sentCount, results });
+    return NextResponse.json({
+      success: true,
+      period,
+      usersProcessed: summary.usersProcessed,
+      emailsSent: summary.sentCount,
+      durationMs: summary.durationMs,
+      results: summary.results,
+    });
   },
   { requireResend: true }
 );

@@ -1,16 +1,13 @@
-import { NextRequest, NextResponse } from "next/server";
-import { toErrorResponse } from "@/lib/utils";
+import { NextResponse } from "next/server";
+import { withCron } from "@/lib/utils/route-handlers";
 import {
-  listAllUsers,
   adminListWatchlist,
   adminSaveDailyRecommendation,
   adminListRecentRecommendationTitles,
   type AdminUser,
 } from "@/lib/firebase/firebase-admin";
-import { hasCronBeenSentToday, markCronAsSentToday } from "@/lib/cron";
-import { reportCronFailures, reportCronAbort, type CronUserResult } from "@/lib/cron";
+import { hasCronBeenSentToday, markCronAsSentToday, reportCronAbort, runUserCron } from "@/lib/cron";
 import { reserveAiCall } from "@/lib/integrations";
-import { env } from "@/lib/utils";
 import {
   RECOMMENDATION_TYPES,
   getActiveIstDate,
@@ -79,15 +76,10 @@ async function processUser(user: AdminUser, dateStr: string, force: boolean = fa
   return { sent: true, generated };
 }
 
-export async function POST(req: NextRequest) {
-  try {
-    const authHeader = req.headers.get("authorization");
-    if (!env.CRON_SECRET || authHeader !== `Bearer ${env.CRON_SECRET}`) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    const groqApiKey = process.env.GROQ_API_KEY;
-    if (!groqApiKey) {
+export const POST = withCron(
+  "recommendations",
+  async (req) => {
+    if (!process.env.GROQ_API_KEY) {
       reportCronAbort("recommendations", "Missing GROQ_API_KEY");
       return NextResponse.json({ error: "Missing GROQ_API_KEY" }, { status: 500 });
     }
@@ -95,24 +87,20 @@ export async function POST(req: NextRequest) {
     const dateStr = getActiveIstDate();
     const force = req.nextUrl.searchParams.get("force") === "true";
 
-    const users = await listAllUsers();
+    const summary = await runUserCron(
+      "recommendations",
+      (user) => processUser(user, dateStr, force),
+      { concurrency: 2 }
+    );
 
-    const results: CronUserResult[] = [];
-    for (const user of users) {
-      try {
-        const outcome = await processUser(user, dateStr, force);
-        results.push({ uid: user.uid, email: user.email, sent: outcome.sent, reason: outcome.sent ? undefined : outcome.reason });
-      } catch (err: any) {
-        console.error(`Error in cron/recommendations for uid ${user.uid}:`, err);
-        results.push({ uid: user.uid, email: user.email, sent: false, error: err.message || "Unknown error" });
-      }
-    }
-
-    reportCronFailures("recommendations", results);
-
-    const processedCount = results.filter((r) => r.sent).length;
-    return NextResponse.json({ success: true, date: dateStr, usersProcessed: users.length, usersGenerated: processedCount, results });
-  } catch (error: any) {
-    return toErrorResponse(error, "Error in cron/recommendations");
-  }
-}
+    return NextResponse.json({
+      success: true,
+      date: dateStr,
+      usersProcessed: summary.usersProcessed,
+      usersGenerated: summary.sentCount,
+      durationMs: summary.durationMs,
+      results: summary.results,
+    });
+  },
+  { requireResend: false }
+);

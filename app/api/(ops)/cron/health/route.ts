@@ -1,19 +1,15 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { GET as getOpenApi } from "@/app/api/(ai)/openapi.json/route";
-import { env, configWarnings } from "@/lib/utils";
-import { redisStatus } from "@/lib/utils";
+import { env, configWarnings, redisStatus } from "@/lib/utils";
+import { withCron } from "@/lib/utils/route-handlers";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(req: NextRequest) {
-  const authHeader = req.headers.get("authorization");
-
-  if (!env.CRON_SECRET || authHeader !== `Bearer ${env.CRON_SECRET}`) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  const errors: string[] = [];
-  const baseUrl = env.APP_URL;
+export const GET = withCron(
+  "health",
+  async () => {
+    const errors: string[] = [];
+    const baseUrl = env.APP_URL;
 
   const cache = await redisStatus();
   if (cache.state === "error") {
@@ -120,11 +116,13 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ success: false, environment: env.ENVIRONMENT, cache: cache.state, warnings, errors }, { status: 500 });
   }
 
-  return NextResponse.json({
-    success: true,
-    environment: env.ENVIRONMENT,
-    cache: cache.state,
-    warnings,
-    message: "All systems go. Endpoints and schema verified.",
-  });
-}
+    return NextResponse.json({
+      success: true,
+      environment: env.ENVIRONMENT,
+      cache: cache.state,
+      warnings,
+      message: "All systems go. Endpoints and schema verified.",
+    });
+  },
+  { requireResend: false }
+);

@@ -5,22 +5,20 @@ import { env } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
+const CRON_TARGETS: Record<string, string> = {
+  subscriptions: "/api/cron/subscriptions",
+  expenses_weekly: "/api/cron/expenses?period=weekly",
+  expenses_monthly: "/api/cron/expenses?period=monthly",
+  portfolio: "/api/cron/portfolio",
+  recommendations: "/api/cron/recommendations",
+};
+
 export const POST = withAdmin("POST /api/admin/cron", async (req, session) => {
   const body = await req.json();
-  const triggerType = body?.triggerType || body?.task;
+  const triggerType = String(body?.triggerType || body?.task || "");
+  const cronPath = CRON_TARGETS[triggerType];
 
-  let cronPath = "";
-  if (triggerType === "subscriptions") {
-    cronPath = "/api/cron/subscriptions";
-  } else if (triggerType === "expenses_weekly") {
-    cronPath = "/api/cron/expenses?period=weekly";
-  } else if (triggerType === "expenses_monthly") {
-    cronPath = "/api/cron/expenses?period=monthly";
-  } else if (triggerType === "portfolio") {
-    cronPath = "/api/cron/portfolio";
-  } else if (triggerType === "recommendations") {
-    cronPath = "/api/cron/recommendations";
-  } else {
+  if (!cronPath) {
     return NextResponse.json({ error: "Invalid trigger type." }, { status: 400 });
   }
 
