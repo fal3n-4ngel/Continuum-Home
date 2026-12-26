@@ -57,10 +57,11 @@ jobs:
             --arg run_url "$RUN_URL" \
             --arg ping "${ALERT_PING:-}" \
             --argjson color "$COLOR" \
-            '{
+            '($ping | if test("^[0-9]+$") then "<@&\(.)>" else . end) as $resolved_ping |
+            {
               username: "Continuum Alerts",
-              content: (if $ping == "" then null else $ping end),
-              allowed_mentions: (if $ping == "" then null else { parse: ["roles", "users"] } end),
+              content: (if $resolved_ping == "" then null else $resolved_ping end),
+              allowed_mentions: (if $resolved_ping == "" then null else { parse: ["roles", "users"] } end),
               embeds: [{
                 title: $title,
                 description: (if $description == "" then null else $description end),

@@ -196,6 +196,12 @@ describe("Alerts Subsystem — Multi-Channel Webhook Routing", () => {
       expect(call.body.content).toBeUndefined();
       expect(call.body.embeds[0].title).toContain("[SEV-3]");
 
+      process.env.DISCORD_ALERT_PING = "1586390499860947045";
+      notifyError({ context: "POST /api/bare-id", error: new Error("Crash"), status: 500 });
+      await flush();
+      call = lastCall(fetchSpy)!;
+      expect(call.body.content).toBe("<@&1586390499860947045>");
+
       delete process.env.DISCORD_ALERT_PING;
     });
   });

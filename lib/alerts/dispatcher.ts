@@ -81,7 +81,8 @@ export async function postDiscordEmbed(
     username: options?.username || defaultUsername,
     embeds: [safeEmbed],
   };
-  const pingTarget = process.env.DISCORD_ALERT_PING?.trim();
+  const rawPing = process.env.DISCORD_ALERT_PING?.trim();
+  const pingTarget = rawPing && /^\d+$/.test(rawPing) ? `<@&${rawPing}>` : rawPing;
   if (options?.ping && pingTarget) {
     body.content = clamp(pingTarget, 200);
     body.allowed_mentions = { parse: ["roles", "users"] };
