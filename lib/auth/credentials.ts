@@ -65,7 +65,7 @@ export async function getCredentials(req?: NextRequest): Promise<Credentials> {
   const getHeader = (name: string) => reqHeaders.get(name) || null;
 
   return {
-    firebaseConfig: getHeader("x-firebase-config") || env.FIREBASE_CONFIG || null,
+    firebaseConfig: env.FIREBASE_CONFIG || null,
     traktClientId: getHeader("x-trakt-client-id") || process.env.TRAKT_CLIENT_ID || null,
     traktClientSecret: getHeader("x-trakt-client-secret") || process.env.TRAKT_CLIENT_SECRET || null,
     traktRefreshToken: getHeader("x-trakt-refresh-token") || process.env.TRAKT_REFRESH_TOKEN || null,
