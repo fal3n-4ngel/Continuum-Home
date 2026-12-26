@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { WatchlistItem, FirebaseUser } from "@/types";
 import { anilistQuery } from "@/lib/integrations";
 import { traktRequest } from "@/lib/integrations";
-import { getAuthHeaders, isSafeImageUrl } from "@/lib/utils";
+import { getAuthHeaders, toSafeImageUrl } from "@/lib/utils";
 import { Pencil } from "lucide-react";
 import { useModalA11y } from "@/hooks/useModalA11y";
 
@@ -281,10 +281,11 @@ export const MediaDetailsModal: React.FC<MediaDetailsModalProps> = ({ item, onCl
     const trimmedTitle = editTitle.trim();
     if (!trimmedTitle) return;
     const parsedYear = editYear.trim() ? Number(editYear.trim()) : null;
+    const sanitizedCover = toSafeImageUrl(editCover);
     const updates: Partial<WatchlistItem> = {
       title: trimmedTitle,
       year: parsedYear !== null && !Number.isNaN(parsedYear) ? parsedYear : null,
-      coverImage: editCover.trim() || null,
+      coverImage: sanitizedCover,
     };
     updateWatchItem(item, updates);
     setDisplayTitle(updates.title!);
@@ -406,10 +407,14 @@ export const MediaDetailsModal: React.FC<MediaDetailsModalProps> = ({ item, onCl
 
     fetchSynopsis();
 
-    return () => {
+    const safeCoverUrl = toSafeImageUrl(displayCover);
+
+  return () => {
       active = false;
     };
   }, [item, user.idToken]);
+
+  const safeCoverUrl = toSafeImageUrl(displayCover);
 
   return (
     <div
@@ -436,9 +441,9 @@ export const MediaDetailsModal: React.FC<MediaDetailsModalProps> = ({ item, onCl
 
         <div className="flex gap-5 max-sm:flex-col">
           <div className="w-32 shrink-0 max-sm:mx-auto relative">
-            {isSafeImageUrl(displayCover) ? (
+            {safeCoverUrl ? (
               <>
-                <img src={displayCover} alt={displayTitle} className="w-full rounded-lg shadow-sm object-cover aspect-[2/3]" decoding="async" loading="lazy" />
+                <img src={safeCoverUrl} alt={displayTitle} className="w-full rounded-lg shadow-sm object-cover aspect-[2/3]" decoding="async" loading="lazy" />
                 {item.type === "book" && (
                   <div className="absolute inset-y-0 left-0 w-2.5 bg-linear-to-r from-black/25 via-black/10 to-transparent pointer-events-none" />
                 )}
