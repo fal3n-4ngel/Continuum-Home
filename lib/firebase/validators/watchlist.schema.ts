@@ -15,6 +15,7 @@ export const WatchlistItemSchema = z.object({
   year: z.number().nullable(),
   updatedAt: z.number(),
   createdAt: z.number(),
+  completedAt: z.number().nullable().optional(),
   anilistId: z.number().nullable().optional(),
   traktId: z.number().nullable().optional(),
 });

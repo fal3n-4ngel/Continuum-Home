@@ -67,7 +67,7 @@ export const BooksTab: React.FC<BooksTabProps> = ({
   openGoodreadsModal,
 }) => {
   const [titleSearch, setTitleSearch] = React.useState("");
-  const [sortBy, setSortBy] = React.useState<"title" | "year_new" | "year_old">("title");
+  const [sortBy, setSortBy] = React.useState<"completed" | "title" | "year_new" | "year_old">("completed");
   const [searchSource, setSearchSource] = React.useState<"book" | "manga">("book");
   const [typeFilter, setTypeFilter] = React.useState<"all" | "book" | "manga">("all");
   const [visibleCount, setVisibleCount] = React.useState(36);
@@ -300,6 +300,12 @@ export const BooksTab: React.FC<BooksTabProps> = ({
       return item.title.toLowerCase().includes(titleSearch.trim().toLowerCase());
     })
     .sort((a, b) => {
+      if (sortBy === "completed") {
+        const aTime = a.completedAt ?? (a.status === "completed" ? a.updatedAt : 0);
+        const bTime = b.completedAt ?? (b.status === "completed" ? b.updatedAt : 0);
+        if (bTime !== aTime) return bTime - aTime;
+        return (b.updatedAt || 0) - (a.updatedAt || 0);
+      }
       if (sortBy === "year_new") return (b.year || 0) - (a.year || 0);
       if (sortBy === "year_old") return (a.year || 0) - (b.year || 0);
       return a.title.localeCompare(b.title);
@@ -311,28 +317,33 @@ export const BooksTab: React.FC<BooksTabProps> = ({
 
   return (
     <div className="flex flex-col gap-5 animate-[fadeIn_0.4s_cubic-bezier(0.16,1,0.3,1)_forwards]">
-      <div className="rounded-card border border-border-subtle bg-bg-card p-4 md:p-5 shadow-subtle">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <span className={LABEL_MONO}>Reading Now</span>
-            <div className="mt-1 flex items-baseline gap-2.5">
-              <span className="text-3xl font-bold tracking-tight tabular-nums text-text-primary">{readingCount}</span>
-              <span className="font-mono text-[10.5px] text-text-secondary">In progress</span>
-            </div>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="rounded-card border border-border-subtle bg-bg-card px-4 py-3.5 shadow-subtle flex flex-col justify-between">
+          <span className={LABEL_MONO}>Reading Now</span>
+          <div className="mt-1.5 flex items-baseline justify-between gap-2">
+            <span className="text-2xl font-bold tracking-tight tabular-nums text-text-primary">{readingCount}</span>
+            <span className="font-mono text-[10px] text-text-muted">In progress</span>
           </div>
-          <div className="grid grid-cols-3 gap-4 sm:gap-6">
-            <div>
-              <span className="block font-mono text-[9.5px] uppercase tracking-wider text-text-muted">To Read</span>
-              <span className="mt-0.5 block text-lg font-bold tabular-nums text-amber-700/90 dark:text-amber-400/90">{toReadCount}</span>
-            </div>
-            <div>
-              <span className="block font-mono text-[9.5px] uppercase tracking-wider text-text-muted">Finished</span>
-              <span className="mt-0.5 block text-lg font-bold tabular-nums text-emerald-700/90 dark:text-emerald-400/90">{finishedCount}</span>
-            </div>
-            <div>
-              <span className="block font-mono text-[9.5px] uppercase tracking-wider text-text-muted">Total</span>
-              <span className="mt-0.5 block text-lg font-bold tabular-nums text-text-primary">{books.length}</span>
-            </div>
+        </div>
+        <div className="rounded-card border border-border-subtle bg-bg-card px-4 py-3.5 shadow-subtle flex flex-col justify-between">
+          <span className={LABEL_MONO}>To Read</span>
+          <div className="mt-1.5 flex items-baseline justify-between gap-2">
+            <span className="text-2xl font-bold tracking-tight tabular-nums text-amber-700/90 dark:text-amber-400/90">{toReadCount}</span>
+            <span className="font-mono text-[10px] text-text-muted">Queued</span>
+          </div>
+        </div>
+        <div className="rounded-card border border-border-subtle bg-bg-card px-4 py-3.5 shadow-subtle flex flex-col justify-between">
+          <span className={LABEL_MONO}>Finished</span>
+          <div className="mt-1.5 flex items-baseline justify-between gap-2">
+            <span className="text-2xl font-bold tracking-tight tabular-nums text-emerald-700/90 dark:text-emerald-400/90">{finishedCount}</span>
+            <span className="font-mono text-[10px] text-text-muted">Completed</span>
+          </div>
+        </div>
+        <div className="rounded-card border border-border-subtle bg-bg-card px-4 py-3.5 shadow-subtle flex flex-col justify-between">
+          <span className={LABEL_MONO}>Total Library</span>
+          <div className="mt-1.5 flex items-baseline justify-between gap-2">
+            <span className="text-2xl font-bold tracking-tight tabular-nums text-text-primary">{books.length}</span>
+            <span className="font-mono text-[10px] text-text-muted">Books &amp; Manga</span>
           </div>
         </div>
       </div>
@@ -728,6 +739,7 @@ export const BooksTab: React.FC<BooksTabProps> = ({
             aria-label="Sort library"
             className="cursor-pointer rounded-md border border-border-subtle bg-bg-card text-text-primary px-3 py-1.5 text-[11px] max-md:flex-1"
           >
+            <option value="completed">Sort: Recently Completed</option>
             <option value="title">Sort: Title A–Z</option>
             <option value="year_new">Sort: Newest Year</option>
             <option value="year_old">Sort: Oldest Year</option>
@@ -780,11 +792,16 @@ export const BooksTab: React.FC<BooksTabProps> = ({
               <div className="flex flex-col flex-1 justify-between gap-3 p-3.5">
                 <p
                   onClick={() => onItemClick(item)}
-                  className="cursor-pointer line-clamp-2 min-h-[36px] font-serif text-[13px] font-bold tracking-tight text-text-primary leading-tight group-hover:text-text-primary/90 transition-colors"
+                  className="cursor-pointer line-clamp-2 min-h-[34px] font-serif text-[13px] font-bold tracking-tight text-text-primary leading-snug group-hover:text-text-primary/90 transition-colors"
                   title={item.title}
                 >
                   {item.title}
                 </p>
+                {item.status === "completed" && item.completedAt && (
+                  <p className="font-mono text-[9.5px] text-text-muted">
+                    Completed {new Date(item.completedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+                  </p>
+                )}
                 {item.type === "manga" && (
                   <div className="flex items-center justify-between gap-1 text-[10px] font-mono text-text-muted">
                     <span>

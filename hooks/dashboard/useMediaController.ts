@@ -207,6 +207,7 @@ export function useMediaController({
                 status
                 progress
                 score(format: POINT_10)
+                completedAt { year month day }
                 media {
                   id
                   title { english romaji }
@@ -223,6 +224,7 @@ export function useMediaController({
                 status
                 progress
                 score(format: POINT_10)
+                completedAt { year month day }
                 media {
                   id
                   title { english romaji }
@@ -248,20 +250,27 @@ export function useMediaController({
         return "plan_to_watch";
       };
 
+      const parseAniListDate = (d?: { year?: number | null; month?: number | null; day?: number | null } | null): number | null => {
+        if (!d?.year) return null;
+        return new Date(d.year, (d.month || 1) - 1, d.day || 1).getTime();
+      };
+
       for (const list of animeLists) {
         for (const entry of list.entries || []) {
           const media = entry.media;
           if (!media) continue;
           const title = media.title?.english || media.title?.romaji || "Untitled Anime";
+          const status = mapStatus(entry.status);
           entries.push({
             title,
             type: "anime",
-            status: mapStatus(entry.status),
+            status,
             progress: entry.progress || 0,
             totalEpisodes: media.episodes || null,
             rating: entry.score ? Number(entry.score) : null,
             coverImage: media.coverImage?.large || null,
             year: media.startDate?.year || null,
+            completedAt: parseAniListDate(entry.completedAt),
             anilistId: media.id,
           });
         }
@@ -272,15 +281,17 @@ export function useMediaController({
           const media = entry.media;
           if (!media) continue;
           const title = media.title?.english || media.title?.romaji || "Untitled Manga";
+          const status = mapStatus(entry.status);
           entries.push({
             title,
             type: "manga",
-            status: mapStatus(entry.status),
+            status,
             progress: entry.progress || 0,
             totalEpisodes: media.chapters || null,
             rating: entry.score ? Number(entry.score) : null,
             coverImage: media.coverImage?.large || null,
             year: media.startDate?.year || null,
+            completedAt: parseAniListDate(entry.completedAt),
             anilistId: media.id,
           });
         }
@@ -775,6 +786,14 @@ export function useMediaController({
       } else if (total && total > 0 && Number(nextUpdates.progress) < total && item.status === "completed" && nextUpdates.status === undefined) {
         nextUpdates.status = "watching";
       }
+    }
+
+    if (nextUpdates.status === "completed" && nextUpdates.completedAt === undefined) {
+      if (item.status !== "completed" || !item.completedAt) {
+        nextUpdates.completedAt = Date.now();
+      }
+    } else if (nextUpdates.status && nextUpdates.status !== "completed" && nextUpdates.completedAt === undefined) {
+      nextUpdates.completedAt = null;
     }
 
     const res = await fetch(`/api/watchlist/${item.id}`, {

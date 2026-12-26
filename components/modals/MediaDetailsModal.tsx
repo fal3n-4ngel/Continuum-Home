@@ -626,6 +626,9 @@ export const MediaDetailsModal: React.FC<MediaDetailsModalProps> = ({ item, onCl
             </div>
 
             <div className="mt-4 text-[9.5px] text-text-muted flex flex-col gap-1 border-t border-border-subtle pt-3">
+              {item.completedAt && (
+                <p>Completed: <span className="font-medium text-text-secondary">{new Date(item.completedAt).toLocaleDateString("en-IN", { dateStyle: "medium" })}</span></p>
+              )}
               <p>Last Updated: {new Date(item.updatedAt).toLocaleDateString("en-IN", { dateStyle: "medium" })}</p>
               {item.anilistId && (
                 <p>AniList ID: <span className="font-mono">{item.anilistId}</span></p>
