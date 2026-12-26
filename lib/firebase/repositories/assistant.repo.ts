@@ -3,7 +3,7 @@ import { ApiError, cacheGet, cacheSet } from "@/lib/utils";
 import { fsFetch, FirestoreDocument, toFields, fromFields, userPath } from "../client";
 
 export interface DailyRecommendation {
-  type: "movie" | "show" | "anime" | "book";
+  type: "movie" | "show" | "anime" | "book" | "manga";
   title: string;
   releaseYear?: string;
   author?: string;
@@ -70,6 +70,27 @@ export async function saveDailyRecommendation(
   });
 
   await cacheSet(cacheKey, docData as unknown as DailyRecommendation, RECOMMENDATIONS_CACHE_TTL);
+}
+
+export async function listRecentRecommendationTitles(
+  session: Session,
+  type: string
+): Promise<string[]> {
+  try {
+    const colPath = `${userPath(session, "recommendations")}?pageSize=40`;
+    const resp = await fsFetch<{ documents?: FirestoreDocument[] }>(session, colPath);
+    const docs = resp.documents || [];
+    const titles: string[] = [];
+    for (const doc of docs) {
+      const data = fromFields(doc.fields || {}) as Partial<DailyRecommendation>;
+      if (data.type === type && typeof data.title === "string" && data.title.trim()) {
+        titles.push(data.title.trim());
+      }
+    }
+    return titles;
+  } catch {
+    return [];
+  }
 }
 
 export interface HealthAnalyticsReport {

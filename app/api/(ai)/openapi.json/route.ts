@@ -53,7 +53,7 @@ export async function GET(req?: Request) {
       title: "Continuum Home API",
       description:
         "DEPRECATED: OpenAI is retiring legacy Custom GPTs on December 11, 2026. Migrate to the ChatGPT MCP Connector at /api/mcp (guide: /assistant/plugin). " +
-        "API for a personal expense ledger, subscription tracker, investment portfolio, and movie/show/anime/book watchlist, " +
+        "API for a personal expense ledger, subscription tracker, investment portfolio, and movie/show/anime/book/manga watchlist, " +
         "backed by Firestore. Every request must carry the user's Firebase ID token or Permanent API Key as a Bearer token; " +
         "all data is scoped to that user.",
       version: "2.4.0",
@@ -177,7 +177,7 @@ export async function GET(req?: Request) {
           "x-openai-isConsequential": false,
           parameters: [
             { name: "q", in: "query", required: false, description: "Free-text search query to filter watchlist items by title (partial matching)", schema: { type: "string" } },
-            { name: "type", in: "query", required: false, description: "Filter by media type: 'movie', 'show', 'anime', or 'book'", schema: { type: "string", enum: ["movie", "show", "anime", "book"] } },
+            { name: "type", in: "query", required: false, description: "Filter by media type: 'movie', 'show', 'anime', 'book', or 'manga'", schema: { type: "string", enum: ["movie", "show", "anime", "book", "manga"] } },
             { name: "status", in: "query", required: false, description: "Filter by status: 'watching', 'paused', 'plan_to_watch', 'completed', or 'dropped'", schema: { type: "string", enum: ["watching", "paused", "plan_to_watch", "completed", "dropped"] } },
             { name: "all", in: "query", required: false, description: "Set to 'true' to fetch all items without pagination", schema: { type: "boolean" } },
             { name: "limit", in: "query", required: false, description: "Maximum number of items to return for pagination, or 'all' / '-1' to fetch all items", schema: { oneOf: [{ type: "integer" }, { type: "string" }] } },
@@ -723,13 +723,14 @@ export async function GET(req?: Request) {
           properties: {
             id: { type: "string", description: "Unique item id — use for updates/deletes" },
             title: { type: "string" },
-            type: { type: "string", enum: ["movie", "show", "anime", "book"] },
+            type: { type: "string", enum: ["movie", "show", "anime", "book", "manga"] },
             status: { type: "string", enum: ["plan_to_watch", "watching", "paused", "completed", "dropped"] },
-            progress: { type: "integer", description: "Episodes watched (0 for movies)" },
+            progress: { type: "integer", description: "Episodes, chapters, or pages completed (0 for movies)" },
             totalEpisodes: { type: ["integer", "null"] },
             rating: { type: ["number", "null"], description: "User rating out of 10" },
             coverImage: { type: ["string", "null"], description: "Cover image URL" },
             year: { type: ["integer", "null"], description: "Release year" },
+            completedAt: { type: ["integer", "null"], description: "When this item was completed (Unix ms)" },
             updatedAt: { type: "integer", description: "Last update time (Unix ms)" },
             createdAt: { type: "integer", description: "When this item was added to the watchlist (Unix ms)" },
           },
@@ -745,12 +746,13 @@ export async function GET(req?: Request) {
                 "The actual, official title — not the user's shorthand, nickname, or a paraphrase. Resolve casual references (e.g. \"dune 2\", \"got\") to their real title (\"Dune: Part Two\", \"Game of Thrones\") before sending.",
               examples: ["Frieren: Beyond Journey's End"],
             },
-            type: { type: "string", enum: ["movie", "show", "anime", "book"] },
+            type: { type: "string", enum: ["movie", "show", "anime", "book", "manga"] },
             status: { type: "string", enum: ["plan_to_watch", "watching", "paused", "completed", "dropped"], description: "Use plan_to_watch unless told otherwise" },
-            progress: { type: "integer", minimum: 0, default: 0, description: "Episodes already watched" },
+            progress: { type: "integer", minimum: 0, default: 0, description: "Episodes or chapters already completed" },
             totalEpisodes: { type: ["integer", "null"], minimum: 0 },
             rating: { type: ["number", "null"], minimum: 0, maximum: 10 },
             coverImage: { type: ["string", "null"], description: "Cover image URL (http/https)" },
+            completedAt: { type: ["integer", "null"], description: "Completion timestamp (Unix ms)" },
             year: {
               type: ["integer", "null"],
               minimum: 1800,
@@ -766,12 +768,13 @@ export async function GET(req?: Request) {
           description: "Any subset of watchlist fields to change.",
           properties: {
             title: { type: "string", maxLength: 300 },
-            type: { type: "string", enum: ["movie", "show", "anime", "book"] },
+            type: { type: "string", enum: ["movie", "show", "anime", "book", "manga"] },
             status: { type: "string", enum: ["plan_to_watch", "watching", "paused", "completed", "dropped"] },
-            progress: { type: "integer", minimum: 0, description: "Episodes watched" },
+            progress: { type: "integer", minimum: 0, description: "Episodes or chapters completed" },
             totalEpisodes: { type: ["integer", "null"], minimum: 0 },
             rating: { type: ["number", "null"], minimum: 0, maximum: 10 },
             coverImage: { type: ["string", "null"] },
+            completedAt: { type: ["integer", "null"], description: "Completion timestamp (Unix ms)" },
             year: { type: ["integer", "null"], minimum: 1800, maximum: 2200, description: "Release/publish year. Fix this if the stored value is missing or wrong." },
           },
         },

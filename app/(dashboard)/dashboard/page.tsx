@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { Film, BookOpen, Plug } from "lucide-react";
 import dynamic from "next/dynamic";
-import { motion, AnimatePresence, MotionConfig } from "framer-motion";
+import { m, AnimatePresence, MotionConfig } from "framer-motion";
 import { SITE_NAME, getAuthHeaders, toLocalDateStr, isUatDeployment } from "@/lib/utils";
 import { safeLocalStorage } from "@/lib/utils/storage";
 import { WatchlistItem, ReleaseNote } from "@/types";
@@ -533,14 +533,14 @@ export default function Dashboard() {
         }
       />
 
-      <main className="ml-[250px] flex max-w-[1680px] min-w-0 flex-1 flex-col gap-7 overflow-x-hidden px-10 py-8 md:max-[1100px]:ml-[210px] md:max-[1100px]:gap-[22px] md:max-[1100px]:px-5 md:max-[1100px]:py-6 max-md:ml-0 max-md:w-full max-md:max-w-full max-md:gap-3.5 max-md:p-3.5 max-md:pb-[calc(130px+env(safe-area-inset-bottom))]">
+      <main id="main-content" tabIndex={-1} className="ml-[250px] flex max-w-[1680px] min-w-0 flex-1 flex-col gap-7 overflow-x-hidden px-10 py-8 md:max-[1100px]:ml-[210px] md:max-[1100px]:gap-[22px] md:max-[1100px]:px-5 md:max-[1100px]:py-6 max-md:ml-0 max-md:w-full max-md:max-w-full max-md:gap-3.5 max-md:p-3.5 max-md:pb-[calc(130px+env(safe-area-inset-bottom))] focus:outline-none">
         {!isDataLoaded && (
           <div className="h-[2px] w-full overflow-hidden rounded-full bg-bg-secondary/70">
             <div className="animate-indeterminate h-full w-1/3 rounded-full bg-accent-terracotta" />
           </div>
         )}
         <AnimatePresence mode="wait" initial={false}>
-          <motion.div
+          <m.div
             key={activeTab}
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0, transition: { duration: 0.18, ease: [0.22, 1, 0.36, 1] } }}
@@ -559,18 +559,18 @@ export default function Dashboard() {
 
                 <AnimatePresence mode="wait" initial={false}>
                   {expenseTab === "splits" && (
-                    <motion.div
+                    <m.div
                       key="exp-splits"
                       initial={{ opacity: 0, y: 5 }}
                       animate={{ opacity: 1, y: 0, transition: { duration: 0.16, ease: [0.22, 1, 0.36, 1] } }}
                       exit={{ opacity: 0, y: -3, transition: { duration: 0.09 } }}
                     >
                       <BalancesTab />
-                    </motion.div>
+                    </m.div>
                   )}
 
                   {expenseTab === "subscriptions" && (
-                    <motion.div
+                    <m.div
                       key="exp-subs"
                       initial={{ opacity: 0, y: 5 }}
                       animate={{ opacity: 1, y: 0, transition: { duration: 0.16, ease: [0.22, 1, 0.36, 1] } }}
@@ -618,7 +618,7 @@ export default function Dashboard() {
                     isSyncingSubscriptions={subs.isSyncingSubscriptions}
                     isFetchingSubscriptions={subs.isFetchingSubscriptions}
                   />
-                    </motion.div>
+                    </m.div>
                   )}
                 </AnimatePresence>
               </>
@@ -859,7 +859,7 @@ export default function Dashboard() {
             )}
 
             {activeTab === "admin" && user && user.email === adminEmail && <AdminTab user={user} />}
-          </motion.div>
+          </m.div>
         </AnimatePresence>
       </main>
 

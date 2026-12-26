@@ -9,8 +9,8 @@ interface WatchlistTabProps {
   setWatchlistFilter: (f: "all" | "anime" | "movie" | "show") => void;
   mediaQuery: string;
   setMediaQuery: (q: string) => void;
-  mediaType: "movie" | "show" | "anime" | "book";
-  setMediaType: (t: "movie" | "show" | "anime" | "book") => void;
+  mediaType: "movie" | "show" | "anime" | "book" | "manga";
+  setMediaType: (t: "movie" | "show" | "anime" | "book" | "manga") => void;
   searchMedia: (e: React.FormEvent) => void;
   isSearchingMedia: boolean;
   searchResults: SearchResult[];
@@ -108,8 +108,9 @@ export const WatchlistTab: React.FC<WatchlistTabProps> = ({
       const year = item.year ?? "";
       const rating = item.rating !== null && item.rating !== undefined ? (item.rating / 2).toFixed(1) : "";
       let watchedDate = "";
-      if (item.updatedAt) {
-        const date = new Date(item.updatedAt);
+      const dateSource = item.completedAt ?? item.updatedAt;
+      if (dateSource) {
+        const date = new Date(dateSource);
         const yyyy = date.getFullYear();
         const mm = String(date.getMonth() + 1).padStart(2, "0");
         const dd = String(date.getDate()).padStart(2, "0");
@@ -135,7 +136,7 @@ export const WatchlistTab: React.FC<WatchlistTabProps> = ({
   const [statusFilter, setStatusFilter] = React.useState<"all" | "watching" | "paused" | "plan_to_watch" | "completed">("all");
   const [activeCategoryTab, setActiveCategoryTab] = React.useState<"movie" | "show" | "anime">("movie");
   const [titleSearch, setTitleSearch] = React.useState("");
-  const [sortBy, setSortBy] = React.useState<"title" | "rating" | "year">("year");
+  const [sortBy, setSortBy] = React.useState<"completed" | "title" | "rating" | "year">("completed");
   const [visibleCount, setVisibleCount] = React.useState(36);
   const [synopsisExpanded, setSynopsisExpanded] = React.useState(false);
   const loadMoreRef = React.useRef<HTMLDivElement | null>(null);
@@ -180,7 +181,7 @@ export const WatchlistTab: React.FC<WatchlistTabProps> = ({
     }
   }, [activeCategoryTab]);
 
-  const handleMediaTypeSelect = (val: "movie" | "show" | "anime" | "book") => {
+  const handleMediaTypeSelect = (val: "movie" | "show" | "anime" | "book" | "manga") => {
     setMediaType(val);
     if (val === "movie" || val === "show" || val === "anime") {
       setActiveCategoryTab(val);
@@ -308,7 +309,7 @@ export const WatchlistTab: React.FC<WatchlistTabProps> = ({
       });
   }, [activeCategoryTab, idToken, aiOptOut]);
 
-  const logRecommendation = async (status: "completed" | "dropped") => {
+  const logRecommendation = async (status: "plan_to_watch" | "completed" | "dropped") => {
     if (!rec) return;
     setLogActionLoading(true);
     try {
@@ -322,6 +323,7 @@ export const WatchlistTab: React.FC<WatchlistTabProps> = ({
         rating: score,
         coverImage: rec.coverImage || null,
         year: rec.releaseYear ? parseInt(rec.releaseYear, 10) : null,
+        ...(status === "completed" ? { completedAt: Date.now() } : {}),
       };
 
       const apiRes = await fetch("/api/watchlist", {
@@ -372,6 +374,12 @@ export const WatchlistTab: React.FC<WatchlistTabProps> = ({
       return true;
     })
     .sort((a, b) => {
+      if (sortBy === "completed") {
+        const aTime = a.completedAt ?? (a.status === "completed" ? a.updatedAt : 0);
+        const bTime = b.completedAt ?? (b.status === "completed" ? b.updatedAt : 0);
+        if (bTime !== aTime) return bTime - aTime;
+        return (b.updatedAt || 0) - (a.updatedAt || 0);
+      }
       if (sortBy === "rating") return (b.rating || 0) - (a.rating || 0);
       if (sortBy === "year") return (b.year || 0) - (a.year || 0);
       return a.title.localeCompare(b.title);
@@ -379,15 +387,11 @@ export const WatchlistTab: React.FC<WatchlistTabProps> = ({
 
   const watchingAnime = watchlist.filter((i) => i.type === "anime" && i.status === "watching").length;
   const watchingShows = watchlist.filter((i) => i.type === "show" && i.status === "watching").length;
-  const watchingTotal = watchingAnime + watchingShows;
+  const watchingMovies = watchlist.filter((i) => i.type === "movie" && i.status === "watching").length;
+  const watchingTotal = watchingAnime + watchingShows + watchingMovies;
 
-  const planAnime = watchlist.filter((i) => i.type === "anime" && i.status === "plan_to_watch").length;
-  const planShows = watchlist.filter((i) => i.type === "show" && i.status === "plan_to_watch").length;
-  const planTotal = planAnime + planShows;
-
-  const completedAnime = watchlist.filter((i) => i.type === "anime" && i.status === "completed").length;
-  const completedShows = watchlist.filter((i) => (i.type === "show" || i.type === "movie") && i.status === "completed").length;
-  const completedTotal = completedAnime + completedShows;
+  const planTotal = watchlist.filter((i) => (i.type === "anime" || i.type === "show" || i.type === "movie") && i.status === "plan_to_watch").length;
+  const completedTotal = watchlist.filter((i) => (i.type === "anime" || i.type === "show" || i.type === "movie") && i.status === "completed").length;
 
   const totalAnime = watchlist.filter((i) => i.type === "anime").length;
   const totalShows = watchlist.filter((i) => i.type === "show").length;
@@ -395,30 +399,37 @@ export const WatchlistTab: React.FC<WatchlistTabProps> = ({
 
   return (
     <div className="flex flex-col gap-5 animate-[fadeIn_0.4s_cubic-bezier(0.16,1,0.3,1)_forwards]">
-      <div className="rounded-card border border-border-subtle bg-bg-card p-4 md:p-5 shadow-subtle">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <span className={LABEL_MONO}>Watching Now</span>
-            <div className="mt-1 flex items-baseline gap-2.5">
-              <span className="text-3xl font-bold tracking-tight tabular-nums text-text-primary">{watchingTotal}</span>
-              <span className="font-mono text-[10.5px] text-text-secondary">
-                Anime {watchingAnime} · TV/S {watchingShows}
-              </span>
-            </div>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="rounded-card border border-border-subtle bg-bg-card px-4 py-3.5 shadow-subtle flex flex-col justify-between">
+          <span className={LABEL_MONO}>Watching Now</span>
+          <div className="mt-1.5 flex items-baseline justify-between gap-2">
+            <span className="text-2xl font-bold tracking-tight tabular-nums text-text-primary">{watchingTotal}</span>
+            <span className="font-mono text-[10px] text-text-muted truncate">
+              M {watchingMovies} · TV {watchingShows} · A {watchingAnime}
+            </span>
           </div>
-          <div className="grid grid-cols-3 gap-4 sm:gap-6">
-            <div>
-              <span className="block font-mono text-[9.5px] uppercase tracking-wider text-text-muted">Plan</span>
-              <span className="mt-0.5 block text-lg font-bold tabular-nums text-amber-700/90 dark:text-amber-400/90">{planTotal}</span>
-            </div>
-            <div>
-              <span className="block font-mono text-[9.5px] uppercase tracking-wider text-text-muted">Done</span>
-              <span className="mt-0.5 block text-lg font-bold tabular-nums text-emerald-700/90 dark:text-emerald-400/90">{completedTotal}</span>
-            </div>
-            <div>
-              <span className="block font-mono text-[9.5px] uppercase tracking-wider text-text-muted">Total</span>
-              <span className="mt-0.5 block text-lg font-bold tabular-nums text-text-primary">{totalAnime + totalShows + totalMovies}</span>
-            </div>
+        </div>
+        <div className="rounded-card border border-border-subtle bg-bg-card px-4 py-3.5 shadow-subtle flex flex-col justify-between">
+          <span className={LABEL_MONO}>Plan to Watch</span>
+          <div className="mt-1.5 flex items-baseline justify-between gap-2">
+            <span className="text-2xl font-bold tracking-tight tabular-nums text-amber-700/90 dark:text-amber-400/90">{planTotal}</span>
+            <span className="font-mono text-[10px] text-text-muted">Queued</span>
+          </div>
+        </div>
+        <div className="rounded-card border border-border-subtle bg-bg-card px-4 py-3.5 shadow-subtle flex flex-col justify-between">
+          <span className={LABEL_MONO}>Completed</span>
+          <div className="mt-1.5 flex items-baseline justify-between gap-2">
+            <span className="text-2xl font-bold tracking-tight tabular-nums text-emerald-700/90 dark:text-emerald-400/90">{completedTotal}</span>
+            <span className="font-mono text-[10px] text-text-muted">Finished</span>
+          </div>
+        </div>
+        <div className="rounded-card border border-border-subtle bg-bg-card px-4 py-3.5 shadow-subtle flex flex-col justify-between">
+          <span className={LABEL_MONO}>Total Library</span>
+          <div className="mt-1.5 flex items-baseline justify-between gap-2">
+            <span className="text-2xl font-bold tracking-tight tabular-nums text-text-primary">{totalAnime + totalShows + totalMovies}</span>
+            <span className="font-mono text-[10px] text-text-muted truncate">
+              M {totalMovies} · TV {totalShows} · A {totalAnime}
+            </span>
           </div>
         </div>
       </div>
@@ -511,7 +522,7 @@ export const WatchlistTab: React.FC<WatchlistTabProps> = ({
                   return (
                     <div key={i} className="flex items-center gap-2.5 rounded-md bg-bg-secondary p-2 border border-border-subtle/40 hover:border-border-subtle transition-all">
                       {isSafeImageUrl(res.coverImage) ? (
-                        <img src={res.coverImage} alt={res.title} className="h-[48px] w-8.5 rounded object-cover shrink-0" />
+                        <img src={res.coverImage} alt={res.title} className="h-[48px] w-8.5 rounded object-cover shrink-0" decoding="async" loading="lazy" />
                       ) : (
                         <div className="flex h-[48px] w-8.5 shrink-0 items-center justify-center rounded bg-bg-card text-sm border border-border-subtle">
                           {res.type === "movie" ? "🎬" : res.type === "show" ? "📺" : "🌸"}
@@ -587,7 +598,7 @@ export const WatchlistTab: React.FC<WatchlistTabProps> = ({
               <div className="rounded-lg border border-border-subtle bg-bg-secondary/40 p-3.5 flex flex-col gap-3">
                 <div className="flex gap-3">
                   {rec.coverImage ? (
-                    <img src={rec.coverImage} alt={rec.title} className="h-[76px] w-[52px] shrink-0 rounded object-cover shadow-sm border border-border-subtle" />
+                    <img src={rec.coverImage} alt={rec.title} className="h-[76px] w-[52px] shrink-0 rounded object-cover shadow-sm border border-border-subtle" decoding="async" loading="lazy" />
                   ) : (
                     <div className="flex h-[76px] w-[52px] shrink-0 items-center justify-center rounded bg-bg-secondary text-lg border border-border-subtle">
                       🎬
@@ -670,20 +681,30 @@ export const WatchlistTab: React.FC<WatchlistTabProps> = ({
                       </div>
                     </div>
                   ) : (
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-3 gap-1.5">
                       <button
+                        type="button"
+                        onClick={() => logRecommendation("plan_to_watch")}
+                        disabled={logActionLoading}
+                        className="rounded-md border border-border-subtle bg-bg-card text-[11px] font-semibold text-text-primary py-2 hover:bg-bg-secondary cursor-pointer disabled:opacity-50"
+                      >
+                        + Plan
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => setShowRatingSelector(true)}
                         disabled={logActionLoading}
                         className="rounded-md border border-text-primary bg-text-primary text-[11px] font-semibold text-bg-primary py-2 hover:opacity-90 cursor-pointer disabled:opacity-50"
                       >
-                        Completed
+                        Done
                       </button>
                       <button
+                        type="button"
                         onClick={() => logRecommendation("dropped")}
                         disabled={logActionLoading}
                         className="rounded-md border border-border-subtle bg-transparent text-[11px] font-semibold text-[#b3666b] dark:text-rose-400 py-2 hover:bg-[#fef2f2] dark:hover:bg-rose-950/30 hover:border-red-200 dark:hover:border-rose-800/40 cursor-pointer disabled:opacity-50"
                       >
-                        Dropped
+                        Drop
                       </button>
                     </div>
                   )}
@@ -699,9 +720,9 @@ export const WatchlistTab: React.FC<WatchlistTabProps> = ({
       </div>
 
       <div className={`${BENTO_CARD} p-5`}>
-          <div className="mb-4 flex flex-col gap-3 border-b border-border-subtle pb-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex max-w-full gap-1.5 rounded-lg bg-bg-secondary p-[3px] max-md:overflow-x-auto max-md:w-full hide-scrollbar">
+          <div className="mb-4 flex flex-col gap-3 border-b border-border-subtle pb-4">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex max-w-full gap-1 rounded-lg bg-bg-secondary p-[3px] max-md:overflow-x-auto max-md:w-full hide-scrollbar">
                 <button onClick={() => setActiveCategoryTab("movie")} className={`${pillClass(activeCategoryTab === "movie")} max-md:flex-1 max-md:justify-center`}>
                   🎬 Movies
                 </button>
@@ -713,7 +734,7 @@ export const WatchlistTab: React.FC<WatchlistTabProps> = ({
                 </button>
               </div>
 
-              <div className="flex min-w-0 flex-wrap items-center gap-2.5 max-md:w-full">
+              <div className="flex items-center gap-2 max-md:w-full max-md:justify-end">
                 {watchlist.some((w) => !w.coverImage && (w.type === "movie" || w.type === "show")) && enrichMissingPosters && (
                   <button
                     onClick={enrichMissingPosters}
@@ -724,34 +745,10 @@ export const WatchlistTab: React.FC<WatchlistTabProps> = ({
                     ✨ {isEnrichingPosters ? "Fetching..." : "Fetch Posters"}
                   </button>
                 )}
-
-                <div className="flex max-w-full gap-1 rounded-lg bg-bg-secondary p-[3px] max-md:overflow-x-auto max-md:w-full hide-scrollbar">
-                  {(
-                    [
-                      { id: "all", label: "All" },
-                      { id: "watching", label: "👁️ Watching" },
-                      { id: "paused", label: "⏸️ Paused" },
-                      { id: "plan_to_watch", label: "⏳ Plan" },
-                      { id: "completed", label: "✅ Done" },
-                    ] as const
-                  ).map((st) => {
-                    const count = watchlist.filter(
-                      (i) => i.type === activeCategoryTab && (st.id === "all" || i.status === st.id)
-                    ).length;
-                    return (
-                      <button key={st.id} onClick={() => setStatusFilter(st.id)} className={statusPillClass(statusFilter === st.id)}>
-                        {st.label}
-                        {count > 0 && (
-                          <span className="ml-1 font-mono text-[9.5px] opacity-60">{count}</span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
                 {openDataCorrection && (
                   <button
                     onClick={openDataCorrection}
-                    className="flex h-9 items-center justify-center gap-2 rounded-md border border-orange-500/30 bg-orange-500/10 px-4 text-xs font-medium text-orange-500 transition-all hover:bg-orange-500/20"
+                    className="flex items-center justify-center gap-1.5 rounded-md border border-orange-500/30 bg-orange-500/10 px-3 py-1.5 text-[11px] font-semibold text-orange-600 dark:text-orange-400 transition-all hover:bg-orange-500/20 cursor-pointer"
                     title="Clean up duplicate entries"
                   >
                     Clean Duplicates
@@ -761,13 +758,40 @@ export const WatchlistTab: React.FC<WatchlistTabProps> = ({
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
-              <div className="relative flex-1 max-w-[260px] max-md:max-w-none min-w-[160px]">
+              <div className="flex max-w-full gap-1 rounded-lg bg-bg-secondary p-[3px] max-md:overflow-x-auto max-md:w-full hide-scrollbar">
+                {(
+                  [
+                    { id: "all", label: "All" },
+                    { id: "watching", label: "Watching" },
+                    { id: "paused", label: "Paused" },
+                    { id: "plan_to_watch", label: "Plan" },
+                    { id: "completed", label: "Done" },
+                  ] as const
+                ).map((st) => {
+                  const count = watchlist.filter(
+                    (i) => i.type === activeCategoryTab && (st.id === "all" || i.status === st.id)
+                  ).length;
+                  return (
+                    <button key={st.id} onClick={() => setStatusFilter(st.id)} className={statusPillClass(statusFilter === st.id)}>
+                      {st.label}
+                      {count > 0 && (
+                        <span className="ml-1 font-mono text-[9.5px] opacity-60">{count}</span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="relative flex-1 max-w-[220px] max-md:max-w-none min-w-[150px]">
+                <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-text-muted">
+                  <Search className="h-3.5 w-3.5" strokeWidth={2.5} />
+                </span>
                 <input
                   type="text"
-                  placeholder="🔍 Search by title..."
+                  placeholder="Search by title..."
                   value={titleSearch}
                   onChange={(e) => setTitleSearch(e.target.value)}
-                  className={`${INPUT_CLASS} pr-7`}
+                  className={`${INPUT_CLASS} pl-8 pr-7 py-1.5 text-xs`}
                 />
                 {titleSearch && (
                   <button
@@ -783,11 +807,13 @@ export const WatchlistTab: React.FC<WatchlistTabProps> = ({
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as any)}
+                aria-label="Sort library"
                 className="cursor-pointer rounded-md border border-border-subtle bg-bg-card text-text-primary px-3 py-1.5 text-[11px] max-md:flex-1"
               >
-                <option value="title">Sort: Title A–Z</option>
-                <option value="rating">Sort: Highest Rated</option>
+                <option value="completed">Sort: Recently Completed</option>
                 <option value="year">Sort: Newest Year</option>
+                <option value="rating">Sort: Highest Rated</option>
+                <option value="title">Sort: Title A–Z</option>
               </select>
               <span className="ml-auto font-mono text-[11px] text-text-muted max-sm:hidden">
                 {filteredWatchlist.length} {filteredWatchlist.length === 1 ? "item" : "items"}
@@ -860,26 +886,35 @@ export const WatchlistTab: React.FC<WatchlistTabProps> = ({
                     )}
                   </div>
 
-                  <div className="flex flex-col flex-1 justify-between gap-3 p-3.5">
+                  <div className="flex flex-col flex-1 justify-between gap-2.5 p-3">
                     <div>
                       <p
                         onClick={() => onItemClick(item)}
-                        className="cursor-pointer line-clamp-2 min-h-[36px] font-serif text-[13px] font-bold tracking-tight text-text-primary leading-tight group-hover:text-text-primary/90 transition-colors"
+                        className="cursor-pointer line-clamp-2 min-h-[34px] font-serif text-[13px] font-bold tracking-tight text-text-primary leading-snug group-hover:text-text-primary/90 transition-colors"
                         title={item.title}
                       >
                         {item.title}
                       </p>
-                      <p className="mt-1 text-[10px] text-text-muted">
-                        {item.type === "movie" ? "Movie" : item.type === "show" ? "Show" : "Anime"} {item.year ? `(${item.year})` : ""}
+                      <p className="mt-1 flex items-center justify-between gap-1 text-[10px] text-text-muted">
+                        <span>
+                          {item.type === "movie" ? "Movie" : item.type === "show" ? "Show" : "Anime"}
+                          {item.year ? ` · ${item.year}` : ""}
+                        </span>
+                        {item.status === "completed" && item.completedAt && (
+                          <span className="font-mono text-[9.5px] opacity-80" title={`Completed ${new Date(item.completedAt).toLocaleDateString()}`}>
+                            {new Date(item.completedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+                          </span>
+                        )}
                       </p>
                     </div>
 
-                    <div className="grid grid-cols-[1.25fr_0.9fr] gap-1.5 mt-auto">
+                    <div className="grid grid-cols-[1fr_auto] gap-1.5 mt-auto">
                       <div className="relative min-w-0">
                         <select
                           value={item.status}
                           onChange={(e) => updateWatchItem(item, { status: e.target.value as any })}
-                          className="w-full cursor-pointer appearance-none rounded-full border border-border-subtle bg-bg-secondary/40 py-1 pl-2.5 pr-5 text-[10.5px] font-semibold text-text-secondary transition-all duration-200 hover:border-border-hover hover:bg-bg-secondary hover:text-text-primary outline-none truncate"
+                          aria-label={`Status for ${item.title}`}
+                          className="w-full cursor-pointer appearance-none rounded-lg border border-border-subtle bg-bg-secondary/45 py-1 pl-2.5 pr-5 text-[10.5px] font-semibold text-text-secondary transition-all duration-200 hover:border-border-hover hover:bg-bg-secondary hover:text-text-primary outline-none"
                         >
                           <option value="watching">Watching</option>
                           <option value="paused">Paused</option>
@@ -892,11 +927,12 @@ export const WatchlistTab: React.FC<WatchlistTabProps> = ({
                         </span>
                       </div>
 
-                      <div className="relative min-w-0">
+                      <div className="relative">
                         <select
                           value={item.rating || 0}
                           onChange={(e) => updateWatchItem(item, { rating: Number(e.target.value) || null })}
-                          className="w-full cursor-pointer appearance-none rounded-full border border-border-subtle bg-bg-secondary/40 py-1 pl-2 pr-5 text-[10.5px] font-semibold text-text-secondary transition-all duration-200 hover:border-border-hover hover:bg-bg-secondary hover:text-text-primary outline-none"
+                          aria-label={`Rating for ${item.title}`}
+                          className="cursor-pointer appearance-none rounded-lg border border-border-subtle bg-bg-secondary/45 py-1 pl-2 pr-4 text-[10.5px] font-semibold text-text-secondary transition-all duration-200 hover:border-border-hover hover:bg-bg-secondary hover:text-text-primary outline-none"
                         >
                           <option value="0">— ★</option>
                           {[10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map((n) => (

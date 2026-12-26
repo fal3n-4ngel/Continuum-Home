@@ -2,11 +2,12 @@
 
 import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { X, Plus, ArrowRight, Loader2 } from "lucide-react";
 import { toLocalDateStr } from "@/lib/utils";
 import { ThemedSelect } from "@/components/ui/ThemedSelect";
 import { ThemedDatePicker } from "@/components/ui/ThemedDatePicker";
+import { useModalA11y } from "@/hooks/useModalA11y";
 
 interface QuickAddModalProps {
   isOpen: boolean;
@@ -40,15 +41,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
   const [notes, setNotes] = useState("");
   const [showMore, setShowMore] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isOpen, onClose]);
+  const modalRef = useModalA11y(isOpen, onClose);
 
   if (typeof window === "undefined") return null;
 
@@ -125,7 +118,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
   return createPortal(
     <AnimatePresence>
       {isOpen && (
-        <motion.div
+        <m.div
           key="quick-add-backdrop"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -134,21 +127,26 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
           className="fixed inset-0 z-[99999] flex items-end md:items-start justify-center bg-black/45 md:px-3 md:pt-[12vh] backdrop-blur-sm"
           onClick={onClose}
         >
-          <motion.div
+          <m.div
+            ref={modalRef}
             key="quick-add-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="quick-add-modal-title"
+            tabIndex={-1}
             initial={{ opacity: 0, y: 28 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 24 }}
             transition={{ type: "spring", stiffness: 380, damping: 34 }}
-            className="flex max-h-[88vh] w-full md:max-w-[480px] flex-col gap-4 overflow-y-auto rounded-t-2xl md:rounded-card border border-border-subtle bg-bg-card px-4 pt-3 pb-[calc(18px+env(safe-area-inset-bottom))] md:p-5 shadow-subtle"
+            className="flex max-h-[88vh] w-full md:max-w-[480px] flex-col gap-4 overflow-y-auto rounded-t-2xl md:rounded-card border border-border-subtle bg-bg-card px-4 pt-3 pb-[calc(18px+env(safe-area-inset-bottom))] md:p-5 shadow-subtle focus:outline-none"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mx-auto h-1 w-10 rounded-full bg-border-hover/70 md:hidden" />
 
             <div className="flex items-center justify-between border-b border-border-subtle pb-3">
               <div className="flex items-center gap-2">
-                <Plus size={15} className="text-accent-terracotta" />
-                <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-text-primary">
+                <Plus size={15} className="text-accent-terracotta" aria-hidden="true" />
+                <span id="quick-add-modal-title" className="font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-text-primary">
                   Quick Log &amp; Jump
                 </span>
               </div>
@@ -336,8 +334,8 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                 ))}
               </div>
             </div>
-          </motion.div>
-        </motion.div>
+          </m.div>
+        </m.div>
       )}
     </AnimatePresence>,
     document.body

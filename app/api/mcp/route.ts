@@ -10,6 +10,7 @@ import {
   addWatchlistItem,
   updateWatchlistItem,
   deleteWatchlistItem,
+  bulkSyncWatchlist,
   listSubscriptions,
   createSubscription,
   getPortfolio,
@@ -98,12 +99,13 @@ async function resolveWatchlistMetadata(
           resolvedYear = doc.first_publish_year;
         }
       }
-    } else if (type === "anime") {
+    } else if (type === "anime" || type === "manga") {
+      const aniType = type === "manga" ? "MANGA" : "ANIME";
       const res = await fetch("https://graphql.anilist.co", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          query: `query ($search: String) { Media(search: $search, type: ANIME) { seasonYear coverImage { large } } }`,
+          query: `query ($search: String) { Media(search: $search, type: ${aniType}) { seasonYear startDate { year } coverImage { large } } }`,
           variables: { search: title.trim() },
         }),
         signal: AbortSignal.timeout(3000),
@@ -114,8 +116,9 @@ async function resolveWatchlistMetadata(
         if (!resolvedCover && typeof media?.coverImage?.large === "string") {
           resolvedCover = media.coverImage.large;
         }
-        if (resolvedYear === null && Number.isInteger(media?.seasonYear)) {
-          resolvedYear = media.seasonYear;
+        const aniYear = media?.seasonYear ?? media?.startDate?.year;
+        if (resolvedYear === null && Number.isInteger(aniYear)) {
+          resolvedYear = aniYear;
         }
       }
     } else {
@@ -381,7 +384,7 @@ const TOOLS_MANIFEST = [
         q: { type: "string", description: "Search query matching title" },
         type: {
           type: "string",
-          enum: ["movie", "show", "anime", "book"],
+          enum: ["movie", "show", "anime", "book", "manga"],
           description: "Media type filter",
         },
         status: {
@@ -390,6 +393,11 @@ const TOOLS_MANIFEST = [
           description: "Watch status filter",
         },
         minRating: { type: "number", description: "Minimum rating filter (0-10)" },
+        sort: {
+          type: "string",
+          enum: ["updated", "completed", "rating", "year", "title"],
+          description: "Sort order (default: updated)",
+        },
         limit: { type: "integer", description: "Page size (1-200, default 50)" },
         offset: { type: "integer", description: "Number of items to skip (default 0)" },
       },
@@ -410,7 +418,7 @@ const TOOLS_MANIFEST = [
   {
     name: "add_watchlist_item",
     title: "Add Watchlist Item",
-    description: "Add a movie, show, anime, or book to the watchlist.",
+    description: "Add a movie, show, anime, book, or manga/manhwa to the watchlist.",
     inputSchema: {
       type: "object",
       required: ["title", "type"],
@@ -418,7 +426,7 @@ const TOOLS_MANIFEST = [
         title: { type: "string", description: "Title of the media" },
         type: {
           type: "string",
-          enum: ["movie", "show", "anime", "book"],
+          enum: ["movie", "show", "anime", "book", "manga"],
           description: "Media type",
         },
         status: {
@@ -433,6 +441,7 @@ const TOOLS_MANIFEST = [
         year: { type: "integer", description: "Alias for releaseYear" },
         progress: { type: "number", description: "Episodes, chapters, or pages completed" },
         totalEpisodes: { type: "integer", description: "Total episodes or chapters if known" },
+        completedAt: { type: "integer", description: "Completion timestamp in Unix ms (auto-set when status is Completed)" },
       },
     },
     annotations: {
@@ -470,6 +479,7 @@ const TOOLS_MANIFEST = [
         year: { type: "integer", description: "Alias for releaseYear" },
         progress: { type: "number", description: "Updated episodes, chapters, or pages completed" },
         totalEpisodes: { type: "integer", description: "Updated total episodes or chapters" },
+        completedAt: { type: ["integer", "null"], description: "Completion timestamp in Unix ms (auto-set when marked Completed, cleared if moved away)" },
       },
     },
     annotations: {
@@ -494,6 +504,62 @@ const TOOLS_MANIFEST = [
       required: ["id"],
       properties: {
         id: { type: "string", description: "Unique item ID" },
+      },
+    },
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: true,
+      openWorldHint: false,
+    },
+    securitySchemes: [{ type: "noauth" }, { type: "oauth2", scopes: ["read", "write"] }],
+    _meta: {
+      securitySchemes: [{ type: "noauth" }, { type: "oauth2", scopes: ["read", "write"] }],
+      ui: {
+        visibility: ["model", "app"],
+      },
+    },
+  },
+  {
+    name: "batch_watchlist_actions",
+    title: "Batch Watchlist & Library Actions",
+    description: "Perform batch add, update, or delete actions on movies, TV shows, anime, books, and manga/manhwa in a single call (up to 100 actions).",
+    inputSchema: {
+      type: "object",
+      required: ["actions"],
+      properties: {
+        actions: {
+          type: "array",
+          description: "List of watchlist/library actions to execute (max 100)",
+          items: {
+            type: "object",
+            properties: {
+              action: {
+                type: "string",
+                enum: ["add", "update", "delete"],
+                description: "Operation to perform (defaults to 'add' when title+type are given)",
+              },
+              id: { type: "string", description: "Item ID (required for update and delete)" },
+              title: { type: "string", description: "Media title (required for add)" },
+              type: {
+                type: "string",
+                enum: ["movie", "show", "anime", "book", "manga"],
+                description: "Media type (required for add)",
+              },
+              status: {
+                type: "string",
+                enum: ["Planned", "In Progress", "Completed", "Dropped", "Paused"],
+                description: "Watch/reading status",
+              },
+              rating: { type: "number", description: "Rating from 1 to 10" },
+              progress: { type: "number", description: "Episodes, chapters, or pages completed" },
+              totalEpisodes: { type: "integer", description: "Total episodes or chapters" },
+              coverImage: { type: "string", description: "Poster or cover image URL (https://...)" },
+              releaseYear: { type: "integer", description: "Release or publication year" },
+              year: { type: "integer", description: "Alias for releaseYear" },
+              completedAt: { type: ["integer", "null"], description: "Completion timestamp in Unix ms" },
+            },
+          },
+        },
       },
     },
     annotations: {
@@ -992,6 +1058,19 @@ async function executeTool(session: any, name: string, args: Record<string, any>
         const minR = Number(args.minRating);
         items = items.filter((i) => (i.rating ?? 0) >= minR);
       }
+      if (args.sort === "completed") {
+        items.sort((a, b) => {
+          const aTime = a.completedAt ?? (a.status === "completed" ? a.updatedAt : 0);
+          const bTime = b.completedAt ?? (b.status === "completed" ? b.updatedAt : 0);
+          return bTime - aTime || b.updatedAt - a.updatedAt;
+        });
+      } else if (args.sort === "rating") {
+        items.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
+      } else if (args.sort === "year") {
+        items.sort((a, b) => (b.year ?? 0) - (a.year ?? 0));
+      } else if (args.sort === "title") {
+        items.sort((a, b) => a.title.localeCompare(b.title));
+      }
       return paginate(items, args);
     }
     case "add_watchlist_item": {
@@ -1005,15 +1084,19 @@ async function executeTool(session: any, name: string, args: Record<string, any>
         initialCover,
         parsedYear
       );
+      const normStatus = normalizeWatchStatus(args.status);
       const itemData = {
         title: args.title,
         type: args.type,
-        status: normalizeWatchStatus(args.status),
+        status: normStatus,
         rating: args.rating != null ? Number(args.rating) : null,
         progress: Number(args.progress || 0),
         totalEpisodes: args.totalEpisodes != null ? Number(args.totalEpisodes) : null,
         coverImage: enriched.coverImage,
         year: enriched.year,
+        completedAt: args.completedAt !== undefined
+          ? (args.completedAt != null ? Number(args.completedAt) : null)
+          : (normStatus === "completed" ? Date.now() : null),
       };
       const result = await addWatchlistItem(session, itemData);
       if (result?.id) {
@@ -1037,7 +1120,15 @@ async function executeTool(session: any, name: string, args: Record<string, any>
     case "update_watchlist_item": {
       const updates: any = {};
       if (args.title !== undefined && String(args.title).trim()) updates.title = String(args.title).trim();
-      if (args.status) updates.status = normalizeWatchStatus(args.status);
+      if (args.status) {
+        updates.status = normalizeWatchStatus(args.status);
+        if (args.completedAt === undefined) {
+          updates.completedAt = updates.status === "completed" ? Date.now() : null;
+        }
+      }
+      if (args.completedAt !== undefined) {
+        updates.completedAt = args.completedAt != null ? Number(args.completedAt) : null;
+      }
       if (args.rating != null) updates.rating = Number(args.rating);
       if (args.progress != null) updates.progress = Number(args.progress);
       if (args.totalEpisodes !== undefined) {
@@ -1085,6 +1176,112 @@ async function executeTool(session: any, name: string, args: Record<string, any>
         },
       });
       return { success: true, message: `Watchlist item ${args.id} deleted` };
+    }
+    case "batch_watchlist_actions": {
+      const rawActions = Array.isArray(args.actions) ? args.actions : [];
+      if (rawActions.length === 0) {
+        return { added: 0, updated: 0, deleted: 0, skipped: 0, errors: ["No actions provided."] };
+      }
+      if (rawActions.length > 100) {
+        return { added: 0, updated: 0, deleted: 0, skipped: 0, errors: ["Maximum 100 actions per batch call."] };
+      }
+
+      const addEntries: any[] = [];
+      const updateOps: { id: string; updates: Record<string, unknown> }[] = [];
+      const deleteIds: string[] = [];
+      const errors: string[] = [];
+
+      for (let i = 0; i < rawActions.length; i++) {
+        const act = rawActions[i] || {};
+        const op = act.action || (act.id ? "update" : "add");
+        if (op === "delete") {
+          if (!act.id) {
+            errors.push(`Action ${i + 1}: 'id' is required for delete.`);
+            continue;
+          }
+          deleteIds.push(String(act.id));
+        } else if (op === "update") {
+          if (!act.id) {
+            errors.push(`Action ${i + 1}: 'id' is required for update.`);
+            continue;
+          }
+          const u: Record<string, unknown> = {};
+          if (act.title !== undefined && String(act.title).trim()) u.title = String(act.title).trim();
+          if (act.status) {
+            u.status = normalizeWatchStatus(act.status);
+            if (act.completedAt === undefined) {
+              u.completedAt = u.status === "completed" ? Date.now() : null;
+            }
+          }
+          if (act.completedAt !== undefined) u.completedAt = act.completedAt != null ? Number(act.completedAt) : null;
+          if (act.rating != null) u.rating = Number(act.rating);
+          if (act.progress != null) u.progress = Number(act.progress);
+          if (act.totalEpisodes !== undefined) u.totalEpisodes = act.totalEpisodes != null ? Number(act.totalEpisodes) : null;
+          const ry = act.releaseYear !== undefined ? act.releaseYear : act.year;
+          if (ry !== undefined) u.year = ry != null && Number.isFinite(Number(ry)) ? Math.trunc(Number(ry)) : null;
+          if (typeof act.coverImage === "string" && /^https?:\/\//i.test(act.coverImage.trim())) {
+            u.coverImage = act.coverImage.trim();
+          }
+          updateOps.push({ id: String(act.id), updates: u });
+        } else {
+          if (!act.title || !act.type) {
+            errors.push(`Action ${i + 1}: 'title' and 'type' are required for add.`);
+            continue;
+          }
+          const normStatus = normalizeWatchStatus(act.status);
+          const ry = act.releaseYear !== undefined ? act.releaseYear : act.year;
+          const parsedYear = ry != null && Number.isFinite(Number(ry)) ? Math.trunc(Number(ry)) : null;
+          const rawCover = typeof act.coverImage === "string" ? act.coverImage.trim() : "";
+          const initialCover = /^https?:\/\//i.test(rawCover) ? rawCover : null;
+          addEntries.push({
+            title: String(act.title).trim(),
+            type: act.type,
+            status: normStatus,
+            progress: Number(act.progress || 0),
+            totalEpisodes: act.totalEpisodes != null ? Number(act.totalEpisodes) : null,
+            rating: act.rating != null ? Number(act.rating) : null,
+            coverImage: initialCover,
+            year: parsedYear,
+            completedAt: act.completedAt !== undefined
+              ? (act.completedAt != null ? Number(act.completedAt) : null)
+              : (normStatus === "completed" ? Date.now() : null),
+          });
+        }
+      }
+
+      let syncRes = { added: 0, updated: 0, skipped: 0 };
+      if (addEntries.length > 0) {
+        syncRes = await bulkSyncWatchlist(session, "mcp_batch", addEntries);
+      }
+
+      let updatedCount = syncRes.updated;
+      let deletedCount = 0;
+
+      for (const op of updateOps) {
+        try {
+          await updateWatchlistItem(session, op.id, op.updates);
+          updatedCount++;
+        } catch (err: any) {
+          errors.push(`Update ${op.id}: ${err?.message || "failed"}`);
+        }
+      }
+
+      for (const id of deleteIds) {
+        try {
+          await deleteWatchlistItem(session, id);
+          deletedCount++;
+        } catch (err: any) {
+          errors.push(`Delete ${id}: ${err?.message || "failed"}`);
+        }
+      }
+
+      return {
+        added: syncRes.added,
+        updated: updatedCount,
+        deleted: deletedCount,
+        skipped: syncRes.skipped,
+        ...(errors.length > 0 ? { errors } : {}),
+      };
     }
     case "list_subscriptions": {
       let subs = await listSubscriptions(session);

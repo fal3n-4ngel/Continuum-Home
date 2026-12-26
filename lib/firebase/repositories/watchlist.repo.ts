@@ -13,7 +13,7 @@ import {
 export interface WatchlistItem {
   id?: string;
   title: string;
-  type: "movie" | "show" | "anime" | "book";
+  type: "movie" | "show" | "anime" | "book" | "manga";
   status: "plan_to_watch" | "watching" | "completed" | "dropped" | "paused";
   progress: number;
   totalEpisodes: number | null;
@@ -22,6 +22,7 @@ export interface WatchlistItem {
   year: number | null;
   updatedAt: number;
   createdAt: number;
+  completedAt?: number | null;
   anilistId?: number | null;
   traktId?: number | null;
 }
@@ -35,6 +36,7 @@ export interface SyncEntry {
   rating: number | null;
   coverImage: string | null;
   year: number | null;
+  completedAt?: number | null;
   anilistId?: number | null;
   traktId?: number | null;
 }
@@ -180,6 +182,7 @@ export async function listWatchlist(session: Session): Promise<WatchlistItem[]> 
       ...data,
       id,
       createdAt: typeof data.createdAt === "number" ? data.createdAt : data.updatedAt,
+      completedAt: typeof data.completedAt === "number" ? data.completedAt : null,
     }))
     .filter((item) => typeof item.title === "string" && item.title.length > 0);
   items.sort((a, b) => b.updatedAt - a.updatedAt);
@@ -278,11 +281,19 @@ export async function bulkSyncWatchlist(
         continue;
       }
 
+      const nextCompletedAt =
+        entry.completedAt !== undefined && entry.completedAt !== null
+          ? entry.completedAt
+          : finalStatus === "completed"
+          ? match.item.completedAt || now
+          : null;
+
       patches[match.id] = {
         status: finalStatus,
         progress: entry.progress,
         rating: entry.rating,
         ...(entry.coverImage ? { coverImage: entry.coverImage } : {}),
+        ...(nextCompletedAt !== (match.item.completedAt ?? null) ? { completedAt: nextCompletedAt } : {}),
         updatedAt: now,
       };
       updated++;
@@ -305,6 +316,7 @@ export async function bulkSyncWatchlist(
         rating: entry.rating,
         coverImage: entry.coverImage,
         year: entry.year,
+        completedAt: entry.completedAt ?? (finalStatus === "completed" ? now : null),
         anilistId: entry.anilistId ?? null,
         traktId: entry.traktId ?? null,
         updatedAt: now,

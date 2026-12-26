@@ -1,51 +1,38 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
-import { listWatchlist, getDailyRecommendation, saveDailyRecommendation, getSettings, DailyRecommendation } from "@/lib/firebase";
+import {
+  listWatchlist,
+  getDailyRecommendation,
+  saveDailyRecommendation,
+  listRecentRecommendationTitles,
+  getSettings,
+} from "@/lib/firebase";
 import { ApiError, toErrorResponse } from "@/lib/utils";
 import {
   reserveAiCall,
   acquireGenerationLock,
-  executeGroqJson,
   postDiscordEmbed,
   codeBlock,
   DISCORD_ORANGE,
 } from "@/lib/integrations";
+import {
+  VALID_RECOMMENDATION_TYPES,
+  getActiveIstDate,
+  generateDailyRecommendationPayload,
+} from "@/lib/services/recommendations.service";
 
 export const dynamic = "force-dynamic";
-
-const VALID_TYPES: Record<string, "movie" | "show" | "anime" | "book"> = {
-  movie: "movie",
-  show: "show",
-  anime: "anime",
-  book: "book",
-};
-
-function getActiveIstDate() {
-  const nowUtc = new Date();
-  const istOffset = 5.5 * 60 * 60 * 1000;
-  const nowIst = new Date(nowUtc.getTime() + istOffset);
-
-  if (nowIst.getUTCHours() < 6) {
-    nowIst.setUTCDate(nowIst.getUTCDate() - 1);
-  }
-
-  const yyyy = nowIst.getUTCFullYear();
-  const mm = String(nowIst.getUTCMonth() + 1).padStart(2, "0");
-  const dd = String(nowIst.getUTCDate()).padStart(2, "0");
-  return `${yyyy}-${mm}-${dd}`;
-}
 
 export async function GET(req: NextRequest) {
   try {
     const session = await requireUser(req);
     const rawType = (req.nextUrl.searchParams.get("type") || "movie").toLowerCase().trim();
-    const type = VALID_TYPES[rawType];
+    const type = VALID_RECOMMENDATION_TYPES[rawType];
     if (!type) {
-      throw new ApiError(400, "Invalid type. Must be one of: movie, show, anime, book.");
+      throw new ApiError(400, "Invalid type. Must be one of: movie, show, anime, book, manga.");
     }
 
     const dateStr = getActiveIstDate();
-    const key = `${type}_${dateStr}`;
 
     const settings = await getSettings(session).catch(() => null);
     if (settings?.aiOptOut) {
@@ -59,7 +46,9 @@ export async function GET(req: NextRequest) {
 
     const gotLock = await acquireGenerationLock(session.uid, type, dateStr);
     if (!gotLock) {
-      return NextResponse.json({ recommendation: null });
+      await new Promise((r) => setTimeout(r, 1200));
+      const retried = await getDailyRecommendation(session, type, dateStr);
+      return NextResponse.json({ recommendation: retried || null });
     }
 
     const groqApiKey = process.env.GROQ_API_KEY;
@@ -72,63 +61,19 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ recommendation: null });
     }
 
-    const allItems = await listWatchlist(session);
-    const existingTitles = allItems.map((item) => item.title.toLowerCase().trim());
-    let prompt = "";
+    const [allItems, recentRecTitles] = await Promise.all([
+      listWatchlist(session),
+      listRecentRecommendationTitles(session, type),
+    ]);
 
-    if (type === "book") {
-      const books = allItems.filter((i) => i.type === "book");
-      const readList = books.filter((b) => b.status === "completed").map((b) => b.title).slice(-15);
-      const planList = books.filter((b) => b.status === "plan_to_watch").map((b) => b.title).slice(-15);
-
-      prompt = `
-You are a premium library assistant. Based on the user's reading lists:
-Completed books: ${JSON.stringify(readList)}
-Plan to read books: ${JSON.stringify(planList)}
-
-Recommend exactly 1 book they should read next.
-DO NOT recommend any book that is already in their library list: ${JSON.stringify(existingTitles)}. This is a strict constraint.
-Return ONLY a valid JSON object with the keys:
-- "title": Title of the book
-- "author": Author name
-- "releaseYear": The publication year (as a string)
-- "synopsis": A short 2-3 sentence engaging synopsis of the book
-- "rationale": A short 1-2 sentence explanation of why they will like it based on their history.
-
-Return no other text, comments or markdown blocks. Just the raw JSON object.
-`;
-    } else {
-      const media = allItems.filter((i) => i.type === type);
-      const watched = media
-        .filter((m) => m.status === "completed")
-        .map((m) => ({ title: m.title, rating: m.rating }))
-        .slice(-15);
-      const planList = media
-        .filter((m) => m.status === "plan_to_watch")
-        .map((m) => ({ title: m.title }))
-        .slice(-15);
-
-      prompt = `
-You are a premium AI media assistant. Based on the user's ${type} list history:
-Completed ${type} list: ${JSON.stringify(watched)}
-Plan to watch ${type} list: ${JSON.stringify(planList)}
-
-Recommend exactly 1 ${type} they should watch next.
-DO NOT recommend any ${type} that is already in their watchlist: ${JSON.stringify(existingTitles)}. This is a strict constraint.
-Return ONLY a valid JSON object with the keys:
-- "title": Title of the ${type}
-- "releaseYear": The release year (as a string)
-- "synopsis": A short 2-3 sentence engaging synopsis/plot of the ${type}
-- "rationale": A short 1-2 sentence explanation of why they will like it based on their history.
-
-Return no other text, comments or markdown blocks. Just the raw JSON object.
-`;
-    }
-
-    let groqResult: any = null;
-
+    let payload = null;
     try {
-      groqResult = await executeGroqJson(prompt);
+      payload = await generateDailyRecommendationPayload({
+        type,
+        dateStr,
+        allItems,
+        recentRecTitles,
+      });
     } catch (groqErr: any) {
       const groqErrMsg = groqErr?.message || String(groqErr);
       console.warn("[recommendations] Groq call failed:", groqErrMsg);
@@ -144,84 +89,9 @@ Return no other text, comments or markdown blocks. Just the raw JSON object.
       }).catch(() => {});
     }
 
-    if (!groqResult) {
+    if (!payload) {
       return NextResponse.json({ recommendation: null });
     }
-    const title = typeof groqResult.title === "string" ? groqResult.title.trim() : "";
-    const releaseYear = typeof groqResult.releaseYear === "string" || typeof groqResult.releaseYear === "number"
-      ? String(groqResult.releaseYear).trim()
-      : "";
-
-    let coverImage: string | null = null;
-    let score: string | null = null;
-
-    if (type === "book") {
-      if (title) {
-        try {
-          const url = new URL("https://openlibrary.org/search.json");
-          url.searchParams.set("q", title);
-          url.searchParams.set("limit", "1");
-          const res = await fetch(url.toString());
-          if (res.ok) {
-            const data = await res.json();
-            const doc = data.docs?.[0];
-            if (doc?.cover_i && Number.isInteger(doc.cover_i)) {
-              coverImage = `https://covers.openlibrary.org/b/id/${doc.cover_i}-M.jpg`;
-            }
-          }
-        } catch (e) {
-          console.error("OpenLibrary fallback fetch failed:", e);
-        }
-      }
-    } else {
-      const omdbKey = process.env.OMDB_API_KEY;
-      if (omdbKey && title) {
-        try {
-          const url = new URL("https://www.omdbapi.com/");
-          url.searchParams.set("t", title);
-          if (releaseYear) {
-            url.searchParams.set("y", releaseYear);
-          }
-          url.searchParams.set("apikey", omdbKey);
-          const res = await fetch(url.toString());
-          if (res.ok) {
-            const data = await res.json();
-            if (data.Poster && data.Poster !== "N/A") coverImage = data.Poster;
-            if (data.imdbRating && data.imdbRating !== "N/A") score = data.imdbRating;
-          }
-        } catch (e) {
-          console.error("OMDb fallback fetch failed:", e);
-        }
-      }
-
-      if (!coverImage && title) {
-        try {
-          const url = new URL("https://api.tvmaze.com/singlesearch/shows");
-          url.searchParams.set("q", title);
-          const res = await fetch(url.toString());
-          if (res.ok) {
-            const data = await res.json();
-            if (data.image?.medium) coverImage = data.image.medium;
-            if (data.rating?.average) score = String(data.rating.average);
-          }
-        } catch (e) {
-          console.error("TVMaze fallback fetch failed:", e);
-        }
-      }
-    }
-
-    const payload: DailyRecommendation = {
-      type,
-      title,
-      releaseYear,
-      author: typeof groqResult.author === "string" ? groqResult.author : "",
-      synopsis: typeof groqResult.synopsis === "string" ? groqResult.synopsis : "",
-      rationale: typeof groqResult.rationale === "string" ? groqResult.rationale : "",
-      coverImage,
-      score,
-      isLogged: false,
-      date: dateStr,
-    };
 
     await saveDailyRecommendation(session, type, dateStr, payload);
 
@@ -241,9 +111,9 @@ export async function POST(req: NextRequest) {
       throw new ApiError(400, "Missing type or date parameters.");
     }
 
-    const type = typeof rawType === "string" ? VALID_TYPES[rawType.toLowerCase().trim()] : undefined;
+    const type = typeof rawType === "string" ? VALID_RECOMMENDATION_TYPES[rawType.toLowerCase().trim()] : undefined;
     if (!type) {
-      throw new ApiError(400, "Invalid type. Must be one of: movie, show, anime, book.");
+      throw new ApiError(400, "Invalid type. Must be one of: movie, show, anime, book, manga.");
     }
 
     if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {

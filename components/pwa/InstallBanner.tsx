@@ -5,7 +5,7 @@ import { LogoMark } from "@/components/Logo";
 import { SITE_NAME } from "@/lib/utils";
 import { safeLocalStorage } from "@/lib/utils/storage";
 import { X, Share, PlusSquare, Download } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { m, AnimatePresence } from "framer-motion";
 
 const DISMISS_KEY = "continuum_install_banner_dismissed";
 const COOLDOWN_DAYS = 7;
@@ -101,7 +101,7 @@ export function InstallBanner() {
 
   return (
     <AnimatePresence>
-      <motion.aside
+      <m.aside
         aria-label="Install App"
         initial={{ y: 50, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
@@ -148,7 +148,7 @@ export function InstallBanner() {
 
         {/* iOS Step-by-Step Instructions Drawer */}
         {showIosGuide && (
-          <motion.div
+          <m.div
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
@@ -162,9 +162,9 @@ export function InstallBanner() {
               <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-bg-secondary text-text-primary font-mono text-[10px] font-bold">2</span>
               <span>Scroll down and select <PlusSquare className="inline h-3 w-3 mx-1 text-text-primary" /> <strong>Add to Home Screen</strong>.</span>
             </div>
-          </motion.div>
+          </m.div>
         )}
-      </motion.aside>
+      </m.aside>
     </AnimatePresence>
   );
 }

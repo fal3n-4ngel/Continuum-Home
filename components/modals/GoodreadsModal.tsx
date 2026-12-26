@@ -1,5 +1,6 @@
 import React, { useState, useRef } from "react";
 import { X, BookOpen, Upload, Rss, HelpCircle, Loader2 } from "lucide-react";
+import { useModalA11y } from "@/hooks/useModalA11y";
 
 interface GoodreadsModalProps {
   isOpen: boolean;
@@ -20,6 +21,7 @@ export const GoodreadsModal: React.FC<GoodreadsModalProps> = ({
   onCsvImport,
   isSyncing,
 }) => {
+  const modalRef = useModalA11y(isOpen, onClose);
   const [activeTab, setActiveTab] = useState<"rss" | "csv">("rss");
   const [dragOver, setDragOver] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -59,7 +61,12 @@ export const GoodreadsModal: React.FC<GoodreadsModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="flex w-full md:max-w-[480px] flex-col gap-4 rounded-t-2xl md:rounded-2xl border border-border-subtle bg-bg-card px-5 pt-3 pb-[calc(20px+env(safe-area-inset-bottom))] md:p-6 shadow-subtle apple-modal-spring max-h-[88vh] overflow-y-auto"
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="goodreads-modal-title"
+        tabIndex={-1}
+        className="flex w-full md:max-w-[480px] flex-col gap-4 rounded-t-2xl md:rounded-2xl border border-border-subtle bg-bg-card px-5 pt-3 pb-[calc(20px+env(safe-area-inset-bottom))] md:p-6 shadow-subtle apple-modal-spring max-h-[88vh] overflow-y-auto focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mx-auto h-1 w-10 rounded-full bg-border-hover/70 md:hidden shrink-0" />
@@ -67,10 +74,10 @@ export const GoodreadsModal: React.FC<GoodreadsModalProps> = ({
         <div className="flex items-center justify-between border-b border-border-subtle/70 pb-3.5">
           <div className="flex items-center gap-2.5">
             <div className="flex h-8 w-8 items-center justify-center rounded-sm bg-[#543b23]/10 text-[#785433] dark:bg-[#785433]/20 dark:text-[#d4ba9f] border border-[#785433]/20">
-              <BookOpen size={17} />
+              <BookOpen size={17} aria-hidden="true" />
             </div>
             <div>
-              <h2 className="text-sm font-semibold text-text-primary">Goodreads Integration</h2>
+              <h2 id="goodreads-modal-title" className="text-sm font-semibold text-text-primary">Goodreads Integration</h2>
               <p className="text-[11px] text-text-muted">Sync shelves via RSS or backfill from CSV export.</p>
             </div>
           </div>
@@ -119,10 +126,11 @@ export const GoodreadsModal: React.FC<GoodreadsModalProps> = ({
             </p>
 
             <div className="flex flex-col gap-1.5">
-              <label className="font-mono text-[10px] uppercase tracking-wider text-text-muted">
+              <label htmlFor="goodreads-user-id-input" className="font-mono text-[10px] uppercase tracking-wider text-text-muted">
                 Goodreads User ID or Profile URL
               </label>
               <input
+                id="goodreads-user-id-input"
                 type="text"
                 placeholder="e.g. 12345678 or goodreads.com/user/show/12345678-name"
                 value={userId}

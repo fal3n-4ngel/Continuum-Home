@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from "react";
 import { X, Check, AlertCircle, Layers } from "lucide-react";
 import { WatchlistItem } from "@/types";
+import { useModalA11y } from "@/hooks/useModalA11y";
 
 interface DataCorrectionModalProps {
   isOpen: boolean;
@@ -24,6 +25,7 @@ export const DataCorrectionModal: React.FC<DataCorrectionModalProps> = ({
   getHeaders,
   triggerAlert,
 }) => {
+  const modalRef = useModalA11y(isOpen, onClose);
   const [isMerging, setIsMerging] = useState<string | null>(null);
 
   const duplicateGroups = useMemo(() => {
@@ -95,18 +97,25 @@ export const DataCorrectionModal: React.FC<DataCorrectionModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/45 backdrop-blur-sm apple-backdrop-fade" onClick={onClose} />
-      <div className="relative w-full max-w-2xl rounded-sm border border-border-subtle bg-bg-card p-6 shadow-2xl overflow-hidden max-h-[85vh] flex flex-col apple-modal-spring">
+      <div
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="data-correction-modal-title"
+        tabIndex={-1}
+        className="relative w-full max-w-2xl rounded-sm border border-border-subtle bg-bg-card p-6 shadow-2xl overflow-hidden max-h-[85vh] flex flex-col apple-modal-spring focus:outline-none"
+      >
         <div className="mb-6 flex items-center justify-between">
           <div className="flex flex-col gap-1">
-            <h2 className="text-xl font-bold tracking-tight text-text-primary flex items-center gap-2">
-              <Layers className="h-5 w-5 text-text-secondary" />
+            <h2 id="data-correction-modal-title" className="text-xl font-bold tracking-tight text-text-primary flex items-center gap-2">
+              <Layers className="h-5 w-5 text-text-secondary" aria-hidden="true" />
               Data Correction
             </h2>
             <p className="text-sm text-text-secondary">
               Automatically identify and merge duplicate watchlist items caused by sync or manual entry overlaps.
             </p>
           </div>
-          <button onClick={onClose} className="rounded-xs p-2 text-text-secondary hover:bg-bg-primary hover:text-text-primary transition-colors cursor-pointer">
+          <button type="button" onClick={onClose} aria-label="Close Data Correction modal" className="rounded-xs p-2 text-text-secondary hover:bg-bg-primary hover:text-text-primary transition-colors cursor-pointer">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -147,7 +156,7 @@ export const DataCorrectionModal: React.FC<DataCorrectionModalProps> = ({
                       <div key={item.id} className="flex items-center justify-between rounded-xs bg-bg-card px-3 py-2 text-[13px] border border-border-subtle/50">
                         <div className="flex items-center gap-3">
                           {item.coverImage ? (
-                            <img src={item.coverImage} alt="Cover" className="h-8 w-6 rounded-xs object-cover" />
+                            <img src={item.coverImage} alt="Cover" className="h-8 w-6 rounded-xs object-cover" decoding="async" loading="lazy" />
                           ) : (
                             <div className="h-8 w-6 rounded-xs bg-bg-primary" />
                           )}

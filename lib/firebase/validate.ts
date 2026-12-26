@@ -2,7 +2,7 @@ import { randomUUID } from "crypto";
 import { ApiError } from "@/lib/utils";
 import type { DashboardSettings, ExpenseEntry, InvestmentAsset, SubscriptionEntry, SubscriptionRecord, SyncEntry, SyncSource, UserIntegrations, WatchlistItem } from "./firebase";
 
-const MEDIA_TYPES = ["movie", "show", "anime", "book"] as const;
+const MEDIA_TYPES = ["movie", "show", "anime", "book", "manga"] as const;
 const MEDIA_STATUSES = ["plan_to_watch", "watching", "completed", "dropped", "paused"] as const;
 const BILLING_CYCLES = ["monthly", "yearly"] as const;
 const ENTRY_TYPES = ["expense", "income"] as const;
@@ -194,6 +194,7 @@ export function validateNewWatchlistItem(body: unknown): NewWatchlistItem {
     rating: optionalNullableNumber(b.rating, "rating", { min: 0, max: 10 }),
     coverImage: validateCoverImage(b.coverImage),
     year: optionalNullableNumber(b.year, "year", { min: 1800, max: 2200, integer: true }),
+    completedAt: optionalNullableNumber(b.completedAt, "completedAt", { min: 0, integer: true }),
     anilistId: optionalNullableNumber(b.anilistId, "anilistId", { min: 1, integer: true }),
     traktId: optionalNullableNumber(b.traktId, "traktId", { min: 1, integer: true }),
   };
@@ -210,8 +211,9 @@ export function validateWatchlistPatch(body: unknown): Partial<NewWatchlistItem>
   if (b.rating !== undefined) patch.rating = optionalNullableNumber(b.rating, "rating", { min: 0, max: 10 });
   if (b.coverImage !== undefined) patch.coverImage = validateCoverImage(b.coverImage);
   if (b.year !== undefined) patch.year = optionalNullableNumber(b.year, "year", { min: 1800, max: 2200, integer: true });
+  if (b.completedAt !== undefined) patch.completedAt = optionalNullableNumber(b.completedAt, "completedAt", { min: 0, integer: true });
   if (Object.keys(patch).length === 0) {
-    badRequest("Patch body must include at least one of: title, type, status, progress, totalEpisodes, rating, coverImage, year.");
+    badRequest("Patch body must include at least one of: title, type, status, progress, totalEpisodes, rating, coverImage, year, completedAt.");
   }
   return patch;
 }
@@ -237,6 +239,7 @@ export function validateSyncPayload(body: unknown): { source: SyncSource; entrie
         rating: item.rating,
         coverImage: item.coverImage,
         year: item.year,
+        completedAt: item.completedAt ?? null,
         anilistId: item.anilistId ?? null,
         traktId: item.traktId ?? null,
       } as SyncEntry;

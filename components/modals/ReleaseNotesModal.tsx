@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React from "react";
 import { Sparkles, X, ArrowRight, CheckCircle2 } from "lucide-react";
 import type { ReleaseNote } from "@/types";
+import { useModalA11y } from "@/hooks/useModalA11y";
 
 export interface ReleaseNotesModalProps {
   isOpen: boolean;
@@ -31,18 +32,7 @@ export const ReleaseNotesModal: React.FC<ReleaseNotesModalProps> = ({
   releaseNote,
   isPreview = false,
 }) => {
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        onClose();
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
+  const modalRef = useModalA11y(Boolean(isOpen && releaseNote), onClose);
 
   if (!isOpen || !releaseNote) return null;
 
@@ -58,10 +48,12 @@ export const ReleaseNotesModal: React.FC<ReleaseNotesModalProps> = ({
 
   return (
     <div
+      ref={modalRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby="release-notes-title"
-      className="fixed inset-0 z-[9999] flex items-end md:items-center justify-center bg-black/50 md:p-4 backdrop-blur-sm apple-backdrop-fade"
+      tabIndex={-1}
+      className="fixed inset-0 z-[9999] flex items-end md:items-center justify-center bg-black/50 md:p-4 backdrop-blur-sm apple-backdrop-fade focus:outline-none"
       onClick={onClose}
     >
       <div

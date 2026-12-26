@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { Calendar, Copy, Check, RefreshCw, ExternalLink, X } from "lucide-react";
 import { useAuthStore } from "@/lib/stores/auth-store";
 import { getAuthHeaders } from "@/lib/utils";
+import { useModalA11y } from "@/hooks/useModalA11y";
 
 interface CalendarSyncModalProps {
   isOpen: boolean;
@@ -12,6 +13,7 @@ interface CalendarSyncModalProps {
 }
 
 export const CalendarSyncModal: React.FC<CalendarSyncModalProps> = ({ isOpen, onClose }) => {
+  const modalRef = useModalA11y(isOpen, onClose);
   const { user } = useAuthStore();
   const [calUrls, setCalUrls] = useState<{ url: string; webcalUrl: string } | null>(null);
   const [loading, setLoading] = useState(false);
@@ -66,14 +68,19 @@ export const CalendarSyncModal: React.FC<CalendarSyncModalProps> = ({ isOpen, on
       onClick={onClose}
     >
       <div
-        className="relative w-full md:max-w-[460px] rounded-t-2xl md:rounded-2xl border border-border-subtle bg-bg-card px-5 pt-3 pb-[calc(20px+env(safe-area-inset-bottom))] md:p-6 shadow-2xl flex flex-col gap-4 max-h-[88vh] overflow-y-auto"
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="calendar-sync-modal-title"
+        tabIndex={-1}
+        className="relative w-full md:max-w-[460px] rounded-t-2xl md:rounded-2xl border border-border-subtle bg-bg-card px-5 pt-3 pb-[calc(20px+env(safe-area-inset-bottom))] md:p-6 shadow-2xl flex flex-col gap-4 max-h-[88vh] overflow-y-auto focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mx-auto h-1 w-10 rounded-full bg-border-hover/70 md:hidden shrink-0" />
         <div className="flex items-center justify-between border-b border-border-subtle pb-3">
           <div className="flex items-center gap-2">
-            <Calendar className="h-4 w-4 text-accent-terracotta" />
-            <h3 className="font-serif text-lg font-medium italic text-text-primary">
+            <Calendar className="h-4 w-4 text-accent-terracotta" aria-hidden="true" />
+            <h3 id="calendar-sync-modal-title" className="font-serif text-lg font-medium italic text-text-primary">
               Subscribe to Renewals Calendar
             </h3>
           </div>

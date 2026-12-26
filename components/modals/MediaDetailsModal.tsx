@@ -2,8 +2,9 @@ import React, { useState, useEffect } from "react";
 import { WatchlistItem, FirebaseUser } from "@/types";
 import { anilistQuery } from "@/lib/integrations";
 import { traktRequest } from "@/lib/integrations";
-import { getAuthHeaders, isSafeImageUrl } from "@/lib/utils";
+import { getAuthHeaders, toSafeImageUrl } from "@/lib/utils";
 import { Pencil } from "lucide-react";
+import { useModalA11y } from "@/hooks/useModalA11y";
 
 interface MediaDetailsModalProps {
   item: WatchlistItem;
@@ -234,6 +235,7 @@ async function lookupBooks(title: string): Promise<LookupOutcome> {
 }
 
 export const MediaDetailsModal: React.FC<MediaDetailsModalProps> = ({ item, onClose, user, updateWatchItem }) => {
+  const modalRef = useModalA11y(true, onClose);
   const [synopsis, setSynopsis] = useState<string | null>(null);
   const [director, setDirector] = useState<string | null>(null);
   const [author, setAuthor] = useState<string | null>(null);
@@ -279,10 +281,11 @@ export const MediaDetailsModal: React.FC<MediaDetailsModalProps> = ({ item, onCl
     const trimmedTitle = editTitle.trim();
     if (!trimmedTitle) return;
     const parsedYear = editYear.trim() ? Number(editYear.trim()) : null;
+    const sanitizedCover = toSafeImageUrl(editCover);
     const updates: Partial<WatchlistItem> = {
       title: trimmedTitle,
       year: parsedYear !== null && !Number.isNaN(parsedYear) ? parsedYear : null,
-      coverImage: editCover.trim() || null,
+      coverImage: sanitizedCover,
     };
     updateWatchItem(item, updates);
     setDisplayTitle(updates.title!);
@@ -304,7 +307,7 @@ export const MediaDetailsModal: React.FC<MediaDetailsModalProps> = ({ item, onCl
       let foundCover: string | null = null;
 
       try {
-        if (item.type === "anime" && item.anilistId) {
+        if ((item.type === "anime" || item.type === "manga") && item.anilistId) {
           const r = await lookupAnime(item.anilistId);
           if (active && r.synopsis) setSynopsis(r.synopsis);
           if (active && r.director) setDirector(r.director);
@@ -404,10 +407,14 @@ export const MediaDetailsModal: React.FC<MediaDetailsModalProps> = ({ item, onCl
 
     fetchSynopsis();
 
-    return () => {
+    const safeCoverUrl = toSafeImageUrl(displayCover);
+
+  return () => {
       active = false;
     };
   }, [item, user.idToken]);
+
+  const safeCoverUrl = toSafeImageUrl(displayCover);
 
   return (
     <div
@@ -415,7 +422,12 @@ export const MediaDetailsModal: React.FC<MediaDetailsModalProps> = ({ item, onCl
       onClick={onClose}
     >
       <div
-        className="flex w-full md:w-[500px] md:max-w-[90%] flex-col gap-4 rounded-t-2xl md:rounded-2xl border border-border-subtle bg-bg-card px-5 pt-3 pb-[calc(20px+env(safe-area-inset-bottom))] md:p-6 shadow-2xl text-text-primary relative max-h-[88vh] overflow-y-auto apple-modal-spring"
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={displayTitle}
+        tabIndex={-1}
+        className="flex w-full md:w-[500px] md:max-w-[90%] flex-col gap-4 rounded-t-2xl md:rounded-2xl border border-border-subtle bg-bg-card px-5 pt-3 pb-[calc(20px+env(safe-area-inset-bottom))] md:p-6 shadow-2xl text-text-primary relative max-h-[88vh] overflow-y-auto apple-modal-spring focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mx-auto h-1 w-10 rounded-full bg-border-hover/70 md:hidden shrink-0" />
@@ -429,30 +441,31 @@ export const MediaDetailsModal: React.FC<MediaDetailsModalProps> = ({ item, onCl
 
         <div className="flex gap-5 max-sm:flex-col">
           <div className="w-32 shrink-0 max-sm:mx-auto relative">
-            {isSafeImageUrl(displayCover) ? (
+            {safeCoverUrl ? (
               <>
-                <img src={displayCover} alt={displayTitle} className="w-full rounded-lg shadow-sm object-cover aspect-[2/3]" />
+                <img src={safeCoverUrl} alt={displayTitle} className="w-full rounded-lg shadow-sm object-cover aspect-[2/3]" decoding="async" loading="lazy" />
                 {item.type === "book" && (
                   <div className="absolute inset-y-0 left-0 w-2.5 bg-linear-to-r from-black/25 via-black/10 to-transparent pointer-events-none" />
                 )}
               </>
             ) : (
               <div className="flex aspect-[2/3] w-full items-center justify-center rounded-lg bg-bg-secondary text-4xl shadow-sm">
-                {item.type === "movie" ? "🎬" : item.type === "show" ? "📺" : item.type === "anime" ? "🌸" : "📚"}
+                {item.type === "movie" ? "🎬" : item.type === "show" ? "📺" : item.type === "anime" ? "🌸" : item.type === "manga" ? "📖" : "📚"}
               </div>
             )}
           </div>
 
           <div className="flex-1 min-w-0 pr-6">
             <span className="inline-block rounded bg-bg-secondary border border-border-subtle/50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-text-secondary">
-              {item.type === "movie" ? "Movie" : item.type === "show" ? "TV Show" : item.type === "anime" ? "Anime" : "Book"}
+              {item.type === "movie" ? "Movie" : item.type === "show" ? "TV Show" : item.type === "anime" ? "Anime" : item.type === "manga" ? "Manga / Manhwa" : "Book"}
             </span>
 
             {isEditing ? (
               <div className="mt-2.5 flex flex-col gap-2">
                 <div>
-                  <label className="mb-1 block text-[9.5px] font-semibold text-text-muted uppercase">Title</label>
+                  <label htmlFor="media-edit-title" className="mb-1 block text-[9.5px] font-semibold text-text-muted uppercase">Title</label>
                   <input
+                    id="media-edit-title"
                     type="text"
                     value={editTitle}
                     onChange={(e) => setEditTitle(e.target.value)}
@@ -460,10 +473,11 @@ export const MediaDetailsModal: React.FC<MediaDetailsModalProps> = ({ item, onCl
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[9.5px] font-semibold text-text-muted uppercase">
+                  <label htmlFor="media-edit-year" className="mb-1 block text-[9.5px] font-semibold text-text-muted uppercase">
                     {item.type === "book" ? "Published Year" : "Release Year"}
                   </label>
                   <input
+                    id="media-edit-year"
                     type="number"
                     value={editYear}
                     onChange={(e) => setEditYear(e.target.value)}
@@ -472,8 +486,9 @@ export const MediaDetailsModal: React.FC<MediaDetailsModalProps> = ({ item, onCl
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[9.5px] font-semibold text-text-muted uppercase">Cover Image URL</label>
+                  <label htmlFor="media-edit-cover" className="mb-1 block text-[9.5px] font-semibold text-text-muted uppercase">Cover Image URL</label>
                   <input
+                    id="media-edit-cover"
                     type="text"
                     value={editCover}
                     onChange={(e) => setEditCover(e.target.value)}
@@ -585,14 +600,14 @@ export const MediaDetailsModal: React.FC<MediaDetailsModalProps> = ({ item, onCl
               <div className="flex justify-between text-xs">
                 <span className="text-text-secondary">Status:</span>
                 <span className="font-semibold capitalize">
-                  {item.status === "watching" && item.type === "book" ? "Reading" : item.status.replace(/_/g, " ")}
+                  {item.status === "watching" && (item.type === "book" || item.type === "manga") ? "Reading" : item.status.replace(/_/g, " ")}
                 </span>
               </div>
-              {(item.type === "show" || item.type === "anime") && (
+              {(item.type === "show" || item.type === "anime" || item.type === "manga") && (
                 <div className="flex justify-between text-xs">
                   <span className="text-text-secondary">Progress:</span>
                   <span className="font-mono font-semibold">
-                    Ep {item.progress || 0}{item.totalEpisodes ? ` / ${item.totalEpisodes}` : ""}
+                    {item.type === "manga" ? "Ch" : "Ep"} {item.progress || 0}{item.totalEpisodes ? ` / ${item.totalEpisodes}` : ""}
                   </span>
                 </div>
               )}
@@ -616,6 +631,9 @@ export const MediaDetailsModal: React.FC<MediaDetailsModalProps> = ({ item, onCl
             </div>
 
             <div className="mt-4 text-[9.5px] text-text-muted flex flex-col gap-1 border-t border-border-subtle pt-3">
+              {item.completedAt && (
+                <p>Completed: <span className="font-medium text-text-secondary">{new Date(item.completedAt).toLocaleDateString("en-IN", { dateStyle: "medium" })}</span></p>
+              )}
               <p>Last Updated: {new Date(item.updatedAt).toLocaleDateString("en-IN", { dateStyle: "medium" })}</p>
               {item.anilistId && (
                 <p>AniList ID: <span className="font-mono">{item.anilistId}</span></p>

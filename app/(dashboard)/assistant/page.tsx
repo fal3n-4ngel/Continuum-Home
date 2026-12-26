@@ -243,8 +243,7 @@ Confirm Destructive Actions: If the user asks to delete a major investment or wi
                 alt=""
                 width={16}
                 height={16}
-                className="rounded-xs border border-border-subtle"
-              />
+                className="rounded-xs border border-border-subtle" decoding="async" loading="lazy" />
               <span>Download GPT Icon (PNG)</span>
             </a>
           </div>

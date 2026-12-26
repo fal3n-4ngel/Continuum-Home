@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight } from "lucide-react";
 import { toLocalDateStr } from "@/lib/utils";
 
@@ -146,7 +146,7 @@ export const ThemedDatePicker: React.FC<ThemedDatePickerProps> = ({
         createPortal(
           <AnimatePresence>
             {open && (
-              <motion.div
+              <m.div
                 ref={menuRef}
                 role="dialog"
                 aria-label="Calendar"
@@ -237,7 +237,7 @@ export const ThemedDatePicker: React.FC<ThemedDatePickerProps> = ({
                     {activeValue}
                   </span>
                 </div>
-              </motion.div>
+              </m.div>
             )}
           </AnimatePresence>,
           document.body

@@ -345,8 +345,7 @@ export const BalancesTab: React.FC = () => {
                           src={matchedFriend.photoURL}
                           alt={displayName}
                           referrerPolicy="no-referrer"
-                          className="h-8 w-8 shrink-0 rounded-full border border-border-subtle object-cover"
-                        />
+                          className="h-8 w-8 shrink-0 rounded-full border border-border-subtle object-cover" decoding="async" loading="lazy" />
                       ) : (
                         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-emerald-600/20 bg-emerald-500/8 font-mono text-[11px] font-semibold text-emerald-800 dark:border-emerald-400/20 dark:text-emerald-300">
                           {initial}

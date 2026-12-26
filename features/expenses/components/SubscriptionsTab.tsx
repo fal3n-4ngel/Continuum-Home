@@ -786,7 +786,7 @@ export const SubscriptionsTab: React.FC<SubscriptionsTabProps> = ({
                           const logoUrl = getSubLogoUrl(sub.name);
                           if (logoUrl) {
                             return (
-                              <img src={logoUrl} alt={sub.name} width={28} height={28} className="rounded-[3px] object-contain" />
+                              <img src={logoUrl} alt={sub.name} width={28} height={28} className="rounded-[3px] object-contain" decoding="async" loading="lazy" />
                             );
                           }
                           return <span>💳</span>;
@@ -950,7 +950,7 @@ export const SubscriptionsTab: React.FC<SubscriptionsTabProps> = ({
                           {shared.icon ? (
                             <span>{shared.icon}</span>
                           ) : getSubLogoUrl(shared.name) ? (
-                            <img src={getSubLogoUrl(shared.name)!} alt={shared.name} width={28} height={28} className="rounded-[3px] object-contain" />
+                            <img src={getSubLogoUrl(shared.name)!} alt={shared.name} width={28} height={28} className="rounded-[3px] object-contain" decoding="async" loading="lazy" />
                           ) : (
                             <span>💳</span>
                           )}

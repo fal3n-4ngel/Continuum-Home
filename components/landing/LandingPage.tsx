@@ -174,6 +174,7 @@ export default function LandingPage({
         </div>
       </header>
 
+      <main id="main-content" tabIndex={-1} className="focus:outline-none">
       <section className="relative z-10 mx-auto max-w-4xl px-4 sm:px-8 flex flex-col items-center justify-center py-24 sm:py-32 text-center min-h-[calc(100vh-4rem)]">
         <p className="mb-5 font-mono text-[11px] tracking-[0.18em] text-[#70675E] dark:text-[#9BA1B0] uppercase">
           Continuum Home · Open Source · Personal Life OS
@@ -602,6 +603,8 @@ export default function LandingPage({
       </section>
 
       {/* Modern Product Footer */}
+      </main>
+
       <footer className="relative z-10 border-t border-[#E2E5E1] dark:border-[#1F2622] bg-[#FFFFFF] dark:bg-[#070908] py-12">
         <div className="mx-auto max-w-7xl px-4 sm:px-8">
           

@@ -5,7 +5,7 @@ import { LogoMark } from "@/components/Logo";
 import { Sun, Moon, Plus, BarChart3, Settings, Coffee, LogOut, Crown, ChevronRight, User as UserIcon, Users } from "lucide-react";
 import { useTheme } from "@/lib/theme/use-theme";
 import { clearClientAuthSession } from "@/lib/auth/session-cookie";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 
 interface MobileHeaderProps {
   activeTab: string;
@@ -82,8 +82,7 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
               src={user.photoURL}
               alt="Account"
               className="h-8 w-8 rounded-full border border-border-subtle bg-text-primary object-cover"
-              referrerPolicy="no-referrer"
-            />
+              referrerPolicy="no-referrer" decoding="async" loading="lazy" />
           ) : (
             <span className="flex h-8 w-8 items-center justify-center rounded-full border border-border-subtle bg-bg-primary text-text-secondary">
               <UserIcon className="h-4 w-4" />
@@ -94,7 +93,7 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
 
       <AnimatePresence>
         {showAccountSheet && (
-          <motion.div
+          <m.div
             key="account-sheet-backdrop"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -103,7 +102,7 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
             onClick={() => setShowAccountSheet(false)}
             className="fixed inset-0 z-[1100] hidden max-md:flex items-end bg-black/45 backdrop-blur-xs"
           >
-            <motion.div
+            <m.div
               key="account-sheet-panel"
               initial={{ y: "100%" }}
               animate={{ y: 0 }}
@@ -122,8 +121,7 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
                         src={user.photoURL}
                         alt=""
                         className="h-10 w-10 shrink-0 rounded-full border border-border-subtle object-cover"
-                        referrerPolicy="no-referrer"
-                      />
+                        referrerPolicy="no-referrer" decoding="async" loading="lazy" />
                     ) : (
                       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border-subtle bg-bg-secondary text-text-primary">
                         <UserIcon className="h-5 w-5" />
@@ -251,8 +249,8 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
                   </button>
                 )}
               </div>
-            </motion.div>
-          </motion.div>
+            </m.div>
+          </m.div>
         )}
       </AnimatePresence>
 
@@ -272,7 +270,7 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
             }
           >
             {activeTab === "expenses" && (
-              <motion.div
+              <m.div
                 layoutId="mobileNavActivePill"
                 className="absolute inset-0 rounded-full bg-text-primary shadow-xs"
                 transition={{ type: "spring", stiffness: 420, damping: 32 }}
@@ -296,7 +294,7 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
             }
           >
             {activeTab === "financial" && (
-              <motion.div
+              <m.div
                 layoutId="mobileNavActivePill"
                 className="absolute inset-0 rounded-full bg-text-primary shadow-xs"
                 transition={{ type: "spring", stiffness: 420, damping: 32 }}
@@ -320,7 +318,7 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
               }
             >
               {activeTab === "investments" && (
-                <motion.div
+                <m.div
                   layoutId="mobileNavActivePill"
                   className="absolute inset-0 rounded-full bg-text-primary shadow-xs"
                   transition={{ type: "spring", stiffness: 420, damping: 32 }}
@@ -345,7 +343,7 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
             }
           >
             {activeTab === "friends" && (
-              <motion.div
+              <m.div
                 layoutId="mobileNavActivePill"
                 className="absolute inset-0 rounded-full bg-text-primary shadow-xs"
                 transition={{ type: "spring", stiffness: 420, damping: 32 }}
@@ -366,7 +364,7 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
             }
           >
             {activeTab === "media" && (
-              <motion.div
+              <m.div
                 layoutId="mobileNavActivePill"
                 className="absolute inset-0 rounded-full bg-text-primary shadow-xs"
                 transition={{ type: "spring", stiffness: 420, damping: 32 }}
@@ -390,7 +388,7 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
             }
           >
             {activeTab === "settings" && (
-              <motion.div
+              <m.div
                 layoutId="mobileNavActivePill"
                 className="absolute inset-0 rounded-full bg-text-primary shadow-xs"
                 transition={{ type: "spring", stiffness: 420, damping: 32 }}
@@ -404,7 +402,7 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
         </div>
 
         {onOpenQuickAdd && (
-          <motion.button
+          <m.button
             whileTap={{ scale: 0.92 }}
             type="button"
             onClick={onOpenQuickAdd}
@@ -413,7 +411,7 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
             className="pointer-events-auto flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border-subtle bg-text-primary text-bg-primary shadow-[0_10px_28px_rgba(0,0,0,0.22)] transition-opacity hover:opacity-95"
           >
             <Plus className="h-5 w-5 stroke-[2.3]" />
-          </motion.button>
+          </m.button>
         )}
       </nav>
     </>

@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 
 interface Feature {
   id: string;
@@ -150,7 +150,7 @@ export function FeaturesShowcase() {
                           xmlns="http://www.w3.org/2000/svg"
                         >
                           {/* Crosshair guide lines */}
-                          <motion.line
+                          <m.line
                             x1="200" y1="25" x2="200" y2="55"
                             stroke="#9C9288" strokeWidth="0.8"
                             initial={{ pathLength: 0 }}
@@ -158,7 +158,7 @@ export function FeaturesShowcase() {
                             viewport={{ once: true }}
                             transition={{ duration: 0.8 }}
                           />
-                          <motion.line
+                          <m.line
                             x1="185" y1="40" x2="215" y2="40"
                             stroke="#9C9288" strokeWidth="0.8"
                             initial={{ pathLength: 0 }}
@@ -171,7 +171,7 @@ export function FeaturesShowcase() {
                           </text>
 
                           {/* Concentric Geometric Vault Rings */}
-                          <motion.circle
+                          <m.circle
                             cx="200" cy="145" r="75"
                             stroke="#E2E5E1" strokeWidth="1" strokeDasharray="3 3"
                             initial={{ opacity: 0 }}
@@ -179,7 +179,7 @@ export function FeaturesShowcase() {
                             viewport={{ once: true }}
                             transition={{ duration: 1 }}
                           />
-                          <motion.circle
+                          <m.circle
                             cx="200" cy="145" r="60"
                             stroke="#5B7A67" strokeWidth="1.5"
                             initial={{ pathLength: 0 }}
@@ -187,7 +187,7 @@ export function FeaturesShowcase() {
                             viewport={{ once: true }}
                             transition={{ duration: 1.2, ease: "easeInOut" }}
                           />
-                          <motion.circle
+                          <m.circle
                             cx="200" cy="145" r="42"
                             stroke="#8EA690" strokeWidth="1.5"
                             initial={{ pathLength: 0 }}
@@ -204,7 +204,7 @@ export function FeaturesShowcase() {
                             const x2 = 200 + 60 * Math.cos(rad);
                             const y2 = 145 + 60 * Math.sin(rad);
                             return (
-                              <motion.line
+                              <m.line
                                 key={i}
                                 x1={x1} y1={y1} x2={x2} y2={y2}
                                 stroke="#5B7A67" strokeWidth="1.2"
@@ -217,7 +217,7 @@ export function FeaturesShowcase() {
                           })}
 
                           {/* Clean Geometric Keyway in Center */}
-                          <motion.rect
+                          <m.rect
                             x="192" y="140" width="16" height="14" rx="1.5"
                             stroke="#8EA690" strokeWidth="1.5"
                             initial={{ pathLength: 0 }}
@@ -225,7 +225,7 @@ export function FeaturesShowcase() {
                             viewport={{ once: true }}
                             transition={{ duration: 1 }}
                           />
-                          <motion.path
+                          <m.path
                             d="M 195 140 V 134 A 5 5 0 0 1 205 134 V 140"
                             stroke="#8EA690" strokeWidth="1.5"
                             initial={{ pathLength: 0 }}
@@ -236,7 +236,7 @@ export function FeaturesShowcase() {
                           <circle cx="200" cy="147" r="1.5" fill="#8EA690" />
 
                           {/* Minimal Horizontal Ledger Datum Lines */}
-                          <motion.line
+                          <m.line
                             x1="80" y1="245" x2="320" y2="245"
                             stroke="#E2E5E1" strokeWidth="1"
                             initial={{ pathLength: 0 }}
@@ -244,7 +244,7 @@ export function FeaturesShowcase() {
                             viewport={{ once: true }}
                             transition={{ duration: 1 }}
                           />
-                          <motion.line
+                          <m.line
                             x1="80" y1="245" x2="220" y2="245"
                             stroke="#8EA690" strokeWidth="2"
                             initial={{ pathLength: 0 }}
@@ -252,7 +252,7 @@ export function FeaturesShowcase() {
                             viewport={{ once: true }}
                             transition={{ duration: 1.2, delay: 0.3 }}
                           />
-                          <motion.line
+                          <m.line
                             x1="80" y1="265" x2="320" y2="265"
                             stroke="#E2E5E1" strokeWidth="1"
                             initial={{ pathLength: 0 }}
@@ -260,7 +260,7 @@ export function FeaturesShowcase() {
                             viewport={{ once: true }}
                             transition={{ duration: 1, delay: 0.2 }}
                           />
-                          <motion.line
+                          <m.line
                             x1="80" y1="265" x2="160" y2="265"
                             stroke="#5B7A67" strokeWidth="2"
                             initial={{ pathLength: 0 }}
@@ -283,7 +283,7 @@ export function FeaturesShowcase() {
                           fill="none"
                           xmlns="http://www.w3.org/2000/svg"
                         >
-                          <motion.line
+                          <m.line
                             x1="200" y1="25" x2="200" y2="55"
                             stroke="#9C9288" strokeWidth="0.8"
                             initial={{ pathLength: 0 }}
@@ -291,7 +291,7 @@ export function FeaturesShowcase() {
                             viewport={{ once: true }}
                             transition={{ duration: 0.8 }}
                           />
-                          <motion.line
+                          <m.line
                             x1="185" y1="40" x2="215" y2="40"
                             stroke="#9C9288" strokeWidth="0.8"
                             initial={{ pathLength: 0 }}
@@ -304,7 +304,7 @@ export function FeaturesShowcase() {
                           </text>
 
                           {/* Minimal Coordinate Axes */}
-                          <motion.line
+                          <m.line
                             x1="70" y1="80" x2="70" y2="250"
                             stroke="#E2E5E1" strokeWidth="1"
                             initial={{ pathLength: 0 }}
@@ -312,7 +312,7 @@ export function FeaturesShowcase() {
                             viewport={{ once: true }}
                             transition={{ duration: 0.8 }}
                           />
-                          <motion.line
+                          <m.line
                             x1="70" y1="250" x2="330" y2="250"
                             stroke="#E2E5E1" strokeWidth="1"
                             initial={{ pathLength: 0 }}
@@ -325,7 +325,7 @@ export function FeaturesShowcase() {
                           <line x1="70" y1="130" x2="330" y2="130" stroke="#E2E5E1" strokeWidth="0.8" strokeDasharray="3 3" />
 
                           {/* Sweeping Compounding Growth Curve Line */}
-                          <motion.path
+                          <m.path
                             d="M 70 240 C 140 236, 210 195, 310 95"
                             stroke="#8EA690"
                             strokeWidth="2.5"
@@ -337,7 +337,7 @@ export function FeaturesShowcase() {
                           />
 
                           {/* Peak Milestone Node & Drop Line */}
-                          <motion.line
+                          <m.line
                             x1="310" y1="95" x2="310" y2="250"
                             stroke="#5B7A67" strokeWidth="1" strokeDasharray="2 2"
                             initial={{ pathLength: 0 }}
@@ -345,7 +345,7 @@ export function FeaturesShowcase() {
                             viewport={{ once: true }}
                             transition={{ duration: 1, delay: 0.8 }}
                           />
-                          <motion.circle
+                          <m.circle
                             cx="310" cy="95" r="4.5"
                             stroke="#5B7A67" strokeWidth="2" fill="#FFFFFF" className="dark:fill-[#0B0D0C]"
                             initial={{ scale: 0 }}
@@ -359,7 +359,7 @@ export function FeaturesShowcase() {
 
                           {/* Clean Stock Candlestick Markers */}
                           <g transform="translate(160, 175)">
-                            <motion.line
+                            <m.line
                               x1="10" y1="-10" x2="10" y2="25"
                               stroke="#5B7A67" strokeWidth="1"
                               initial={{ pathLength: 0 }}
@@ -369,7 +369,7 @@ export function FeaturesShowcase() {
                             />
                             <rect x="6" y="-2" width="8" height="15" fill="#5B7A67" />
 
-                            <motion.line
+                            <m.line
                               x1="35" y1="-25" x2="35" y2="20"
                               stroke="#8EA690" strokeWidth="1"
                               initial={{ pathLength: 0 }}
@@ -394,7 +394,7 @@ export function FeaturesShowcase() {
                           fill="none"
                           xmlns="http://www.w3.org/2000/svg"
                         >
-                          <motion.line
+                          <m.line
                             x1="200" y1="25" x2="200" y2="55"
                             stroke="#9C9288" strokeWidth="0.8"
                             initial={{ pathLength: 0 }}
@@ -402,7 +402,7 @@ export function FeaturesShowcase() {
                             viewport={{ once: true }}
                             transition={{ duration: 0.8 }}
                           />
-                          <motion.line
+                          <m.line
                             x1="185" y1="40" x2="215" y2="40"
                             stroke="#9C9288" strokeWidth="0.8"
                             initial={{ pathLength: 0 }}
@@ -415,7 +415,7 @@ export function FeaturesShowcase() {
                           </text>
 
                           {/* Minimal Film Reel Frame Outline */}
-                          <motion.rect
+                          <m.rect
                             x="60" y="75" width="280" height="55" rx="2"
                             stroke="#5B7A67" strokeWidth="1.5"
                             initial={{ pathLength: 0 }}
@@ -435,7 +435,7 @@ export function FeaturesShowcase() {
 
                           {/* Isometric Open Book Schematic Lines */}
                           <g transform="translate(120, 160)">
-                            <motion.path
+                            <m.path
                               d="M 80 15 Q 40 5, 0 15 L 0 75 Q 40 65, 80 75 Z"
                               stroke="#8EA690" strokeWidth="1.8"
                               initial={{ pathLength: 0 }}
@@ -443,7 +443,7 @@ export function FeaturesShowcase() {
                               viewport={{ once: true }}
                               transition={{ duration: 1.4, delay: 0.3 }}
                             />
-                            <motion.path
+                            <m.path
                               d="M 80 15 Q 120 5, 160 15 L 160 75 Q 120 65, 80 75 Z"
                               stroke="#8EA690" strokeWidth="1.8"
                               initial={{ pathLength: 0 }}
@@ -451,7 +451,7 @@ export function FeaturesShowcase() {
                               viewport={{ once: true }}
                               transition={{ duration: 1.4, delay: 0.3 }}
                             />
-                            <motion.line
+                            <m.line
                               x1="80" y1="15" x2="80" y2="75"
                               stroke="#5B7A67" strokeWidth="2"
                               initial={{ pathLength: 0 }}
@@ -467,7 +467,7 @@ export function FeaturesShowcase() {
                           </g>
 
                           {/* Reading Velocity Progress Line */}
-                          <motion.line
+                          <m.line
                             x1="60" y1="265" x2="340" y2="265"
                             stroke="#E2E5E1" strokeWidth="1"
                             initial={{ pathLength: 0 }}
@@ -475,7 +475,7 @@ export function FeaturesShowcase() {
                             viewport={{ once: true }}
                             transition={{ duration: 0.8 }}
                           />
-                          <motion.line
+                          <m.line
                             x1="60" y1="265" x2="260" y2="265"
                             stroke="#8EA690" strokeWidth="2"
                             initial={{ pathLength: 0 }}
@@ -496,7 +496,7 @@ export function FeaturesShowcase() {
                           fill="none"
                           xmlns="http://www.w3.org/2000/svg"
                         >
-                          <motion.line
+                          <m.line
                             x1="200" y1="25" x2="200" y2="55"
                             stroke="#9C9288" strokeWidth="0.8"
                             initial={{ pathLength: 0 }}
@@ -504,7 +504,7 @@ export function FeaturesShowcase() {
                             viewport={{ once: true }}
                             transition={{ duration: 0.8 }}
                           />
-                          <motion.line
+                          <m.line
                             x1="185" y1="40" x2="215" y2="40"
                             stroke="#9C9288" strokeWidth="0.8"
                             initial={{ pathLength: 0 }}
@@ -517,7 +517,7 @@ export function FeaturesShowcase() {
                           </text>
 
                           {/* Central OpenAPI Gateway Square */}
-                          <motion.rect
+                          <m.rect
                             x="160" y="80" width="80" height="50" rx="3"
                             stroke="#5B7A67" strokeWidth="1.5"
                             initial={{ pathLength: 0 }}
@@ -529,7 +529,7 @@ export function FeaturesShowcase() {
                           <text x="200" y="116" textAnchor="middle" fill="#8EA690" fontSize="7" fontFamily="monospace">JSON ROUTER</text>
 
                           {/* Clean Diverging Conduit Lines */}
-                          <motion.path
+                          <m.path
                             d="M 200 130 V 170 H 100 V 210"
                             stroke="#8EA690" strokeWidth="1.5"
                             initial={{ pathLength: 0 }}
@@ -537,7 +537,7 @@ export function FeaturesShowcase() {
                             viewport={{ once: true }}
                             transition={{ duration: 1.2, delay: 0.3 }}
                           />
-                          <motion.path
+                          <m.path
                             d="M 200 130 V 210"
                             stroke="#5B7A67" strokeWidth="1.5"
                             initial={{ pathLength: 0 }}
@@ -545,7 +545,7 @@ export function FeaturesShowcase() {
                             viewport={{ once: true }}
                             transition={{ duration: 1.2, delay: 0.4 }}
                           />
-                          <motion.path
+                          <m.path
                             d="M 200 130 V 170 H 300 V 210"
                             stroke="#8EA690" strokeWidth="1.5"
                             initial={{ pathLength: 0 }}
@@ -556,7 +556,7 @@ export function FeaturesShowcase() {
 
                           {/* 3 Terminal Endpoint Cards */}
                           {/* Node 1: ChatGPT Actions */}
-                          <motion.rect
+                          <m.rect
                             x="50" y="210" width="100" height="42" rx="2"
                             stroke="#8EA690" strokeWidth="1.2"
                             initial={{ opacity: 0 }}
@@ -568,7 +568,7 @@ export function FeaturesShowcase() {
                           <text x="100" y="240" textAnchor="middle" fill="#9C9288" fontSize="7" fontFamily="monospace">ACTIONS</text>
 
                           {/* Node 2: Claude Agent */}
-                          <motion.rect
+                          <m.rect
                             x="155" y="210" width="90" height="42" rx="2"
                             stroke="#5B7A67" strokeWidth="1.2"
                             initial={{ opacity: 0 }}
@@ -580,7 +580,7 @@ export function FeaturesShowcase() {
                           <text x="200" y="240" textAnchor="middle" fill="#9C9288" fontSize="7" fontFamily="monospace">MCP TOOL</text>
 
                           {/* Node 3: REST API */}
-                          <motion.rect
+                          <m.rect
                             x="250" y="210" width="100" height="42" rx="2"
                             stroke="#8EA690" strokeWidth="1.2"
                             initial={{ opacity: 0 }}

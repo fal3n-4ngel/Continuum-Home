@@ -1,6 +1,7 @@
 import React, { useEffect } from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
+import { useModalA11y } from "@/hooks/useModalA11y";
 
 export interface ConfirmState {
   isOpen: boolean;
@@ -20,16 +21,8 @@ interface ConfirmModalProps {
 }
 
 export const ConfirmModal: React.FC<ConfirmModalProps> = ({ confirmDlg, setConfirmDlg }) => {
-  useEffect(() => {
-    if (!confirmDlg.isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setConfirmDlg((prev) => ({ ...prev, isOpen: false }));
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [confirmDlg.isOpen, setConfirmDlg]);
+  const closeConfirm = () => setConfirmDlg((prev) => ({ ...prev, isOpen: false }));
+  const modalRef = useModalA11y(confirmDlg.isOpen, closeConfirm);
 
   if (typeof window === "undefined") return null;
 
@@ -43,7 +36,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({ confirmDlg, setConfi
   return createPortal(
     <AnimatePresence>
       {confirmDlg.isOpen && (
-        <motion.div
+        <m.div
           key="confirm-backdrop"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -52,12 +45,14 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({ confirmDlg, setConfi
           className="fixed inset-0 z-[99999] flex items-end md:items-center justify-center bg-black/45 backdrop-blur-sm"
           onClick={() => setConfirmDlg((prev) => ({ ...prev, isOpen: false }))}
         >
-          <motion.div
+          <m.div
+            ref={modalRef}
             key="confirm-card"
             role={confirmDlg.isDestructive ? "alertdialog" : "dialog"}
             aria-modal="true"
             aria-labelledby="confirm-modal-title"
             aria-describedby="confirm-modal-description"
+            tabIndex={-1}
             initial={{ opacity: 0, scale: 0.96, y: 16 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: 12 }}
@@ -105,8 +100,8 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({ confirmDlg, setConfi
                 {confirmDlg.confirmText || (isAlert ? "OK" : "Confirm")}
               </button>
             </div>
-          </motion.div>
-        </motion.div>
+          </m.div>
+        </m.div>
       )}
     </AnimatePresence>,
     document.body

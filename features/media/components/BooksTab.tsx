@@ -7,7 +7,7 @@ interface BooksTabProps {
   watchlist: WatchlistItem[];
   bookQuery: string;
   setBookQuery: (q: string) => void;
-  searchBooks: (e: React.FormEvent) => void;
+  searchBooks: (e: React.FormEvent, source?: "book" | "manga") => void;
   isSearchingBooks: boolean;
   bookResults: SearchResult[];
   addBook: (b: SearchResult) => Promise<boolean> | void;
@@ -67,13 +67,15 @@ export const BooksTab: React.FC<BooksTabProps> = ({
   openGoodreadsModal,
 }) => {
   const [titleSearch, setTitleSearch] = React.useState("");
-  const [sortBy, setSortBy] = React.useState<"title" | "year_new" | "year_old">("title");
+  const [sortBy, setSortBy] = React.useState<"completed" | "title" | "year_new" | "year_old">("completed");
+  const [searchSource, setSearchSource] = React.useState<"book" | "manga">("book");
+  const [typeFilter, setTypeFilter] = React.useState<"all" | "book" | "manga">("all");
   const [visibleCount, setVisibleCount] = React.useState(36);
   const loadMoreRef = React.useRef<HTMLDivElement | null>(null);
 
   React.useEffect(() => {
     setVisibleCount(36);
-  }, [bookFilter, titleSearch, sortBy]);
+  }, [bookFilter, typeFilter, titleSearch, sortBy]);
 
   React.useEffect(() => {
     const el = loadMoreRef.current;
@@ -104,7 +106,7 @@ export const BooksTab: React.FC<BooksTabProps> = ({
   const handleBookSearchSubmit = (e: React.FormEvent) => {
     setHasSearched(true);
     setFeedbackToast(null);
-    searchBooks(e);
+    searchBooks(e, searchSource);
   };
 
   const handleClearBookSearch = () => {
@@ -114,13 +116,17 @@ export const BooksTab: React.FC<BooksTabProps> = ({
   };
 
   const checkBookInLibrary = (res: SearchResult) => {
-    const key = `book-${res.title.toLowerCase().trim()}`;
+    const key = `${res.type}-${res.anilistId || res.title.toLowerCase().trim()}`;
     if (justAddedMap[key]) return true;
-    return watchlist.some((w) => w.type === "book" && w.title.toLowerCase().trim() === res.title.toLowerCase().trim());
+    return watchlist.some((w) => {
+      if (w.type !== res.type) return false;
+      if (res.anilistId && w.anilistId === res.anilistId) return true;
+      return w.title.toLowerCase().trim() === res.title.toLowerCase().trim();
+    });
   };
 
   const handleAddBookClick = async (res: SearchResult) => {
-    const key = `book-${res.title.toLowerCase().trim()}`;
+    const key = `${res.type}-${res.anilistId || res.title.toLowerCase().trim()}`;
     if (addingMap[key] || checkBookInLibrary(res)) return;
 
     setAddingMap((prev) => ({ ...prev, [key]: true }));
@@ -218,7 +224,7 @@ export const BooksTab: React.FC<BooksTabProps> = ({
       });
   }, [idToken, aiOptOut]);
 
-  const logRecommendation = async (status: "completed" | "dropped") => {
+  const logRecommendation = async (status: "plan_to_watch" | "completed" | "dropped") => {
     if (!rec) return;
     setLogActionLoading(true);
     try {
@@ -233,6 +239,7 @@ export const BooksTab: React.FC<BooksTabProps> = ({
         coverImage: rec.coverImage || null,
         year: rec.releaseYear ? parseInt(rec.releaseYear, 10) : null,
         notes: `Author: ${rec.author}`,
+        ...(status === "completed" ? { completedAt: Date.now() } : {}),
       };
 
       const apiRes = await fetch("/api/watchlist", {
@@ -275,9 +282,13 @@ export const BooksTab: React.FC<BooksTabProps> = ({
     }
   };
 
-  const books = watchlist.filter((item) => item.type === "book");
+  const books = watchlist.filter((item) => item.type === "book" || item.type === "manga");
 
   const filteredBooks = books
+    .filter((item) => {
+      if (typeFilter === "all") return true;
+      return item.type === typeFilter;
+    })
     .filter((item) => {
       if (bookFilter === "all") return true;
       if (bookFilter === "reading") return item.status === "watching";
@@ -290,6 +301,12 @@ export const BooksTab: React.FC<BooksTabProps> = ({
       return item.title.toLowerCase().includes(titleSearch.trim().toLowerCase());
     })
     .sort((a, b) => {
+      if (sortBy === "completed") {
+        const aTime = a.completedAt ?? (a.status === "completed" ? a.updatedAt : 0);
+        const bTime = b.completedAt ?? (b.status === "completed" ? b.updatedAt : 0);
+        if (bTime !== aTime) return bTime - aTime;
+        return (b.updatedAt || 0) - (a.updatedAt || 0);
+      }
       if (sortBy === "year_new") return (b.year || 0) - (a.year || 0);
       if (sortBy === "year_old") return (a.year || 0) - (b.year || 0);
       return a.title.localeCompare(b.title);
@@ -301,28 +318,33 @@ export const BooksTab: React.FC<BooksTabProps> = ({
 
   return (
     <div className="flex flex-col gap-5 animate-[fadeIn_0.4s_cubic-bezier(0.16,1,0.3,1)_forwards]">
-      <div className="rounded-card border border-border-subtle bg-bg-card p-4 md:p-5 shadow-subtle">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <span className={LABEL_MONO}>Reading Now</span>
-            <div className="mt-1 flex items-baseline gap-2.5">
-              <span className="text-3xl font-bold tracking-tight tabular-nums text-text-primary">{readingCount}</span>
-              <span className="font-mono text-[10.5px] text-text-secondary">In progress</span>
-            </div>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="rounded-card border border-border-subtle bg-bg-card px-4 py-3.5 shadow-subtle flex flex-col justify-between">
+          <span className={LABEL_MONO}>Reading Now</span>
+          <div className="mt-1.5 flex items-baseline justify-between gap-2">
+            <span className="text-2xl font-bold tracking-tight tabular-nums text-text-primary">{readingCount}</span>
+            <span className="font-mono text-[10px] text-text-muted">In progress</span>
           </div>
-          <div className="grid grid-cols-3 gap-4 sm:gap-6">
-            <div>
-              <span className="block font-mono text-[9.5px] uppercase tracking-wider text-text-muted">To Read</span>
-              <span className="mt-0.5 block text-lg font-bold tabular-nums text-amber-700/90 dark:text-amber-400/90">{toReadCount}</span>
-            </div>
-            <div>
-              <span className="block font-mono text-[9.5px] uppercase tracking-wider text-text-muted">Finished</span>
-              <span className="mt-0.5 block text-lg font-bold tabular-nums text-emerald-700/90 dark:text-emerald-400/90">{finishedCount}</span>
-            </div>
-            <div>
-              <span className="block font-mono text-[9.5px] uppercase tracking-wider text-text-muted">Total</span>
-              <span className="mt-0.5 block text-lg font-bold tabular-nums text-text-primary">{books.length}</span>
-            </div>
+        </div>
+        <div className="rounded-card border border-border-subtle bg-bg-card px-4 py-3.5 shadow-subtle flex flex-col justify-between">
+          <span className={LABEL_MONO}>To Read</span>
+          <div className="mt-1.5 flex items-baseline justify-between gap-2">
+            <span className="text-2xl font-bold tracking-tight tabular-nums text-amber-700/90 dark:text-amber-400/90">{toReadCount}</span>
+            <span className="font-mono text-[10px] text-text-muted">Queued</span>
+          </div>
+        </div>
+        <div className="rounded-card border border-border-subtle bg-bg-card px-4 py-3.5 shadow-subtle flex flex-col justify-between">
+          <span className={LABEL_MONO}>Finished</span>
+          <div className="mt-1.5 flex items-baseline justify-between gap-2">
+            <span className="text-2xl font-bold tracking-tight tabular-nums text-emerald-700/90 dark:text-emerald-400/90">{finishedCount}</span>
+            <span className="font-mono text-[10px] text-text-muted">Completed</span>
+          </div>
+        </div>
+        <div className="rounded-card border border-border-subtle bg-bg-card px-4 py-3.5 shadow-subtle flex flex-col justify-between">
+          <span className={LABEL_MONO}>Total Library</span>
+          <div className="mt-1.5 flex items-baseline justify-between gap-2">
+            <span className="text-2xl font-bold tracking-tight tabular-nums text-text-primary">{books.length}</span>
+            <span className="font-mono text-[10px] text-text-muted">Books &amp; Manga</span>
           </div>
         </div>
       </div>
@@ -330,8 +352,40 @@ export const BooksTab: React.FC<BooksTabProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)] items-start gap-5">
         <div className="flex flex-col gap-5">
           <div className="rounded-card border border-border-subtle bg-bg-card p-4.5 shadow-subtle flex flex-col gap-3">
-            <span className={`${LABEL_MONO} mb-1 block`}>Search Google Books</span>
-            <p className="mb-3.5 text-[11px] text-text-muted">Google Books API search</p>
+            <div className="flex items-center justify-between gap-2">
+              <span className={LABEL_MONO}>
+                {searchSource === "manga" ? "Search AniList" : "Search Books"}
+              </span>
+              <div className="flex rounded-md border border-border-subtle bg-bg-secondary p-0.5 text-[10px] font-semibold">
+                <button
+                  type="button"
+                  onClick={() => setSearchSource("book")}
+                  className={`cursor-pointer rounded-xs px-2 py-0.5 transition-all ${
+                    searchSource === "book"
+                      ? "bg-bg-card text-text-primary shadow-2xs"
+                      : "text-text-muted hover:text-text-primary"
+                  }`}
+                >
+                  Books
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSearchSource("manga")}
+                  className={`cursor-pointer rounded-xs px-2 py-0.5 transition-all ${
+                    searchSource === "manga"
+                      ? "bg-bg-card text-text-primary shadow-2xs"
+                      : "text-text-muted hover:text-text-primary"
+                  }`}
+                >
+                  Manga
+                </button>
+              </div>
+            </div>
+            <p className="mb-1 text-[11px] text-text-muted">
+              {searchSource === "manga"
+                ? "AniList Manga & Manhwa search"
+                : "OpenLibrary Books search"}
+            </p>
             <form onSubmit={handleBookSearchSubmit} className="flex flex-col gap-2.5">
               <div className="relative">
                 <span className="absolute inset-y-0 left-3 flex items-center text-text-muted pointer-events-none">
@@ -339,7 +393,7 @@ export const BooksTab: React.FC<BooksTabProps> = ({
                 </span>
                 <input
                   type="text"
-                  placeholder="Search books..."
+                  placeholder={searchSource === "manga" ? "Search manga or manhwa..." : "Search books..."}
                   value={bookQuery}
                   onChange={(e) => setBookQuery(e.target.value)}
                   className={`w-full pl-9 py-2 rounded-lg border border-border-subtle bg-bg-card text-[13px] text-text-primary outline-none transition-all duration-200 focus:border-border-hover focus:shadow-focus ${
@@ -398,14 +452,14 @@ export const BooksTab: React.FC<BooksTabProps> = ({
             {bookResults.length > 0 && (
               <div className="mt-4 flex max-h-[300px] flex-col gap-2.5 overflow-y-auto pr-1">
                 {bookResults.map((res, i) => {
-                  const key = `book-${res.title.toLowerCase().trim()}`;
+                  const key = `${res.type}-${res.anilistId || res.title.toLowerCase().trim()}`;
                   const isAdding = !!addingMap[key];
                   const inLibrary = checkBookInLibrary(res);
 
                   return (
                     <div key={i} className="flex items-center gap-2.5 rounded-md bg-bg-secondary p-2 border border-border-subtle/40 hover:border-border-subtle transition-all">
                       {isSafeImageUrl(res.coverImage) ? (
-                        <img src={res.coverImage} alt={res.title} className="h-12 w-8.5 rounded object-cover shadow-sm shrink-0" />
+                        <img src={res.coverImage} alt={res.title} className="h-12 w-8.5 rounded object-cover shadow-sm shrink-0" decoding="async" loading="lazy" />
                       ) : (
                         <div className="flex h-12 w-8.5 shrink-0 items-center justify-center rounded bg-bg-card text-lg border border-border-subtle">📚</div>
                       )}
@@ -476,7 +530,7 @@ export const BooksTab: React.FC<BooksTabProps> = ({
                 <div className="rounded-lg border border-border-subtle bg-bg-secondary/40 p-3.5 flex flex-col gap-3">
                   <div className="flex gap-3">
                     {rec.coverImage ? (
-                      <img src={rec.coverImage} alt={rec.title} className="h-[76px] w-[52px] shrink-0 rounded object-cover shadow-sm border border-border-subtle" />
+                      <img src={rec.coverImage} alt={rec.title} className="h-[76px] w-[52px] shrink-0 rounded object-cover shadow-sm border border-border-subtle" decoding="async" loading="lazy" />
                     ) : (
                       <div className="flex h-[76px] w-[52px] shrink-0 items-center justify-center rounded bg-bg-secondary text-lg border border-border-subtle">
                         📚
@@ -547,14 +601,22 @@ export const BooksTab: React.FC<BooksTabProps> = ({
                         </div>
                       </div>
                     ) : (
-                      <div className="grid grid-cols-2 gap-2">
+                      <div className="grid grid-cols-3 gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => logRecommendation("plan_to_watch")}
+                          disabled={logActionLoading}
+                          className="rounded-md border border-border-subtle bg-bg-card text-[11px] font-semibold text-text-primary py-2 hover:bg-bg-secondary cursor-pointer disabled:opacity-50"
+                        >
+                          + Plan
+                        </button>
                         <button
                           type="button"
                           onClick={() => setShowRatingSelector(true)}
                           disabled={logActionLoading}
                           className="rounded-md border border-text-primary bg-text-primary text-[11px] font-semibold text-bg-primary py-2 hover:opacity-90 cursor-pointer disabled:opacity-50 animate-[fadeIn_0.2s_ease]"
                         >
-                          Completed
+                          Done
                         </button>
                         <button
                           type="button"
@@ -562,7 +624,7 @@ export const BooksTab: React.FC<BooksTabProps> = ({
                           disabled={logActionLoading}
                           className="rounded-md border border-border-subtle bg-transparent text-[11px] font-semibold text-[#b3666b] dark:text-rose-400 py-2 hover:bg-[#fef2f2] dark:hover:bg-rose-950/30 hover:border-red-200 dark:hover:border-rose-800/40 cursor-pointer disabled:opacity-50"
                         >
-                          Dropped
+                          Drop
                         </button>
                       </div>
                     )}
@@ -625,7 +687,8 @@ export const BooksTab: React.FC<BooksTabProps> = ({
                 ] as const
               ).map((f) => {
                 const count = watchlist.filter((i) => {
-                  if (i.type !== "book") return false;
+                  if (i.type !== "book" && i.type !== "manga") return false;
+                  if (typeFilter !== "all" && i.type !== typeFilter) return false;
                   if (f.id === "all") return true;
                   if (f.id === "reading") return i.status === "watching";
                   if (f.id === "to_read") return i.status === "plan_to_watch";
@@ -670,10 +733,22 @@ export const BooksTab: React.FC<BooksTabProps> = ({
             )}
           </div>
           <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as any)}
+            value={typeFilter}
+            onChange={(e) => setTypeFilter(e.target.value as any)}
+            aria-label="Filter reading type"
             className="cursor-pointer rounded-md border border-border-subtle bg-bg-card text-text-primary px-3 py-1.5 text-[11px] max-md:flex-1"
           >
+            <option value="all">Type: All</option>
+            <option value="book">Books</option>
+            <option value="manga">Manga &amp; Manhwa</option>
+          </select>
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as any)}
+            aria-label="Sort library"
+            className="cursor-pointer rounded-md border border-border-subtle bg-bg-card text-text-primary px-3 py-1.5 text-[11px] max-md:flex-1"
+          >
+            <option value="completed">Sort: Recently Completed</option>
             <option value="title">Sort: Title A–Z</option>
             <option value="year_new">Sort: Newest Year</option>
             <option value="year_old">Sort: Oldest Year</option>
@@ -704,8 +779,13 @@ export const BooksTab: React.FC<BooksTabProps> = ({
                   </>
                 ) : (
                   <div className="flex h-full w-full items-center justify-center bg-bg-secondary text-4xl shadow-[0_4px_12px_rgba(0,0,0,0.1)]">
-                    📚
+                    {item.type === "manga" ? "📖" : "📚"}
                   </div>
+                )}
+                {item.type === "manga" && (
+                  <span className="absolute top-2 left-2 z-10 rounded bg-black/70 px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-white backdrop-blur-xs">
+                    Manga
+                  </span>
                 )}
                 <button
                   onClick={(e) => {
@@ -721,11 +801,40 @@ export const BooksTab: React.FC<BooksTabProps> = ({
               <div className="flex flex-col flex-1 justify-between gap-3 p-3.5">
                 <p
                   onClick={() => onItemClick(item)}
-                  className="cursor-pointer line-clamp-2 min-h-[36px] font-serif text-[13px] font-bold tracking-tight text-text-primary leading-tight group-hover:text-text-primary/90 transition-colors"
+                  className="cursor-pointer line-clamp-2 min-h-[34px] font-serif text-[13px] font-bold tracking-tight text-text-primary leading-snug group-hover:text-text-primary/90 transition-colors"
                   title={item.title}
                 >
                   {item.title}
                 </p>
+                {item.status === "completed" && item.completedAt && (
+                  <p className="font-mono text-[9.5px] text-text-muted">
+                    Completed {new Date(item.completedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+                  </p>
+                )}
+                {item.type === "manga" && (
+                  <div className="flex items-center justify-between gap-1 text-[10px] font-mono text-text-muted">
+                    <span>
+                      Ch {item.progress || 0}
+                      {item.totalEpisodes ? ` / ${item.totalEpisodes}` : ""}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        const next = (item.progress || 0) + 1;
+                        const completed = item.totalEpisodes ? next >= item.totalEpisodes : false;
+                        updateWatchItem(item, {
+                          progress: next,
+                          ...(completed ? { status: "completed" } : {}),
+                        });
+                      }}
+                      className="cursor-pointer rounded border border-border-subtle bg-bg-secondary/60 px-1.5 py-0.5 text-[9.5px] font-semibold text-text-primary hover:bg-bg-secondary"
+                      title="Increment chapter"
+                    >
+                      +1 Ch
+                    </button>
+                  </div>
+                )}
                 <div className="relative w-full mt-auto">
                   <select
                     value={item.status}

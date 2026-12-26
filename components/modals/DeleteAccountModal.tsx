@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { createPortal } from "react-dom";
 import { Trash2, AlertTriangle, Loader2 } from "lucide-react";
+import { useModalA11y } from "@/hooks/useModalA11y";
 
 interface DeleteAccountModalProps {
   isOpen: boolean;
@@ -15,6 +16,7 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
   onClose,
   onConfirmDelete,
 }) => {
+  const modalRef = useModalA11y(isOpen, onClose);
   const [inputText, setInputText] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -42,16 +44,21 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="md:m-4 flex w-full md:max-w-[420px] flex-col gap-4 rounded-t-2xl md:rounded-2xl border border-border-subtle bg-bg-card px-5 pt-3 pb-[calc(20px+env(safe-area-inset-bottom))] md:p-6 shadow-subtle apple-modal-spring max-h-[88vh] overflow-y-auto"
+        ref={modalRef}
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="delete-account-modal-title"
+        tabIndex={-1}
+        className="md:m-4 flex w-full md:max-w-[420px] flex-col gap-4 rounded-t-2xl md:rounded-2xl border border-border-subtle bg-bg-card px-5 pt-3 pb-[calc(20px+env(safe-area-inset-bottom))] md:p-6 shadow-subtle apple-modal-spring max-h-[88vh] overflow-y-auto focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mx-auto h-1 w-10 rounded-full bg-border-hover/70 md:hidden shrink-0" />
         <div className="flex items-center gap-3 border-b border-border-subtle pb-3.5">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xs border border-border-subtle bg-bg-primary text-text-primary">
-            <Trash2 size={16} />
+            <Trash2 size={16} aria-hidden="true" />
           </div>
           <div>
-            <h3 className="text-[15px] font-bold text-text-primary">Delete Account &amp; Data</h3>
+            <h3 id="delete-account-modal-title" className="text-[15px] font-bold text-text-primary">Delete Account &amp; Data</h3>
             <p className="text-[11.5px] text-text-muted">Permanent hard data purge</p>
           </div>
         </div>
@@ -65,10 +72,11 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-[12px] font-medium text-text-muted">
+            <label htmlFor="delete-account-confirm-input" className="block text-[12px] font-medium text-text-muted">
               To confirm deletion, type <code className="rounded-xs border border-border-subtle bg-bg-primary px-1.5 py-0.5 font-mono text-[11px] font-bold text-text-primary">DELETE</code> below:
             </label>
             <input
+              id="delete-account-confirm-input"
               type="text"
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}

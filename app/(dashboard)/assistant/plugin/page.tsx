@@ -119,8 +119,7 @@ export default function PluginInstallationPage() {
                 alt="Continuum Home App Icon"
                 width={48}
                 height={48}
-                className="h-12 w-12 shrink-0 rounded-lg border border-border-subtle bg-bg-card"
-              />
+                className="h-12 w-12 shrink-0 rounded-lg border border-border-subtle bg-bg-card" decoding="async" loading="lazy" />
               <div className="min-w-0">
                 <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-text-muted">
                   App / Custom GPT Icon (256×256 PNG)
