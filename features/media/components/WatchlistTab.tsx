@@ -2,6 +2,7 @@ import React from "react";
 import { Trash2, Check, Loader2, X, Search } from "lucide-react";
 import { WatchlistItem, SearchResult } from "@/types";
 import { isSafeImageUrl } from "@/lib/utils";
+import { handleKeyboardActivation } from "@/lib/utils/a11y";
 
 interface WatchlistTabProps {
   watchlist: WatchlistItem[];
@@ -838,12 +839,7 @@ export const WatchlistTab: React.FC<WatchlistTabProps> = ({
                     role="button"
                     tabIndex={0}
                     onClick={() => onItemClick(item)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        onItemClick(item);
-                      }
-                    }}
+                    onKeyDown={(e) => handleKeyboardActivation(e, () => onItemClick(item))}
                     className="relative aspect-[2/3] w-full overflow-hidden rounded-t-[14px] cursor-pointer"
                   >
                     {isSafeImageUrl(item.coverImage) ? (
