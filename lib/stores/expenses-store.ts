@@ -91,7 +91,7 @@ export const useExpensesStore = create<ExpensesState>((set) => ({
     set({ timeFilter });
   },
   salaryDay: (() => {
-    const saved = parseInt(safeLocalStorage.getItem("phub_salary_day") || "", 10);
+    const saved = Number.parseInt(safeLocalStorage.getItem("phub_salary_day") || "", 10);
     return Number.isFinite(saved) && saved >= 1 && saved <= 28 ? saved : 1;
   })(),
   setSalaryDay: (salaryDay) => {

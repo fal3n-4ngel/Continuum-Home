@@ -232,7 +232,7 @@ const AiHealthAnalytics: React.FC<AiHealthAnalyticsProps> = ({
 
   useEffect(() => {
     if (!aiOptOut) {
-      fetchAnalytics(false);
+      void fetchAnalytics(false);
     }
   }, [
     aiOptOut,
@@ -536,8 +536,8 @@ export const FinancialHealthTab: React.FC<FinancialHealthTabProps> = ({
   }, [payCycle.startStr, salaryLog, monthlySalary]);
 
   const savePayday = () => {
-    const parsed = parseFloat(paydayAmount);
-    if (isNaN(parsed) || !paydayDate) return;
+    const parsed = Number.parseFloat(paydayAmount);
+    if (Number.isNaN(parsed) || !paydayDate) return;
     setSalaryLogEntry(paydayDate, parsed);
     setIsEditingPayday(false);
   };
@@ -571,7 +571,7 @@ export const FinancialHealthTab: React.FC<FinancialHealthTabProps> = ({
   const catEntries = Object.entries(payCycle.cycleCatBreakdown || {});
   const maxCatAmount = catEntries.length > 0 ? catEntries[0][1] : 0;
 
-  const parsedActual = parseFloat(actualAmount);
+  const parsedActual = Number.parseFloat(actualAmount);
   const rawDiscrepancy = savedReconciliation !== undefined ? payCycle.expectedCashOnHand - savedReconciliation : null;
   const isSynced = savedReconciliation !== undefined && rawDiscrepancy !== null && Math.abs(rawDiscrepancy) <= DISCREPANCY_THRESHOLD;
 
@@ -590,7 +590,7 @@ export const FinancialHealthTab: React.FC<FinancialHealthTabProps> = ({
   };
 
   const saveActualAmount = () => {
-    if (isNaN(parsedActual)) return;
+    if (Number.isNaN(parsedActual)) return;
     setReconciliation(payCycle.startStr, parsedActual);
     setReconcileAnswer("no");
     setIsEditingReconciliation(false);
@@ -629,7 +629,7 @@ export const FinancialHealthTab: React.FC<FinancialHealthTabProps> = ({
       return Math.max(0, persistedTargetSavingsGoal);
     }
     const saved = safeLocalStorage.getItem("continuum_target_savings_goal");
-    if (saved) return parseFloat(saved) || 0;
+    if (saved) return Number.parseFloat(saved) || 0;
     return Math.max(0, Math.round(payCycle.totalIncome * 0.20));
   });
 
@@ -1066,7 +1066,7 @@ export const FinancialHealthTab: React.FC<FinancialHealthTabProps> = ({
               type="number"
               min="0"
               value={targetSavingsGoal || ""}
-              onChange={(e) => handleTargetSavingsChange(parseFloat(e.target.value) || 0)}
+              onChange={(e) => handleTargetSavingsChange(Number.parseFloat(e.target.value) || 0)}
               placeholder="Target Goal"
               className="w-full rounded-sm border border-border-subtle bg-bg-card py-1 pr-3 pl-7 font-mono text-xs font-bold text-text-primary outline-none transition-all duration-150 focus:border-accent-terracotta shadow-2xs"
             />
@@ -1421,12 +1421,13 @@ export const FinancialHealthTab: React.FC<FinancialHealthTabProps> = ({
 
                     {reconcileAnswer === "no" && (
                       <div className="flex flex-col gap-2.5">
-                        <label className="text-[10px] text-text-muted">What do you actually have left?</label>
+                        <label htmlFor="reconcile-actual-amount" className="text-[10px] text-text-muted">What do you actually have left?</label>
                         <div className="relative">
                           <span className="absolute inset-y-0 left-2.5 flex items-center text-[11px] text-text-muted">
                             {currency}
                           </span>
                           <input
+                            id="reconcile-actual-amount"
                             type="number"
                             min="0"
                             placeholder="0"
@@ -1438,7 +1439,7 @@ export const FinancialHealthTab: React.FC<FinancialHealthTabProps> = ({
                         <div className="flex items-center gap-3">
                           <button
                             onClick={saveActualAmount}
-                            disabled={isNaN(parsedActual)}
+                            disabled={Number.isNaN(parsedActual)}
                             className={`${BTN_PRIMARY} flex-1 text-xs disabled:opacity-50`}
                           >
                             Save
@@ -1539,7 +1540,7 @@ export const FinancialHealthTab: React.FC<FinancialHealthTabProps> = ({
                         value={salaryDraft}
                         onChange={(e) => setSalaryDraft(e.target.value)}
                         onBlur={(e) => {
-                          const val = Math.max(0, parseFloat(e.target.value) || 0);
+                          const val = Math.max(0, Number.parseFloat(e.target.value) || 0);
                           setSalaryDraft(String(val) || "");
                           setMonthlySalary(val, { overwriteHistory: overwriteSalaryHistory });
                         }}
@@ -1554,7 +1555,7 @@ export const FinancialHealthTab: React.FC<FinancialHealthTabProps> = ({
                         value={additionalIncomeDraft}
                         onChange={(e) => setAdditionalIncomeDraft(e.target.value)}
                         onBlur={(e) => {
-                          const val = Math.max(0, parseFloat(e.target.value) || 0);
+                          const val = Math.max(0, Number.parseFloat(e.target.value) || 0);
                           setAdditionalIncomeDraft(String(val) || "");
                           setAdditionalIncome(val);
                         }}
@@ -1577,7 +1578,7 @@ export const FinancialHealthTab: React.FC<FinancialHealthTabProps> = ({
                       <button
                         type="button"
                         onClick={() => {
-                          const val = Math.max(0, parseFloat(salaryDraft) || monthlySalary || 0);
+                          const val = Math.max(0, Number.parseFloat(salaryDraft) || monthlySalary || 0);
                           setMonthlySalary(val, { overwriteHistory: true });
                         }}
                         className="cursor-pointer rounded-md border border-border-subtle bg-bg-secondary px-2.5 py-1 text-[10.5px] font-semibold text-text-primary transition-colors hover:border-border-hover"

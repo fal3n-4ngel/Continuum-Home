@@ -149,7 +149,7 @@ export async function adminListExpenses(uid: string, sinceDate?: string): Promis
     const category = decrypt(data.category || "");
     const notes = decrypt(data.notes || "");
     const amountStr = typeof data.amount === "string" ? decrypt(data.amount) : String(data.amount ?? "");
-    const amountParsed = amountStr ? parseFloat(amountStr) : null;
+    const amountParsed = amountStr ? Number.parseFloat(amountStr) : null;
     let tags: string[] | undefined;
     if (typeof data.tags === "string" && data.tags) {
       try {
@@ -160,7 +160,7 @@ export async function adminListExpenses(uid: string, sinceDate?: string): Promis
     return {
       id: doc.id,
       title: title || "Untitled",
-      amount: amountParsed === null || isNaN(amountParsed) ? null : amountParsed,
+      amount: amountParsed === null || Number.isNaN(amountParsed) ? null : amountParsed,
       category: category || null,
       date: (data.date as string) || null,
       notes: notes || null,
@@ -786,7 +786,7 @@ export async function adminSettleFriendSplit(opts: {
     const category = decrypt(String(data.category || "")) || "Other";
     const date = typeof data.date === "string" && data.date ? data.date : new Date().toISOString().slice(0, 10);
     const amountStr = typeof data.amount === "string" ? decrypt(data.amount) : String(data.amount ?? "0");
-    const currentAmount = parseFloat(amountStr) || 0;
+    const currentAmount = Number.parseFloat(amountStr) || 0;
 
     let splits: ExpenseSplit[] = [];
     if (typeof data.splits === "string" && data.splits) {
@@ -983,7 +983,8 @@ async function sendSplitCreatedNotificationEmail(opts: {
     const unsubscribeUrl = opts.continuumUid
       ? buildUnsubscribeUrl(opts.continuumUid, "expenses")
       : buildGuestUnsubscribeUrl(opts.toEmail);
-    const appUrl = (env.APP_URL || "https://continuum-home.vercel.app").replace(/\/+$/, "");
+    let appUrl = env.APP_URL || "https://continuum-home.vercel.app";
+    while (appUrl.endsWith("/")) appUrl = appUrl.slice(0, -1);
 
     const { subject, html } = buildSplitCreatedEmail({
       expenseTitle: opts.expenseTitle,
@@ -1056,7 +1057,8 @@ async function sendFriendNotificationEmail(opts: {
       const prefs = await adminGetEmailSubscriptions(opts.toUid);
       if (!prefs.expenses) return;
     }
-    const appUrl = (env.APP_URL || "https://continuum-home.vercel.app").replace(/\/+$/, "");
+    let appUrl = env.APP_URL || "https://continuum-home.vercel.app";
+    while (appUrl.endsWith("/")) appUrl = appUrl.slice(0, -1);
     const unsubscribeUrl = opts.toUid ? buildUnsubscribeUrl(opts.toUid, "expenses") : undefined;
 
     const { subject, html } = buildFriendNotificationEmail({

@@ -78,14 +78,14 @@ export async function fetchAssetPrice(
       if (res.ok) {
         const data = await res.json();
         const history = Array.isArray(data?.data) ? data.data : [];
-        const nav = history[0] ? parseFloat(history[0].nav) : NaN;
-        if (!isNaN(nav)) {
-          const prevNav = history[1] ? parseFloat(history[1].nav) : NaN;
+        const nav = history[0] ? Number.parseFloat(history[0].nav) : Number.NaN;
+        if (!Number.isNaN(nav)) {
+          const prevNav = history[1] ? Number.parseFloat(history[1].nav) : Number.NaN;
           return {
             priceInr: nav,
             priceUsd: nav / usdToInr,
-            previousCloseInr: !isNaN(prevNav) ? prevNav : null,
-            previousCloseUsd: !isNaN(prevNav) ? prevNav / usdToInr : null,
+            previousCloseInr: !Number.isNaN(prevNav) ? prevNav : null,
+            previousCloseUsd: !Number.isNaN(prevNav) ? prevNav / usdToInr : null,
           };
         }
       }
@@ -102,14 +102,14 @@ export async function fetchAssetPrice(
         const res = await fetch(`https://api.binance.com/api/v3/ticker/24hr?symbol=${encodeURIComponent(binanceSymbol)}`);
         if (res.ok) {
           const data = await res.json();
-          const priceUsd = parseFloat(data.lastPrice);
-          const prevCloseUsd = parseFloat(data.prevClosePrice);
-          if (!isNaN(priceUsd)) {
+          const priceUsd = Number.parseFloat(data.lastPrice);
+          const prevCloseUsd = Number.parseFloat(data.prevClosePrice);
+          if (!Number.isNaN(priceUsd)) {
             return {
               priceInr: priceUsd * usdToInr,
               priceUsd,
-              previousCloseInr: !isNaN(prevCloseUsd) ? prevCloseUsd * usdToInr : null,
-              previousCloseUsd: !isNaN(prevCloseUsd) ? prevCloseUsd : null,
+              previousCloseInr: !Number.isNaN(prevCloseUsd) ? prevCloseUsd * usdToInr : null,
+              previousCloseUsd: !Number.isNaN(prevCloseUsd) ? prevCloseUsd : null,
             };
           }
         }

@@ -39,21 +39,21 @@ export function useDashboardSettings({
     () => (safeLocalStorage.getItem("phub_time_filter") as "7" | "30" | "90" | "salary" | "prev_salary" | "all") || "all"
   );
   const [salaryDay, setSalaryDayState] = useState<number>(() => {
-    const saved = parseInt(safeLocalStorage.getItem("phub_salary_day") || "", 10);
+    const saved = Number.parseInt(safeLocalStorage.getItem("phub_salary_day") || "", 10);
     return Number.isFinite(saved) && saved >= 1 && saved <= 28 ? saved : 1;
   });
   const [monthlySalary, setMonthlySalaryState] = useState<number>(() => {
     const saved = safeLocalStorage.getItem("phub_monthly_salary");
-    return saved ? parseFloat(saved) : 0;
+    return saved ? Number.parseFloat(saved) : 0;
   });
   const [additionalIncome, setAdditionalIncomeState] = useState<number>(() => {
     const saved = safeLocalStorage.getItem("phub_additional_income");
-    return saved ? parseFloat(saved) : 0;
+    return saved ? Number.parseFloat(saved) : 0;
   });
   const [targetSavingsGoal, setTargetSavingsGoalState] = useState<number | null>(() => {
     const saved = safeLocalStorage.getItem("continuum_target_savings_goal");
     if (saved === null || saved === "") return null;
-    const parsed = parseFloat(saved);
+    const parsed = Number.parseFloat(saved);
     return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
   });
   const savingsGoalTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);

@@ -950,11 +950,11 @@ async function executeTool(session: any, name: string, args: Record<string, any>
         tag: args.tag,
         type: args.type === "income" || args.type === "expense" ? args.type : undefined,
       });
-      if (args.minAmount != null && !isNaN(Number(args.minAmount))) {
+      if (args.minAmount != null && !Number.isNaN(Number(args.minAmount))) {
         const min = Number(args.minAmount);
         expenses = expenses.filter((e) => (e.amount ?? 0) >= min);
       }
-      if (args.maxAmount != null && !isNaN(Number(args.maxAmount))) {
+      if (args.maxAmount != null && !Number.isNaN(Number(args.maxAmount))) {
         const max = Number(args.maxAmount);
         expenses = expenses.filter((e) => (e.amount ?? 0) <= max);
       }
@@ -1054,7 +1054,7 @@ async function executeTool(session: any, name: string, args: Record<string, any>
         const norm = normalizeWatchStatus(args.status);
         items = items.filter((i) => i.status === norm);
       }
-      if (args.minRating != null && !isNaN(Number(args.minRating))) {
+      if (args.minRating != null && !Number.isNaN(Number(args.minRating))) {
         const minR = Number(args.minRating);
         items = items.filter((i) => (i.rating ?? 0) >= minR);
       }

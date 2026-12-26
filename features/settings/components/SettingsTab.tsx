@@ -397,7 +397,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
               <div className={CARD_BODY}>
                 {/* Corner Radius */}
                 <div>
-                  <label className={FIELD_LABEL}>Card Corner Geometry</label>
+                  <span className={`block ${FIELD_LABEL}`}>Card Corner Geometry</span>
                   <div className="mt-2 grid grid-cols-4 gap-2 max-sm:grid-cols-2">
                     {RADIUS_OPTIONS.map((opt) => {
                       const isCurrent = cardRadius === opt.id;
@@ -427,7 +427,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
                 </div>
 
                 <div className="pt-3 border-t border-border-subtle">
-                  <label className={FIELD_LABEL}>Card Elevation &amp; Shadows</label>
+                  <span className={`block ${FIELD_LABEL}`}>Card Elevation &amp; Shadows</span>
                   <div className="mt-2 grid grid-cols-3 gap-2 max-sm:grid-cols-1">
                     {SHADOW_OPTIONS.map((opt) => {
                       const isCurrent = cardShadow === opt.id;
@@ -582,7 +582,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
               </div>
               <div className={CARD_BODY}>
                 <div className="max-w-xs">
-                  <label className={FIELD_LABEL}>Currency Symbol</label>
+                  <span className={`block ${FIELD_LABEL}`}>Currency Symbol</span>
                   <ThemedSelect
                     value={currency}
                     onChange={setCurrency}
@@ -608,10 +608,10 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
               </div>
               <div className={CARD_BODY}>
                 <div className="max-w-xs">
-                  <label className={FIELD_LABEL}>Payday</label>
+                  <span className={`block ${FIELD_LABEL}`}>Payday</span>
                   <ThemedSelect
                     value={String(salaryDay)}
-                    onChange={(val) => setSalaryDay(parseInt(val, 10))}
+                    onChange={(val) => setSalaryDay(Number.parseInt(val, 10))}
                     ariaLabel="Payday"
                     className="w-full h-9 text-xs font-mono bg-bg-card"
                     options={Array.from({ length: 28 }, (_, i) => i + 1).map((day) => ({
@@ -634,7 +634,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
                         value={salaryDraft}
                         onChange={(e) => setSalaryDraft(e.target.value)}
                         onBlur={(e) => {
-                          const val = Math.max(0, parseFloat(e.target.value) || 0);
+                          const val = Math.max(0, Number.parseFloat(e.target.value) || 0);
                           setSalaryDraft(String(val) || "");
                           setMonthlySalary(val);
                         }}
@@ -654,7 +654,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
                         value={additionalIncomeDraft}
                         onChange={(e) => setAdditionalIncomeDraft(e.target.value)}
                         onBlur={(e) => {
-                          const val = Math.max(0, parseFloat(e.target.value) || 0);
+                          const val = Math.max(0, Number.parseFloat(e.target.value) || 0);
                           setAdditionalIncomeDraft(String(val) || "");
                           setAdditionalIncome(val);
                         }}

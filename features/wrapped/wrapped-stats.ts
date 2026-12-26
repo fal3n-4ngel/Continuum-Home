@@ -165,7 +165,7 @@ export function computeWrapped2026(params: {
   for (const exp of spendRows) {
     const amt = Number(exp.amount) || 0;
     const parts = (exp.date || "").split("-");
-    const monthIdx = parts.length >= 2 ? parseInt(parts[1], 10) - 1 : -1;
+    const monthIdx = parts.length >= 2 ? Number.parseInt(parts[1], 10) - 1 : -1;
     if (monthIdx >= 0 && monthIdx < 12) {
       monthlyBuckets[monthIdx] += amt;
     }

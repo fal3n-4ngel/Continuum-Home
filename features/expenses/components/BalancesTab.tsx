@@ -99,7 +99,7 @@ export const BalancesTab: React.FC = () => {
   };
 
   useEffect(() => {
-    refreshSplits();
+    void refreshSplits();
   }, [user]);
 
   const { owedItems, openOwedTotal, openYouOweTotal } = useMemo(() => {

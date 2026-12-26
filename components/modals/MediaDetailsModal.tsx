@@ -15,7 +15,7 @@ interface MediaDetailsModalProps {
 
 const stripHtml = (html: string) => {
   if (!html) return "";
-  return html.replace(/<[^>]*>/g, "");
+  return html.replaceAll(/<[^<>]*>/g, "");
 };
 
 const normalizeTitle = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, "");
@@ -87,7 +87,7 @@ async function lookupTraktDetails(idToken: string | undefined, type: "movie" | "
         if (data.Director && data.Director !== "N/A") director = data.Director;
         if (data.Plot && data.Plot !== "N/A" && !details?.overview) synopsis = data.Plot;
         if (!year && data.Year) {
-          const parsed = parseInt(String(data.Year).slice(0, 4), 10);
+          const parsed = Number.parseInt(String(data.Year).slice(0, 4), 10);
           if (!Number.isNaN(parsed)) year = parsed;
         }
         if (!title && data.Title) title = data.Title;
@@ -126,7 +126,7 @@ async function lookupTvMazeSummary(title: string): Promise<LookupOutcome> {
     };
     if (isConfidentMatch(title, data.name)) {
       if (data.premiered) {
-        const parsed = parseInt(String(data.premiered).slice(0, 4), 10);
+        const parsed = Number.parseInt(String(data.premiered).slice(0, 4), 10);
         if (!Number.isNaN(parsed)) result.year = parsed;
       }
       if (data.image?.original || data.image?.medium) {
@@ -151,7 +151,7 @@ async function lookupOmdbByTitle(title: string, idToken?: string): Promise<Looku
     };
     if (isConfidentMatch(title, data.Title)) {
       if (data.Year) {
-        const parsed = parseInt(String(data.Year).slice(0, 4), 10);
+        const parsed = Number.parseInt(String(data.Year).slice(0, 4), 10);
         if (!Number.isNaN(parsed)) result.year = parsed;
       }
       if (data.Poster && data.Poster !== "N/A") result.cover = data.Poster;
@@ -186,7 +186,7 @@ async function lookupBooks(title: string): Promise<LookupOutcome> {
       if (authors && authors.length > 0) author = authors.join(", ");
       if (isConfidentMatch(title, bookTitle)) {
         if (publishedDate) {
-          const parsed = parseInt(String(publishedDate).slice(0, 4), 10);
+          const parsed = Number.parseInt(String(publishedDate).slice(0, 4), 10);
           if (!Number.isNaN(parsed)) year = parsed;
         }
         if (bookCover) cover = bookCover.replace(/^http:/, "https:");
@@ -405,7 +405,7 @@ export const MediaDetailsModal: React.FC<MediaDetailsModalProps> = ({ item, onCl
       }
     };
 
-    fetchSynopsis();
+    void fetchSynopsis();
 
     const safeCoverUrl = toSafeImageUrl(displayCover);
 
@@ -418,6 +418,7 @@ export const MediaDetailsModal: React.FC<MediaDetailsModalProps> = ({ item, onCl
 
   return (
     <div
+      role="presentation"
       className="fixed inset-0 z-[1000] flex items-end md:items-center justify-center bg-black/45 backdrop-blur-sm apple-backdrop-fade"
       onClick={onClose}
     >

@@ -40,6 +40,7 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
 
   return createPortal(
     <div
+      role="presentation"
       className="fixed inset-0 z-[99999] flex items-end md:items-center justify-center bg-black/45 backdrop-blur-sm apple-backdrop-fade"
       onClick={onClose}
     >

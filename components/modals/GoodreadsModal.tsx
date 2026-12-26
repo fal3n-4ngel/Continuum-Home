@@ -57,6 +57,7 @@ export const GoodreadsModal: React.FC<GoodreadsModalProps> = ({
 
   return (
     <div
+      role="presentation"
       className="fixed inset-0 z-[1000] flex items-end md:items-center justify-center bg-black/45 md:p-4 backdrop-blur-sm apple-backdrop-fade"
       onClick={onClose}
     >
@@ -189,6 +190,8 @@ export const GoodreadsModal: React.FC<GoodreadsModalProps> = ({
             />
 
             <div
+              role="button"
+              tabIndex={0}
               onDragOver={(e) => {
                 e.preventDefault();
                 setDragOver(true);
@@ -196,6 +199,12 @@ export const GoodreadsModal: React.FC<GoodreadsModalProps> = ({
               onDragLeave={() => setDragOver(false)}
               onDrop={handleFileDrop}
               onClick={() => fileInputRef.current?.click()}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  fileInputRef.current?.click();
+                }
+              }}
               className={`flex flex-col items-center justify-center gap-2 rounded-sm border-2 border-dashed p-6 text-center cursor-pointer transition-colors ${
                 dragOver
                   ? "border-text-primary bg-bg-secondary/70"

@@ -28,6 +28,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
 
   return (
     <div
+      role="presentation"
       className="fixed inset-0 z-[9999] flex items-end md:items-center justify-center bg-black/45 md:p-4 backdrop-blur-sm apple-backdrop-fade"
       onClick={() => setShowOnboarding(false)}
     >

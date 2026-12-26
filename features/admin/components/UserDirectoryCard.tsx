@@ -101,7 +101,7 @@ export const UserDirectoryCard: React.FC<UserDirectoryCardProps> = ({ getHeaders
   };
 
   const handleCopyUid = (uid: string) => {
-    navigator.clipboard.writeText(uid);
+    navigator.clipboard.writeText(uid).catch(() => {});
     setCopiedUid(true);
     setTimeout(() => setCopiedUid(false), 1600);
   };

@@ -36,7 +36,7 @@ export const SyncPreviewModal: React.FC<SyncPreviewModalProps> = ({ preview, onC
   const total = preview.newItems.length + preview.updatedItems.length;
 
   return (
-    <div className="fixed inset-0 z-[9999] flex items-end md:items-center justify-center bg-black/45 backdrop-blur-sm apple-backdrop-fade" onClick={onClose}>
+    <div role="presentation" className="fixed inset-0 z-[9999] flex items-end md:items-center justify-center bg-black/45 backdrop-blur-sm apple-backdrop-fade" onClick={onClose}>
       <div
         ref={modalRef}
         role="dialog"

@@ -147,7 +147,7 @@ export function useSubscriptionsController({
           headers: getHeaders(),
           body: JSON.stringify({
             name: subName.trim(),
-            cost: parseFloat(subCost),
+            cost: Number.parseFloat(subCost),
             billingCycle: subCycle,
             nextBillingDate: subNextDate,
             icon: subIcon.trim() || null,

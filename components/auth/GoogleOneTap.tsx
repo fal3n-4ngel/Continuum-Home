@@ -109,7 +109,7 @@ export function GoogleOneTap({ clientId, disabled = false }: GoogleOneTapProps) 
     // Fetch config if clientId wasn't provided directly in props
     if (clientId) {
       if (window.google?.accounts?.id) {
-        initGoogleOneTap(clientId);
+        void initGoogleOneTap(clientId);
       }
     } else {
       fetch("/api/auth/config")
@@ -117,7 +117,7 @@ export function GoogleOneTap({ clientId, disabled = false }: GoogleOneTapProps) 
         .then((config) => {
           const fetchedId = config?.googleClientId || process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
           if (fetchedId && window.google?.accounts?.id) {
-            initGoogleOneTap(fetchedId);
+            void initGoogleOneTap(fetchedId);
           }
         })
         .catch(() => {});
@@ -136,14 +136,14 @@ export function GoogleOneTap({ clientId, disabled = false }: GoogleOneTapProps) 
     scriptLoadedRef.current = true;
     const targetClientId = clientId || process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
     if (targetClientId) {
-      initGoogleOneTap(targetClientId);
+      void initGoogleOneTap(targetClientId);
     } else {
       fetch("/api/auth/config")
         .then((res) => (res.ok ? res.json() : null))
         .then((config) => {
           const fetchedId = config?.googleClientId;
           if (fetchedId) {
-            initGoogleOneTap(fetchedId);
+            void initGoogleOneTap(fetchedId);
           }
         })
         .catch(() => {});

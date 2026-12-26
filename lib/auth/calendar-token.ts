@@ -31,7 +31,8 @@ export function buildCalendarFeedUrls(
   version: number = 1,
   origin?: string
 ): { httpsUrl: string; webcalUrl: string } {
-  const baseUrl = (origin || env.APP_URL || "https://continuum-home.vercel.app").replace(/\/+$/, "");
+  let baseUrl = origin || env.APP_URL || "https://continuum-home.vercel.app";
+  while (baseUrl.endsWith("/")) baseUrl = baseUrl.slice(0, -1);
   const params = new URLSearchParams({
     uid,
     token: signCalendarToken(uid, version),

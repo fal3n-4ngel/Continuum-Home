@@ -20,7 +20,7 @@ export default function AdminPage() {
 
   useEffect(() => {
     let unsubscribe: (() => void) | undefined;
-    import("firebase/app").then(async ({ initializeApp, getApps }) => {
+    void import("firebase/app").then(async ({ initializeApp, getApps }) => {
       try {
         const res = await fetch("/api/auth/config");
         if (!res.ok) throw new Error("Failed to load auth config");

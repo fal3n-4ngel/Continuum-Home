@@ -140,7 +140,7 @@ export default function LoginPage() {
       }
     }
 
-    initAuth();
+    void initAuth();
     return () => {
       cancelled = true;
     };

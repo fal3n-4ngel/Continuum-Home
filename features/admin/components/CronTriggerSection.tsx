@@ -157,10 +157,12 @@ export const CronTriggerSection: React.FC<CronTriggerSectionProps> = ({
 
       {modalPreview && (
         <div
+          role="presentation"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
           onClick={() => setModalPreview(null)}
         >
           <div
+            role="presentation"
             className="flex h-[85vh] w-full max-w-3xl flex-col rounded-[20px] border border-border-subtle bg-bg-card shadow-2xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >

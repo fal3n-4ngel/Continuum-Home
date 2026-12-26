@@ -67,7 +67,7 @@ export function useDashboardAuth() {
       return config;
     };
 
-    Promise.all([
+    void Promise.all([
       import("firebase/app"),
       import("firebase/auth"),
       loadFirebaseConfig(),

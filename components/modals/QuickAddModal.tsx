@@ -47,8 +47,8 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const parsed = parseFloat(amount);
-    if (!title.trim() || isNaN(parsed) || parsed <= 0) return;
+    const parsed = Number.parseFloat(amount);
+    if (!title.trim() || Number.isNaN(parsed) || parsed <= 0) return;
     setIsSaving(true);
     try {
       const resolvedCategory = isCustomCategory ? customCategory.trim() : category;

@@ -29,7 +29,7 @@ export function InstallBanner() {
     // Check cooldown from last dismissal
     const dismissedAt = safeLocalStorage.getItem(DISMISS_KEY);
     if (dismissedAt) {
-      const daysSinceDismiss = (Date.now() - parseInt(dismissedAt, 10)) / (1000 * 60 * 60 * 24);
+      const daysSinceDismiss = (Date.now() - Number.parseInt(dismissedAt, 10)) / (1000 * 60 * 60 * 24);
       if (daysSinceDismiss < COOLDOWN_DAYS) {
         return;
       }

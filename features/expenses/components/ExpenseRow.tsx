@@ -17,7 +17,10 @@ export const ExpenseRow: React.FC<ExpenseRowProps> = ({ exp, currency, deleteExp
   const isIncome = exp.type === "income";
   const isSettledSplitLog = Boolean(exp.tags?.includes("split-settled"));
   const displayTitle = isSettledSplitLog
-    ? exp.title.replace(/\s*\(settled with [^)]+\)$/i, "")
+    ? (() => {
+        const m = /\(settled with [^)]+\)$/i.exec(exp.title);
+        return m ? exp.title.slice(0, m.index).trimEnd() : exp.title;
+      })()
     : exp.title;
   const displayNotes =
     isSettledSplitLog && exp.notes

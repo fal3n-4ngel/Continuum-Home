@@ -48,8 +48,8 @@ export function filterExpensesBase(expenses: Expense[], options: BaseExpenseFilt
       const { prevStartStr, prevEndStr } = currentPayCycle;
       list = list.filter((e) => e.date && e.date.slice(0, 10) >= prevStartStr && e.date.slice(0, 10) <= prevEndStr);
     } else if (timeFilter !== "salary" && timeFilter !== "prev_salary") {
-      const days = parseInt(timeFilter, 10);
-      if (!isNaN(days)) {
+      const days = Number.parseInt(timeFilter, 10);
+      if (!Number.isNaN(days)) {
         const cutoff = toLocalDateStr(new Date(referenceDate.getTime() - days * 86400000));
         list = list.filter((e) => e.date && e.date.slice(0, 10) >= cutoff);
       }
@@ -69,15 +69,15 @@ export function filterExpensesBase(expenses: Expense[], options: BaseExpenseFilt
   }
 
   if (minAmount !== undefined && minAmount !== "") {
-    const min = typeof minAmount === "number" ? minAmount : parseFloat(minAmount);
-    if (!isNaN(min)) {
+    const min = typeof minAmount === "number" ? minAmount : Number.parseFloat(minAmount);
+    if (!Number.isNaN(min)) {
       list = list.filter((e) => (e.amount || 0) >= min);
     }
   }
 
   if (maxAmount !== undefined && maxAmount !== "") {
-    const max = typeof maxAmount === "number" ? maxAmount : parseFloat(maxAmount);
-    if (!isNaN(max)) {
+    const max = typeof maxAmount === "number" ? maxAmount : Number.parseFloat(maxAmount);
+    if (!Number.isNaN(max)) {
       list = list.filter((e) => (e.amount || 0) <= max);
     }
   }
@@ -241,7 +241,7 @@ export function calculateDailyTrend(
     rangeStart = currentPayCycle.prevStartStr;
     rangeEnd = currentPayCycle.prevEndStr;
   } else {
-    const allDates = Object.keys(expenseMap).sort();
+    const allDates = Object.keys(expenseMap).sort((a, b) => a.localeCompare(b));
     if (allDates.length === 0) return [];
     rangeStart = allDates[0];
     rangeEnd = allDates[allDates.length - 1];

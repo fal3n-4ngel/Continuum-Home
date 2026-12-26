@@ -63,6 +63,7 @@ export function ClaimProModal({ isOpen, onClose, idToken }: ClaimProModalProps) 
 
   const modal = (
     <div
+      role="presentation"
       className="fixed inset-0 z-[9999] flex items-end justify-center sm:items-center bg-black/45 backdrop-blur-sm apple-backdrop-fade"
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >

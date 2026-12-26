@@ -30,7 +30,8 @@ export interface FriendNotificationEmailData {
 export function buildFriendNotificationEmail(
   data: FriendNotificationEmailData
 ): { subject: string; html: string } {
-  const baseUrl = data.appUrl.replace(/\/+$/, "");
+  let baseUrl = data.appUrl;
+  while (baseUrl.endsWith("/")) baseUrl = baseUrl.slice(0, -1);
   const ctaHref = `${baseUrl}${data.ctaPath || "/dashboard?tab=expenses"}`;
   const badgeColor = data.badgeColor || COLORS.ink;
   const accentColor = data.accentColor || COLORS.terracotta;
@@ -87,7 +88,8 @@ export interface SplitCreatedEmailData {
 export function buildSplitCreatedEmail(
   data: SplitCreatedEmailData
 ): { subject: string; html: string } {
-  const baseUrl = data.appUrl.replace(/\/+$/, "");
+  let baseUrl = data.appUrl;
+  while (baseUrl.endsWith("/")) baseUrl = baseUrl.slice(0, -1);
   const ownerDisplay = data.ownerName?.trim() || data.ownerEmail;
   const greetingName = data.friendName?.trim() || "there";
   const badgeLabel = data.isContinuumUser ? "New Split" : "Shared Expense";

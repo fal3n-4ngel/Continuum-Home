@@ -95,8 +95,8 @@ export async function GET(req: NextRequest) {
     const hasPagination = (limitParam !== null || offsetParam !== null) && !isExplicitAll;
 
     if (hasPagination) {
-      const offset = Math.max(0, parseInt(offsetParam || "0", 10) || 0);
-      const limit = Math.max(1, parseInt(limitParam || "50", 10) || 50);
+      const offset = Math.max(0, Number.parseInt(offsetParam || "0", 10) || 0);
+      const limit = Math.max(1, Number.parseInt(limitParam || "50", 10) || 50);
       const paginatedItems = items.slice(offset, offset + limit);
       return NextResponse.json({
         items: paginatedItems,

@@ -5,10 +5,6 @@ on:
     branches: [main]
     types: [labeled, synchronize, reopened, closed]
 
-permissions:
-  contents: write
-  pull-requests: write
-
 concurrency:
   group: promote-to-uat
   cancel-in-progress: true
@@ -17,6 +13,9 @@ jobs:
   promote-uat:
     name: Sync staging/uat from uat-labeled PR
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
     if: >
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.action != 'closed' &&
@@ -99,6 +98,9 @@ jobs:
   reset-uat:
     name: Reset staging/uat to main on PR close/merge
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
     if: >
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.action == 'closed' &&

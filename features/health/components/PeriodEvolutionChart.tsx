@@ -113,9 +113,10 @@ export const PeriodEvolutionChart: React.FC<PeriodEvolutionChartProps> = ({
                 : Math.min(100, Math.max(4, (period.totalSpend / maxSpend) * 100));
 
               return (
-                <div
+                <button
+                  type="button"
                   key={period.id}
-                  className="group relative flex flex-1 flex-col items-center h-full justify-end cursor-pointer"
+                  className="group relative flex flex-1 flex-col items-center h-full justify-end cursor-pointer border-none bg-transparent p-0"
                   onMouseEnter={() => setHoveredPeriodId(period.id)}
                   onMouseLeave={() => setHoveredPeriodId(null)}
                   onClick={() => onSelectPeriod && onSelectPeriod(period.id)}
@@ -181,7 +182,7 @@ export const PeriodEvolutionChart: React.FC<PeriodEvolutionChartProps> = ({
                       </span>
                     )}
                   </div>
-                </div>
+                </button>
               );
             })}
           </div>

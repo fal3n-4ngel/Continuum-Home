@@ -34,12 +34,12 @@ export function parseGoodreadsCsv(csvContent: string): GoodreadsCsvParseResult {
       status = "completed";
     }
 
-    const rawRating = parseFloat(row["My Rating"] || row["my rating"] || "0");
+    const rawRating = Number.parseFloat(row["My Rating"] || row["my rating"] || "0");
     const rating = rawRating > 0 && rawRating <= 5 ? Math.round(rawRating * 2) : null;
 
     const rawYear = row["Original Publication Year"] || row["Year Published"] || row["year published"] || "";
     const cleanYear = rawYear.trim().match(/\b\d{4}\b/)?.[0];
-    const year = cleanYear ? parseInt(cleanYear, 10) : null;
+    const year = cleanYear ? Number.parseInt(cleanYear, 10) : null;
 
     books.push({
       title,

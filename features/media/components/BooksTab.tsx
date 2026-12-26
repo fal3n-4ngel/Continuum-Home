@@ -228,7 +228,7 @@ export const BooksTab: React.FC<BooksTabProps> = ({
     if (!rec) return;
     setLogActionLoading(true);
     try {
-      const score = status === "completed" ? parseInt(ratingInput, 10) : null;
+      const score = status === "completed" ? Number.parseInt(ratingInput, 10) : null;
       const body = {
         title: rec.title,
         type: "book",
@@ -237,7 +237,7 @@ export const BooksTab: React.FC<BooksTabProps> = ({
         totalEpisodes: null,
         rating: score,
         coverImage: rec.coverImage || null,
-        year: rec.releaseYear ? parseInt(rec.releaseYear, 10) : null,
+        year: rec.releaseYear ? Number.parseInt(rec.releaseYear, 10) : null,
         notes: `Author: ${rec.author}`,
         ...(status === "completed" ? { completedAt: Date.now() } : {}),
       };
@@ -762,7 +762,15 @@ export const BooksTab: React.FC<BooksTabProps> = ({
           {filteredBooks.slice(0, visibleCount).map((item) => (
             <div key={item.id} className="group flex flex-col rounded-[14px] border border-border-subtle bg-bg-card shadow-sm transition-all duration-300 hover:shadow-md hover:-translate-y-1">
               <div
+                role="button"
+                tabIndex={0}
                 onClick={() => onItemClick(item)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    onItemClick(item);
+                  }
+                }}
                 className="relative aspect-[2/3] w-full overflow-hidden rounded-t-[14px] cursor-pointer"
               >
                 {isSafeImageUrl(item.coverImage) ? (

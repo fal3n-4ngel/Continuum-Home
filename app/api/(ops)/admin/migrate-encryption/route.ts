@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 export const POST = withAdmin("POST /api/admin/migrate-encryption", async (req: NextRequest) => {
     const cursor = req.nextUrl.searchParams.get("cursor")?.trim() || "";
-    const limitRaw = parseInt(req.nextUrl.searchParams.get("limit") || "10", 10);
+    const limitRaw = Number.parseInt(req.nextUrl.searchParams.get("limit") || "10", 10);
     const limit = Number.isFinite(limitRaw) ? Math.min(50, Math.max(1, limitRaw)) : 10;
 
     const allUsers = await listAllUsers();

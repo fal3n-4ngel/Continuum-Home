@@ -18,7 +18,7 @@ export function buildRecurringIdempotencyKey(subscriptionId: string, billingDate
 
 export function advanceRecurringDate(dateStr: string, cycle: "monthly" | "yearly"): string {
   const parts = dateStr.split("-").map(Number);
-  if (parts.length !== 3 || parts.some((n) => isNaN(n))) return dateStr;
+  if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) return dateStr;
   const [year, month, day] = parts;
   const targetMonth = cycle === "monthly" ? month : month - 1;
   const targetYear = cycle === "yearly" ? year! + 1 : year!;
