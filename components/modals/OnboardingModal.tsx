@@ -1,5 +1,6 @@
 import React from "react";
 import { LogoMark } from "@/components/Logo";
+import { useModalA11y } from "@/hooks/useModalA11y";
 import {
   X,
   Bot,
@@ -22,6 +23,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   setShowOnboarding,
   showInvestmentsTab,
 }) => {
+  const modalRef = useModalA11y(showOnboarding, () => setShowOnboarding(false));
   if (!showOnboarding) return null;
 
   return (
@@ -30,7 +32,12 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
       onClick={() => setShowOnboarding(false)}
     >
       <div
-        className="flex max-h-[88vh] w-full md:max-w-[540px] flex-col gap-5 overflow-y-auto rounded-t-2xl md:rounded-2xl border border-border-subtle bg-bg-card px-5 pt-3 pb-[calc(20px+env(safe-area-inset-bottom))] md:p-7 shadow-subtle apple-modal-spring"
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="onboarding-modal-title"
+        tabIndex={-1}
+        className="flex max-h-[88vh] w-full md:max-w-[540px] flex-col gap-5 overflow-y-auto rounded-t-2xl md:rounded-2xl border border-border-subtle bg-bg-card px-5 pt-3 pb-[calc(20px+env(safe-area-inset-bottom))] md:p-7 shadow-subtle apple-modal-spring focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mx-auto h-1 w-10 rounded-full bg-border-hover/70 md:hidden shrink-0" />
@@ -41,7 +48,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="font-serif text-2xl font-normal italic tracking-tight text-text-primary">
+                <h2 id="onboarding-modal-title" className="font-serif text-2xl font-normal italic tracking-tight text-text-primary">
                   Welcome to Continuum
                 </h2>
                 <span className="inline-flex shrink-0 items-center rounded-xs border border-border-subtle bg-bg-secondary px-2 py-0.5 font-mono text-[9px] font-semibold tracking-wider text-text-muted uppercase">

@@ -72,8 +72,45 @@ export const ThemedSelect: React.FC<ThemedSelectProps> = ({
       setOpen(false);
     };
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") {
+        setOpen(false);
+        triggerRef.current?.focus();
+        return;
+      }
+      if (e.key === "Tab") {
+        setOpen(false);
+        return;
+      }
+      const optionEls = Array.from(
+        menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="option"]') ?? []
+      );
+      if (optionEls.length === 0) return;
+      const currentIdx = optionEls.findIndex((el) => el === document.activeElement);
+
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        const nextIdx = currentIdx < 0 ? 0 : (currentIdx + 1) % optionEls.length;
+        optionEls[nextIdx]?.focus();
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        const prevIdx = currentIdx <= 0 ? optionEls.length - 1 : currentIdx - 1;
+        optionEls[prevIdx]?.focus();
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        optionEls[0]?.focus();
+      } else if (e.key === "End") {
+        e.preventDefault();
+        optionEls[optionEls.length - 1]?.focus();
+      }
     };
+
+    const focusFrame = requestAnimationFrame(() => {
+      const optionEls = Array.from(
+        menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="option"]') ?? []
+      );
+      const selectedEl = optionEls.find((el) => el.getAttribute("aria-selected") === "true");
+      (selectedEl || optionEls[0])?.focus();
+    });
     const handleScrollOrResize = () => updatePosition();
 
     document.addEventListener("mousedown", handleOutside);
@@ -82,6 +119,7 @@ export const ThemedSelect: React.FC<ThemedSelectProps> = ({
     window.addEventListener("resize", handleScrollOrResize);
     window.addEventListener("scroll", handleScrollOrResize, true);
     return () => {
+      cancelAnimationFrame(focusFrame);
       document.removeEventListener("mousedown", handleOutside);
       document.removeEventListener("touchstart", handleOutside);
       window.removeEventListener("keydown", handleKey);
@@ -106,7 +144,15 @@ export const ThemedSelect: React.FC<ThemedSelectProps> = ({
           if (!open) updatePosition();
           setOpen((prev) => !prev);
         }}
-        className={`flex cursor-pointer items-center justify-between gap-1.5 rounded-xl border border-border-subtle bg-bg-primary px-3 py-2 text-left text-text-primary transition-colors hover:border-border-hover focus:border-border-hover focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
+        onKeyDown={(e) => {
+          if (disabled) return;
+          if (!open && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+            e.preventDefault();
+            updatePosition();
+            setOpen(true);
+          }
+        }}
+        className={`flex cursor-pointer items-center justify-between gap-1.5 rounded-xl border border-border-subtle bg-bg-primary px-3 py-2 text-left text-text-primary transition-colors hover:border-border-hover focus:border-border-hover disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
       >
         <span className={`truncate ${selectedOption ? "text-text-primary" : "text-text-muted"}`}>
           {displayLabel}
@@ -149,6 +195,7 @@ export const ThemedSelect: React.FC<ThemedSelectProps> = ({
                       onClick={() => {
                         onChange(opt.value);
                         setOpen(false);
+                        triggerRef.current?.focus();
                       }}
                       className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-[13px] transition-colors ${
                         isSelected

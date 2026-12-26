@@ -618,10 +618,11 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
 
                 <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                   <div>
-                    <label className={FIELD_LABEL}>Usual Salary</label>
+                    <label htmlFor="settings-usual-salary" className={FIELD_LABEL}>Usual Salary</label>
                     <div className="relative">
                       <span className="absolute inset-y-0 left-3.5 flex items-center text-xs font-bold text-text-muted">{currency}</span>
                       <input
+                        id="settings-usual-salary"
                         type="number"
                         min="0"
                         placeholder="0"
@@ -637,10 +638,11 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
                     </div>
                   </div>
                   <div>
-                    <label className={FIELD_LABEL}>Additional Income</label>
+                    <label htmlFor="settings-additional-income" className={FIELD_LABEL}>Additional Income</label>
                     <div className="relative">
                       <span className="absolute inset-y-0 left-3.5 flex items-center text-xs font-bold text-text-muted">{currency}</span>
                       <input
+                        id="settings-additional-income"
                         type="number"
                         min="0"
                         placeholder="0"

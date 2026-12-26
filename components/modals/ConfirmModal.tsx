@@ -1,6 +1,7 @@
 import React, { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
+import { useModalA11y } from "@/hooks/useModalA11y";
 
 export interface ConfirmState {
   isOpen: boolean;
@@ -20,16 +21,8 @@ interface ConfirmModalProps {
 }
 
 export const ConfirmModal: React.FC<ConfirmModalProps> = ({ confirmDlg, setConfirmDlg }) => {
-  useEffect(() => {
-    if (!confirmDlg.isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setConfirmDlg((prev) => ({ ...prev, isOpen: false }));
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [confirmDlg.isOpen, setConfirmDlg]);
+  const closeConfirm = () => setConfirmDlg((prev) => ({ ...prev, isOpen: false }));
+  const modalRef = useModalA11y(confirmDlg.isOpen, closeConfirm);
 
   if (typeof window === "undefined") return null;
 
@@ -53,11 +46,13 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({ confirmDlg, setConfi
           onClick={() => setConfirmDlg((prev) => ({ ...prev, isOpen: false }))}
         >
           <motion.div
+            ref={modalRef}
             key="confirm-card"
             role={confirmDlg.isDestructive ? "alertdialog" : "dialog"}
             aria-modal="true"
             aria-labelledby="confirm-modal-title"
             aria-describedby="confirm-modal-description"
+            tabIndex={-1}
             initial={{ opacity: 0, scale: 0.96, y: 16 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: 12 }}

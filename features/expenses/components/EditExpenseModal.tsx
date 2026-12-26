@@ -150,8 +150,9 @@ export const EditExpenseModal: React.FC<EditExpenseModalProps> = ({
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
           <div>
-            <label className="mb-1 block text-[11px] font-medium text-text-muted">Description / Title</label>
+            <label htmlFor="edit-expense-title" className="mb-1 block text-[11px] font-medium text-text-muted">Description / Title</label>
             <input
+              id="edit-expense-title"
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
@@ -163,8 +164,9 @@ export const EditExpenseModal: React.FC<EditExpenseModalProps> = ({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-text-muted">Amount ({currency})</label>
+              <label htmlFor="edit-expense-amount" className="mb-1 block text-[11px] font-medium text-text-muted">Amount ({currency})</label>
               <input
+                id="edit-expense-amount"
                 type="number"
                 step="0.01"
                 min="0.01"
@@ -177,8 +179,9 @@ export const EditExpenseModal: React.FC<EditExpenseModalProps> = ({
             </div>
 
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-text-muted">Category</label>
+              <label htmlFor="edit-expense-category" className="mb-1 block text-[11px] font-medium text-text-muted">Category</label>
               <select
+                id="edit-expense-category"
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
                 className="w-full rounded-lg border border-border-subtle bg-bg-card px-3 py-2 text-[13px] text-text-primary outline-none transition-all focus:border-border-hover focus:shadow-focus"
@@ -194,8 +197,9 @@ export const EditExpenseModal: React.FC<EditExpenseModalProps> = ({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-text-muted">Date</label>
+              <label htmlFor="edit-expense-date" className="mb-1 block text-[11px] font-medium text-text-muted">Date</label>
               <input
+                id="edit-expense-date"
                 type="date"
                 lang="en-CA"
                 value={date}
@@ -205,8 +209,9 @@ export const EditExpenseModal: React.FC<EditExpenseModalProps> = ({
             </div>
 
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-text-muted">Notes (Optional)</label>
+              <label htmlFor="edit-expense-notes" className="mb-1 block text-[11px] font-medium text-text-muted">Notes (Optional)</label>
               <input
+                id="edit-expense-notes"
                 type="text"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
@@ -218,8 +223,9 @@ export const EditExpenseModal: React.FC<EditExpenseModalProps> = ({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-text-muted">Entry Type</label>
+              <label htmlFor="edit-expense-type" className="mb-1 block text-[11px] font-medium text-text-muted">Entry Type</label>
               <select
+                id="edit-expense-type"
                 value={entryType}
                 onChange={(e) => setEntryType(e.target.value as ExpenseType)}
                 className="w-full rounded-lg border border-border-subtle bg-bg-card px-3 py-2 text-[13px] text-text-primary outline-none transition-all focus:border-border-hover focus:shadow-focus"
@@ -229,8 +235,9 @@ export const EditExpenseModal: React.FC<EditExpenseModalProps> = ({
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-text-muted">Tags (comma-separated)</label>
+              <label htmlFor="edit-expense-tags" className="mb-1 block text-[11px] font-medium text-text-muted">Tags (comma-separated)</label>
               <input
+                id="edit-expense-tags"
                 type="text"
                 value={tagsInput}
                 onChange={(e) => setTagsInput(e.target.value)}

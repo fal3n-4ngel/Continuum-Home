@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { AUTHOR } from "@/lib/utils";
+import { useModalA11y } from "@/hooks/useModalA11y";
 
 interface ClaimProModalProps {
   isOpen: boolean;
@@ -20,6 +21,7 @@ export function ClaimProModal({ isOpen, onClose, idToken }: ClaimProModalProps) 
   const [submitState, setSubmitState] = useState<SubmitState>("idle");
   const [errorMsg, setErrorMsg] = useState("");
   const [mounted, setMounted] = useState(false);
+  const modalRef = useModalA11y(isOpen && mounted, onClose);
 
   useEffect(() => { setMounted(true); }, []);
 
@@ -32,17 +34,6 @@ export function ClaimProModal({ isOpen, onClose, idToken }: ClaimProModalProps) 
       setPlatform("github");
     }
   }, [isOpen]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -76,9 +67,11 @@ export function ClaimProModal({ isOpen, onClose, idToken }: ClaimProModalProps) 
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
       <div
+        ref={modalRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="claim-pro-title"
+        tabIndex={-1}
         className="relative w-full max-h-[92dvh] overflow-y-auto rounded-t-sm sm:rounded-sm sm:w-[460px] sm:max-w-[92vw] border-x border-t border-border-subtle sm:border bg-bg-card shadow-[0_-8px_32px_rgba(0,0,0,0.1)] sm:shadow-[0_16px_48px_rgba(0,0,0,0.12)] flex flex-col apple-modal-spring max-sm:apple-sheet-spring"
         onClick={(e) => e.stopPropagation()}
       >

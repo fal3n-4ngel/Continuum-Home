@@ -4,6 +4,7 @@ import { anilistQuery } from "@/lib/integrations";
 import { traktRequest } from "@/lib/integrations";
 import { getAuthHeaders, isSafeImageUrl } from "@/lib/utils";
 import { Pencil } from "lucide-react";
+import { useModalA11y } from "@/hooks/useModalA11y";
 
 interface MediaDetailsModalProps {
   item: WatchlistItem;
@@ -234,6 +235,7 @@ async function lookupBooks(title: string): Promise<LookupOutcome> {
 }
 
 export const MediaDetailsModal: React.FC<MediaDetailsModalProps> = ({ item, onClose, user, updateWatchItem }) => {
+  const modalRef = useModalA11y(true, onClose);
   const [synopsis, setSynopsis] = useState<string | null>(null);
   const [director, setDirector] = useState<string | null>(null);
   const [author, setAuthor] = useState<string | null>(null);
@@ -415,7 +417,12 @@ export const MediaDetailsModal: React.FC<MediaDetailsModalProps> = ({ item, onCl
       onClick={onClose}
     >
       <div
-        className="flex w-full md:w-[500px] md:max-w-[90%] flex-col gap-4 rounded-t-2xl md:rounded-2xl border border-border-subtle bg-bg-card px-5 pt-3 pb-[calc(20px+env(safe-area-inset-bottom))] md:p-6 shadow-2xl text-text-primary relative max-h-[88vh] overflow-y-auto apple-modal-spring"
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={displayTitle}
+        tabIndex={-1}
+        className="flex w-full md:w-[500px] md:max-w-[90%] flex-col gap-4 rounded-t-2xl md:rounded-2xl border border-border-subtle bg-bg-card px-5 pt-3 pb-[calc(20px+env(safe-area-inset-bottom))] md:p-6 shadow-2xl text-text-primary relative max-h-[88vh] overflow-y-auto apple-modal-spring focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mx-auto h-1 w-10 rounded-full bg-border-hover/70 md:hidden shrink-0" />
@@ -451,8 +458,9 @@ export const MediaDetailsModal: React.FC<MediaDetailsModalProps> = ({ item, onCl
             {isEditing ? (
               <div className="mt-2.5 flex flex-col gap-2">
                 <div>
-                  <label className="mb-1 block text-[9.5px] font-semibold text-text-muted uppercase">Title</label>
+                  <label htmlFor="media-edit-title" className="mb-1 block text-[9.5px] font-semibold text-text-muted uppercase">Title</label>
                   <input
+                    id="media-edit-title"
                     type="text"
                     value={editTitle}
                     onChange={(e) => setEditTitle(e.target.value)}
@@ -460,10 +468,11 @@ export const MediaDetailsModal: React.FC<MediaDetailsModalProps> = ({ item, onCl
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[9.5px] font-semibold text-text-muted uppercase">
+                  <label htmlFor="media-edit-year" className="mb-1 block text-[9.5px] font-semibold text-text-muted uppercase">
                     {item.type === "book" ? "Published Year" : "Release Year"}
                   </label>
                   <input
+                    id="media-edit-year"
                     type="number"
                     value={editYear}
                     onChange={(e) => setEditYear(e.target.value)}
@@ -472,8 +481,9 @@ export const MediaDetailsModal: React.FC<MediaDetailsModalProps> = ({ item, onCl
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[9.5px] font-semibold text-text-muted uppercase">Cover Image URL</label>
+                  <label htmlFor="media-edit-cover" className="mb-1 block text-[9.5px] font-semibold text-text-muted uppercase">Cover Image URL</label>
                   <input
+                    id="media-edit-cover"
                     type="text"
                     value={editCover}
                     onChange={(e) => setEditCover(e.target.value)}

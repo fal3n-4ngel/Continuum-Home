@@ -1,4 +1,5 @@
 import React from "react";
+import { useModalA11y } from "@/hooks/useModalA11y";
 
 export interface SyncPreviewItem {
   title: string;
@@ -28,6 +29,7 @@ const TYPE_LABEL: Record<string, string> = {
 };
 
 export const SyncPreviewModal: React.FC<SyncPreviewModalProps> = ({ preview, onClose }) => {
+  const modalRef = useModalA11y(preview.isOpen, onClose);
   if (!preview.isOpen) return null;
 
   const total = preview.newItems.length + preview.updatedItems.length;
@@ -35,13 +37,18 @@ export const SyncPreviewModal: React.FC<SyncPreviewModalProps> = ({ preview, onC
   return (
     <div className="fixed inset-0 z-[9999] flex items-end md:items-center justify-center bg-black/45 backdrop-blur-sm apple-backdrop-fade" onClick={onClose}>
       <div
-        className="md:m-4 flex max-h-[85vh] w-full md:max-w-[480px] flex-col gap-4 rounded-t-2xl md:rounded-2xl border border-border-subtle bg-bg-card px-5 pt-3 pb-[calc(20px+env(safe-area-inset-bottom))] md:p-6 shadow-subtle apple-modal-spring overflow-y-auto"
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="sync-preview-modal-title"
+        tabIndex={-1}
+        className="md:m-4 flex max-h-[85vh] w-full md:max-w-[480px] flex-col gap-4 rounded-t-2xl md:rounded-2xl border border-border-subtle bg-bg-card px-5 pt-3 pb-[calc(20px+env(safe-area-inset-bottom))] md:p-6 shadow-subtle apple-modal-spring overflow-y-auto focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mx-auto h-1 w-10 rounded-full bg-border-hover/70 md:hidden shrink-0" />
 
         <div>
-          <p className="text-[15px] font-bold">{preview.title}</p>
+          <p id="sync-preview-modal-title" className="text-[15px] font-bold">{preview.title}</p>
           <p className="mt-1 text-xs text-text-muted">
             {preview.newItems.length} new · {preview.updatedItems.length} update{preview.updatedItems.length === 1 ? "" : "s"} · {total} total
           </p>
