@@ -9,7 +9,7 @@ export async function pushWatchlistUpdate(
 ): Promise<void> {
   const finalItem = { ...item, ...updates };
 
-  if (item.type === "anime" && item.anilistId) {
+  if ((item.type === "anime" || item.type === "manga") && item.anilistId) {
     const anilistToken = safeLocalStorage.getItem("anilist_token");
     if (anilistToken) {
       try {

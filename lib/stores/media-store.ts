@@ -11,8 +11,8 @@ interface MediaState {
 
   mediaQuery: string;
   setMediaQuery: (s: string) => void;
-  mediaType: "movie" | "show" | "anime" | "book";
-  setMediaType: (t: "movie" | "show" | "anime" | "book") => void;
+  mediaType: "movie" | "show" | "anime" | "book" | "manga";
+  setMediaType: (t: "movie" | "show" | "anime" | "book" | "manga") => void;
   searchResults: SearchResult[];
   setSearchResults: (r: SearchResult[]) => void;
   isSearchingMedia: boolean;

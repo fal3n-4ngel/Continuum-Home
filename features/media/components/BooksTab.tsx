@@ -7,7 +7,7 @@ interface BooksTabProps {
   watchlist: WatchlistItem[];
   bookQuery: string;
   setBookQuery: (q: string) => void;
-  searchBooks: (e: React.FormEvent) => void;
+  searchBooks: (e: React.FormEvent, source?: "book" | "manga") => void;
   isSearchingBooks: boolean;
   bookResults: SearchResult[];
   addBook: (b: SearchResult) => Promise<boolean> | void;
@@ -68,12 +68,14 @@ export const BooksTab: React.FC<BooksTabProps> = ({
 }) => {
   const [titleSearch, setTitleSearch] = React.useState("");
   const [sortBy, setSortBy] = React.useState<"title" | "year_new" | "year_old">("title");
+  const [searchSource, setSearchSource] = React.useState<"book" | "manga">("book");
+  const [typeFilter, setTypeFilter] = React.useState<"all" | "book" | "manga">("all");
   const [visibleCount, setVisibleCount] = React.useState(36);
   const loadMoreRef = React.useRef<HTMLDivElement | null>(null);
 
   React.useEffect(() => {
     setVisibleCount(36);
-  }, [bookFilter, titleSearch, sortBy]);
+  }, [bookFilter, typeFilter, titleSearch, sortBy]);
 
   React.useEffect(() => {
     const el = loadMoreRef.current;
@@ -104,7 +106,7 @@ export const BooksTab: React.FC<BooksTabProps> = ({
   const handleBookSearchSubmit = (e: React.FormEvent) => {
     setHasSearched(true);
     setFeedbackToast(null);
-    searchBooks(e);
+    searchBooks(e, searchSource);
   };
 
   const handleClearBookSearch = () => {
@@ -114,13 +116,17 @@ export const BooksTab: React.FC<BooksTabProps> = ({
   };
 
   const checkBookInLibrary = (res: SearchResult) => {
-    const key = `book-${res.title.toLowerCase().trim()}`;
+    const key = `${res.type}-${res.anilistId || res.title.toLowerCase().trim()}`;
     if (justAddedMap[key]) return true;
-    return watchlist.some((w) => w.type === "book" && w.title.toLowerCase().trim() === res.title.toLowerCase().trim());
+    return watchlist.some((w) => {
+      if (w.type !== res.type) return false;
+      if (res.anilistId && w.anilistId === res.anilistId) return true;
+      return w.title.toLowerCase().trim() === res.title.toLowerCase().trim();
+    });
   };
 
   const handleAddBookClick = async (res: SearchResult) => {
-    const key = `book-${res.title.toLowerCase().trim()}`;
+    const key = `${res.type}-${res.anilistId || res.title.toLowerCase().trim()}`;
     if (addingMap[key] || checkBookInLibrary(res)) return;
 
     setAddingMap((prev) => ({ ...prev, [key]: true }));
@@ -275,9 +281,13 @@ export const BooksTab: React.FC<BooksTabProps> = ({
     }
   };
 
-  const books = watchlist.filter((item) => item.type === "book");
+  const books = watchlist.filter((item) => item.type === "book" || item.type === "manga");
 
   const filteredBooks = books
+    .filter((item) => {
+      if (typeFilter === "all") return true;
+      return item.type === typeFilter;
+    })
     .filter((item) => {
       if (bookFilter === "all") return true;
       if (bookFilter === "reading") return item.status === "watching";
@@ -330,8 +340,40 @@ export const BooksTab: React.FC<BooksTabProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)] items-start gap-5">
         <div className="flex flex-col gap-5">
           <div className="rounded-card border border-border-subtle bg-bg-card p-4.5 shadow-subtle flex flex-col gap-3">
-            <span className={`${LABEL_MONO} mb-1 block`}>Search Google Books</span>
-            <p className="mb-3.5 text-[11px] text-text-muted">Google Books API search</p>
+            <div className="flex items-center justify-between gap-2">
+              <span className={LABEL_MONO}>
+                {searchSource === "manga" ? "Search AniList" : "Search Books"}
+              </span>
+              <div className="flex rounded-md border border-border-subtle bg-bg-secondary p-0.5 text-[10px] font-semibold">
+                <button
+                  type="button"
+                  onClick={() => setSearchSource("book")}
+                  className={`cursor-pointer rounded-xs px-2 py-0.5 transition-all ${
+                    searchSource === "book"
+                      ? "bg-bg-card text-text-primary shadow-2xs"
+                      : "text-text-muted hover:text-text-primary"
+                  }`}
+                >
+                  Books
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSearchSource("manga")}
+                  className={`cursor-pointer rounded-xs px-2 py-0.5 transition-all ${
+                    searchSource === "manga"
+                      ? "bg-bg-card text-text-primary shadow-2xs"
+                      : "text-text-muted hover:text-text-primary"
+                  }`}
+                >
+                  Manga
+                </button>
+              </div>
+            </div>
+            <p className="mb-1 text-[11px] text-text-muted">
+              {searchSource === "manga"
+                ? "AniList Manga & Manhwa search"
+                : "OpenLibrary Books search"}
+            </p>
             <form onSubmit={handleBookSearchSubmit} className="flex flex-col gap-2.5">
               <div className="relative">
                 <span className="absolute inset-y-0 left-3 flex items-center text-text-muted pointer-events-none">
@@ -339,7 +381,7 @@ export const BooksTab: React.FC<BooksTabProps> = ({
                 </span>
                 <input
                   type="text"
-                  placeholder="Search books..."
+                  placeholder={searchSource === "manga" ? "Search manga or manhwa..." : "Search books..."}
                   value={bookQuery}
                   onChange={(e) => setBookQuery(e.target.value)}
                   className={`w-full pl-9 py-2 rounded-lg border border-border-subtle bg-bg-card text-[13px] text-text-primary outline-none transition-all duration-200 focus:border-border-hover focus:shadow-focus ${
@@ -398,7 +440,7 @@ export const BooksTab: React.FC<BooksTabProps> = ({
             {bookResults.length > 0 && (
               <div className="mt-4 flex max-h-[300px] flex-col gap-2.5 overflow-y-auto pr-1">
                 {bookResults.map((res, i) => {
-                  const key = `book-${res.title.toLowerCase().trim()}`;
+                  const key = `${res.type}-${res.anilistId || res.title.toLowerCase().trim()}`;
                   const isAdding = !!addingMap[key];
                   const inLibrary = checkBookInLibrary(res);
 
@@ -625,7 +667,8 @@ export const BooksTab: React.FC<BooksTabProps> = ({
                 ] as const
               ).map((f) => {
                 const count = watchlist.filter((i) => {
-                  if (i.type !== "book") return false;
+                  if (i.type !== "book" && i.type !== "manga") return false;
+                  if (typeFilter !== "all" && i.type !== typeFilter) return false;
                   if (f.id === "all") return true;
                   if (f.id === "reading") return i.status === "watching";
                   if (f.id === "to_read") return i.status === "plan_to_watch";
@@ -670,8 +713,19 @@ export const BooksTab: React.FC<BooksTabProps> = ({
             )}
           </div>
           <select
+            value={typeFilter}
+            onChange={(e) => setTypeFilter(e.target.value as any)}
+            aria-label="Filter reading type"
+            className="cursor-pointer rounded-md border border-border-subtle bg-bg-card text-text-primary px-3 py-1.5 text-[11px] max-md:flex-1"
+          >
+            <option value="all">Type: All</option>
+            <option value="book">Books</option>
+            <option value="manga">Manga &amp; Manhwa</option>
+          </select>
+          <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as any)}
+            aria-label="Sort library"
             className="cursor-pointer rounded-md border border-border-subtle bg-bg-card text-text-primary px-3 py-1.5 text-[11px] max-md:flex-1"
           >
             <option value="title">Sort: Title A–Z</option>
@@ -704,8 +758,13 @@ export const BooksTab: React.FC<BooksTabProps> = ({
                   </>
                 ) : (
                   <div className="flex h-full w-full items-center justify-center bg-bg-secondary text-4xl shadow-[0_4px_12px_rgba(0,0,0,0.1)]">
-                    📚
+                    {item.type === "manga" ? "📖" : "📚"}
                   </div>
+                )}
+                {item.type === "manga" && (
+                  <span className="absolute top-2 left-2 z-10 rounded bg-black/70 px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-white backdrop-blur-xs">
+                    Manga
+                  </span>
                 )}
                 <button
                   onClick={(e) => {
@@ -726,6 +785,30 @@ export const BooksTab: React.FC<BooksTabProps> = ({
                 >
                   {item.title}
                 </p>
+                {item.type === "manga" && (
+                  <div className="flex items-center justify-between gap-1 text-[10px] font-mono text-text-muted">
+                    <span>
+                      Ch {item.progress || 0}
+                      {item.totalEpisodes ? ` / ${item.totalEpisodes}` : ""}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        const next = (item.progress || 0) + 1;
+                        const completed = item.totalEpisodes ? next >= item.totalEpisodes : false;
+                        updateWatchItem(item, {
+                          progress: next,
+                          ...(completed ? { status: "completed" } : {}),
+                        });
+                      }}
+                      className="cursor-pointer rounded border border-border-subtle bg-bg-secondary/60 px-1.5 py-0.5 text-[9.5px] font-semibold text-text-primary hover:bg-bg-secondary"
+                      title="Increment chapter"
+                    >
+                      +1 Ch
+                    </button>
+                  </div>
+                )}
                 <div className="relative w-full mt-auto">
                   <select
                     value={item.status}

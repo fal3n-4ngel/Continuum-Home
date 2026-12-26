@@ -2,7 +2,7 @@ import { randomUUID } from "crypto";
 import { ApiError } from "@/lib/utils";
 import type { DashboardSettings, ExpenseEntry, InvestmentAsset, SubscriptionEntry, SubscriptionRecord, SyncEntry, SyncSource, UserIntegrations, WatchlistItem } from "./firebase";
 
-const MEDIA_TYPES = ["movie", "show", "anime", "book"] as const;
+const MEDIA_TYPES = ["movie", "show", "anime", "book", "manga"] as const;
 const MEDIA_STATUSES = ["plan_to_watch", "watching", "completed", "dropped", "paused"] as const;
 const BILLING_CYCLES = ["monthly", "yearly"] as const;
 const ENTRY_TYPES = ["expense", "income"] as const;

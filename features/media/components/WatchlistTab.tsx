@@ -9,8 +9,8 @@ interface WatchlistTabProps {
   setWatchlistFilter: (f: "all" | "anime" | "movie" | "show") => void;
   mediaQuery: string;
   setMediaQuery: (q: string) => void;
-  mediaType: "movie" | "show" | "anime" | "book";
-  setMediaType: (t: "movie" | "show" | "anime" | "book") => void;
+  mediaType: "movie" | "show" | "anime" | "book" | "manga";
+  setMediaType: (t: "movie" | "show" | "anime" | "book" | "manga") => void;
   searchMedia: (e: React.FormEvent) => void;
   isSearchingMedia: boolean;
   searchResults: SearchResult[];
@@ -180,7 +180,7 @@ export const WatchlistTab: React.FC<WatchlistTabProps> = ({
     }
   }, [activeCategoryTab]);
 
-  const handleMediaTypeSelect = (val: "movie" | "show" | "anime" | "book") => {
+  const handleMediaTypeSelect = (val: "movie" | "show" | "anime" | "book" | "manga") => {
     setMediaType(val);
     if (val === "movie" || val === "show" || val === "anime") {
       setActiveCategoryTab(val);

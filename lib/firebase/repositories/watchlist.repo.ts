@@ -13,7 +13,7 @@ import {
 export interface WatchlistItem {
   id?: string;
   title: string;
-  type: "movie" | "show" | "anime" | "book";
+  type: "movie" | "show" | "anime" | "book" | "manga";
   status: "plan_to_watch" | "watching" | "completed" | "dropped" | "paused";
   progress: number;
   totalEpisodes: number | null;

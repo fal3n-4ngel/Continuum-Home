@@ -26,6 +26,7 @@ const TYPE_LABEL: Record<string, string> = {
   show: "📺",
   anime: "🌸",
   book: "📚",
+  manga: "📖",
 };
 
 export const SyncPreviewModal: React.FC<SyncPreviewModalProps> = ({ preview, onClose }) => {

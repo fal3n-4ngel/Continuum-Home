@@ -306,7 +306,7 @@ export const MediaDetailsModal: React.FC<MediaDetailsModalProps> = ({ item, onCl
       let foundCover: string | null = null;
 
       try {
-        if (item.type === "anime" && item.anilistId) {
+        if ((item.type === "anime" || item.type === "manga") && item.anilistId) {
           const r = await lookupAnime(item.anilistId);
           if (active && r.synopsis) setSynopsis(r.synopsis);
           if (active && r.director) setDirector(r.director);
@@ -445,14 +445,14 @@ export const MediaDetailsModal: React.FC<MediaDetailsModalProps> = ({ item, onCl
               </>
             ) : (
               <div className="flex aspect-[2/3] w-full items-center justify-center rounded-lg bg-bg-secondary text-4xl shadow-sm">
-                {item.type === "movie" ? "🎬" : item.type === "show" ? "📺" : item.type === "anime" ? "🌸" : "📚"}
+                {item.type === "movie" ? "🎬" : item.type === "show" ? "📺" : item.type === "anime" ? "🌸" : item.type === "manga" ? "📖" : "📚"}
               </div>
             )}
           </div>
 
           <div className="flex-1 min-w-0 pr-6">
             <span className="inline-block rounded bg-bg-secondary border border-border-subtle/50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-text-secondary">
-              {item.type === "movie" ? "Movie" : item.type === "show" ? "TV Show" : item.type === "anime" ? "Anime" : "Book"}
+              {item.type === "movie" ? "Movie" : item.type === "show" ? "TV Show" : item.type === "anime" ? "Anime" : item.type === "manga" ? "Manga / Manhwa" : "Book"}
             </span>
 
             {isEditing ? (
@@ -595,14 +595,14 @@ export const MediaDetailsModal: React.FC<MediaDetailsModalProps> = ({ item, onCl
               <div className="flex justify-between text-xs">
                 <span className="text-text-secondary">Status:</span>
                 <span className="font-semibold capitalize">
-                  {item.status === "watching" && item.type === "book" ? "Reading" : item.status.replace(/_/g, " ")}
+                  {item.status === "watching" && (item.type === "book" || item.type === "manga") ? "Reading" : item.status.replace(/_/g, " ")}
                 </span>
               </div>
-              {(item.type === "show" || item.type === "anime") && (
+              {(item.type === "show" || item.type === "anime" || item.type === "manga") && (
                 <div className="flex justify-between text-xs">
                   <span className="text-text-secondary">Progress:</span>
                   <span className="font-mono font-semibold">
-                    Ep {item.progress || 0}{item.totalEpisodes ? ` / ${item.totalEpisodes}` : ""}
+                    {item.type === "manga" ? "Ch" : "Ep"} {item.progress || 0}{item.totalEpisodes ? ` / ${item.totalEpisodes}` : ""}
                   </span>
                 </div>
               )}

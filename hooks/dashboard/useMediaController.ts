@@ -201,7 +201,7 @@ export function useMediaController({
 
       const query = `
         query ($userId: Int) {
-          MediaListCollection(userId: $userId, type: ANIME) {
+          anime: MediaListCollection(userId: $userId, type: ANIME) {
             lists {
               entries {
                 status
@@ -217,28 +217,46 @@ export function useMediaController({
               }
             }
           }
+          manga: MediaListCollection(userId: $userId, type: MANGA) {
+            lists {
+              entries {
+                status
+                progress
+                score(format: POINT_10)
+                media {
+                  id
+                  title { english romaji }
+                  chapters
+                  coverImage { large }
+                  startDate { year }
+                }
+              }
+            }
+          }
         }
       `;
       const data = await anilistQuery(query, { userId }, anilistUser.token);
-      const lists = data?.data?.MediaListCollection?.lists || [];
+      const animeLists = data?.data?.anime?.lists || [];
+      const mangaLists = data?.data?.manga?.lists || [];
       const entries: SyncEntry[] = [];
 
-      for (const list of lists) {
+      const mapStatus = (raw: string): WatchlistItem["status"] => {
+        if (raw === "CURRENT") return "watching";
+        if (raw === "COMPLETED") return "completed";
+        if (raw === "DROPPED") return "dropped";
+        if (raw === "PAUSED") return "paused";
+        return "plan_to_watch";
+      };
+
+      for (const list of animeLists) {
         for (const entry of list.entries || []) {
           const media = entry.media;
           if (!media) continue;
-
-          let status: WatchlistItem["status"] = "plan_to_watch";
-          if (entry.status === "CURRENT") status = "watching";
-          else if (entry.status === "COMPLETED") status = "completed";
-          else if (entry.status === "DROPPED") status = "dropped";
-          else if (entry.status === "PAUSED") status = "paused";
-
           const title = media.title?.english || media.title?.romaji || "Untitled Anime";
           entries.push({
             title,
             type: "anime",
-            status,
+            status: mapStatus(entry.status),
             progress: entry.progress || 0,
             totalEpisodes: media.episodes || null,
             rating: entry.score ? Number(entry.score) : null,
@@ -249,13 +267,36 @@ export function useMediaController({
         }
       }
 
+      for (const list of mangaLists) {
+        for (const entry of list.entries || []) {
+          const media = entry.media;
+          if (!media) continue;
+          const title = media.title?.english || media.title?.romaji || "Untitled Manga";
+          entries.push({
+            title,
+            type: "manga",
+            status: mapStatus(entry.status),
+            progress: entry.progress || 0,
+            totalEpisodes: media.chapters || null,
+            rating: entry.score ? Number(entry.score) : null,
+            coverImage: media.coverImage?.large || null,
+            year: media.startDate?.year || null,
+            anilistId: media.id,
+          });
+        }
+      }
+
       if (entries.length === 0) {
-        triggerAlert("AniList Sync", "No anime items found in your AniList account.", "info");
+        triggerAlert("AniList Sync", "No anime or manga items found in your AniList account.", "info");
         return;
       }
 
       const { newItems, updatedItems, newCount, updatedCount } = diffSyncEntries(entries, (e) =>
-        watchlist.find((w) => (w.anilistId && w.anilistId === e.anilistId) || (w.type === "anime" && w.title.toLowerCase().trim() === e.title.toLowerCase().trim()))
+        watchlist.find(
+          (w) =>
+            (w.anilistId && w.anilistId === e.anilistId && w.type === e.type) ||
+            (w.type === e.type && w.title.toLowerCase().trim() === e.title.toLowerCase().trim())
+        )
       );
 
       if (newCount === 0 && updatedCount === 0) {
@@ -276,7 +317,7 @@ export function useMediaController({
             const result = await res.json();
             await fetchWatchlist();
             setSyncPreview((prev) => ({ ...prev, isOpen: false }));
-            triggerAlert("AniList Sync Complete", `Successfully synced ${result.added || 0} new and ${result.updated || 0} updated anime titles!`, "success");
+            triggerAlert("AniList Sync Complete", `Successfully synced ${result.added || 0} new and ${result.updated || 0} updated AniList titles!`, "success");
           } else {
             throw new Error("Server rejected sync payload.");
           }
@@ -1032,24 +1073,41 @@ export function useMediaController({
     }
   };
 
-  const searchBooks = async (e: React.FormEvent) => {
+  const searchBooks = async (e: React.FormEvent, source: "book" | "manga" = "book") => {
     e.preventDefault();
     if (!bookQuery.trim()) return;
     setIsSearchingBooks(true);
     setBookResults([]);
     try {
-      const res = await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(bookQuery)}&limit=8`);
-      if (res.ok) {
-        const data = await res.json();
+      if (source === "manga") {
+        const data = await anilistQuery(
+          `query($s:String){Page(perPage:8){media(search:$s,type:MANGA){id title{english romaji}coverImage{large}startDate{year}chapters}}}`,
+          { s: bookQuery }
+        );
         setBookResults(
-          (data.docs || []).map((doc: any) => ({
-            title: doc.title,
-            type: "book",
-            totalEpisodes: doc.number_of_pages_median || null,
-            coverImage: doc.cover_i ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-M.jpg` : null,
-            year: doc.first_publish_year || null,
+          (data?.data?.Page?.media || []).map((m: any) => ({
+            title: m.title.english || m.title.romaji,
+            type: "manga" as const,
+            totalEpisodes: m.chapters || null,
+            coverImage: m.coverImage?.large || null,
+            year: m.startDate?.year || null,
+            anilistId: m.id,
           }))
         );
+      } else {
+        const res = await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(bookQuery)}&limit=8`);
+        if (res.ok) {
+          const data = await res.json();
+          setBookResults(
+            (data.docs || []).map((doc: any) => ({
+              title: doc.title,
+              type: "book" as const,
+              totalEpisodes: doc.number_of_pages_median || null,
+              coverImage: doc.cover_i ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-M.jpg` : null,
+              year: doc.first_publish_year || null,
+            }))
+          );
+        }
       }
     } catch (err) {
       console.error(err);
@@ -1059,15 +1117,17 @@ export function useMediaController({
   };
 
   const addBook = async (b: SearchResult): Promise<boolean> => {
+    const itemType = b.type === "manga" ? "manga" : "book";
     const body: Omit<WatchlistItem, "id" | "updatedAt" | "createdAt"> = {
       title: b.title,
-      type: "book",
+      type: itemType,
       status: "plan_to_watch",
       progress: 0,
       totalEpisodes: b.totalEpisodes || null,
       rating: null,
       coverImage: b.coverImage || null,
       year: b.year || null,
+      anilistId: b.anilistId ?? null,
     };
     try {
       const apiRes = await fetch("/api/watchlist", {
