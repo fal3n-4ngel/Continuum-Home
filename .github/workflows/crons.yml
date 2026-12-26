@@ -82,4 +82,4 @@ jobs:
     secrets:
       APP_URL: ${{ secrets.APP_URL }}
       CRON_SECRET: ${{ secrets.CRON_SECRET }}
-      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_CRONS_WEBHOOK_URL || secrets.DISCORD_WEBHOOK_URL }}

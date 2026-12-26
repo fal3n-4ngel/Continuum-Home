@@ -1,4 +1,4 @@
-export type AlertChannel = "alerts" | "admin" | "events";
+export type AlertChannel = "alerts" | "admin" | "events" | "crons";
 
 export interface DiscordEmbedField {
   name: string;

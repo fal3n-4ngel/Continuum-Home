@@ -1,6 +1,6 @@
 
 import { waitUntil } from "@vercel/functions";
-import { postDiscordEmbed, codeBlock, DISCORD_RED, DISCORD_ORANGE } from "@/lib/integrations";
+import { postDiscordEmbed, codeBlock, DISCORD_RED, DISCORD_ORANGE, DISCORD_GREEN } from "@/lib/integrations";
 
 export interface CronUserResult {
   uid: string;
@@ -25,38 +25,42 @@ export function reportCronFailures(job: string, results: CronUserResult[]): void
   const isTotalFailure = failures.length === results.length;
 
   waitUntil(
-    postDiscordEmbed({
-      title: `${isTotalFailure ? "🚨" : "⚠️"} Cron Failures: ${job}`,
-      color: isTotalFailure ? DISCORD_RED : DISCORD_ORANGE,
-      fields: [
-        { name: "Job", value: job, inline: true },
-        { name: "Failed", value: `${failures.length} / ${results.length}`, inline: true },
-        { name: "Errors", value: formatFailures(failures) },
-      ],
-      footer: {
-        text: isTotalFailure
-          ? "Continuum System • All users failed — check shared dependencies"
-          : "Continuum System • Partial cron failure",
+    postDiscordEmbed(
+      {
+        title: `${isTotalFailure ? "🚨" : "⚠️"} Cron Failures: ${job}`,
+        color: isTotalFailure ? DISCORD_RED : DISCORD_ORANGE,
+        fields: [
+          { name: "Job", value: job, inline: true },
+          { name: "Failed", value: `${failures.length} / ${results.length}`, inline: true },
+          { name: "Errors", value: formatFailures(failures) },
+        ],
+        footer: {
+          text: isTotalFailure
+            ? "Continuum System • All users failed — check shared dependencies"
+            : "Continuum System • Partial cron failure",
+        },
       },
-    })
+      "crons"
+    )
   );
 }
 
 export function reportCronAbort(job: string, reason: string): void {
   waitUntil(
-    postDiscordEmbed({
-      title: `🚨 Cron Aborted: ${job}`,
-      color: DISCORD_RED,
-      fields: [
-        { name: "Job", value: job, inline: true },
-        { name: "Reason", value: reason },
-      ],
-      footer: { text: "Continuum System • Cron could not run" },
-    })
+    postDiscordEmbed(
+      {
+        title: `🚨 Cron Aborted: ${job}`,
+        color: DISCORD_RED,
+        fields: [
+          { name: "Job", value: job, inline: true },
+          { name: "Reason", value: reason },
+        ],
+        footer: { text: "Continuum System • Cron could not run" },
+      },
+      "crons"
+    )
   );
 }
-
-const DISCORD_GREEN = 3066993;
 
 function formatSkipReasons(skipped: CronUserResult[]): string {
   if (skipped.length === 0) return "None";
@@ -114,17 +118,20 @@ export function reportCronSummary(
   }
 
   waitUntil(
-    postDiscordEmbed({
-      title,
-      color,
-      fields,
-      footer: {
-        text: isTotalFailure
-          ? "Continuum System • All users failed — check shared dependencies"
-          : hasFailures
-          ? "Continuum System • Partial cron failure"
-          : "Continuum System • Cron run tracked",
+    postDiscordEmbed(
+      {
+        title,
+        color,
+        fields,
+        footer: {
+          text: isTotalFailure
+            ? "Continuum System • All users failed — check shared dependencies"
+            : hasFailures
+            ? "Continuum System • Partial cron failure"
+            : "Continuum System • Cron run tracked",
+        },
       },
-    })
+      "crons"
+    )
   );
 }

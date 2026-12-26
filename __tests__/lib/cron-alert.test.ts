@@ -160,4 +160,15 @@ describe("cron alerting", () => {
     expect(fields.Duration).toBe("420ms");
     expect(fields.Errors).toContain("b@x.com: timeout");
   });
+
+  it("prefers DISCORD_CRONS_WEBHOOK_URL when configured", async () => {
+    process.env.DISCORD_CRONS_WEBHOOK_URL = "https://discord.test/crons-webhook";
+
+    reportCronSummary("subscriptions", [{ uid: "a", email: "a@x.com", sent: true }], 100);
+    await flush();
+    delete process.env.DISCORD_CRONS_WEBHOOK_URL;
+
+    expect(fetchSpy).toHaveBeenCalledOnce();
+    expect(fetchSpy.mock.calls[0]?.[0]).toBe("https://discord.test/crons-webhook");
+  });
 });

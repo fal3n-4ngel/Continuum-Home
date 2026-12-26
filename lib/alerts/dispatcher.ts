@@ -27,6 +27,14 @@ export function resolveWebhookUrl(channel: AlertChannel): string | null {
       null
     );
   }
+  if (channel === "crons") {
+    return (
+      process.env.DISCORD_CRONS_WEBHOOK_URL ||
+      process.env.DISCORD_ALERTS_WEBHOOK_URL ||
+      process.env.DISCORD_WEBHOOK_URL ||
+      null
+    );
+  }
   return (
     process.env.DISCORD_ALERTS_WEBHOOK_URL ||
     process.env.DISCORD_WEBHOOK_URL ||
@@ -63,7 +71,11 @@ export async function postDiscordEmbed(
   }
 
   const defaultUsername =
-    channel === "admin" || channel === "events" ? "Continuum Admin" : "Continuum Alerts";
+    channel === "admin" || channel === "events"
+      ? "Continuum Admin"
+      : channel === "crons"
+      ? "Continuum Crons"
+      : "Continuum Alerts";
   const body: Record<string, unknown> = {
     username: options?.username || defaultUsername,
     embeds: [safeEmbed],
