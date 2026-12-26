@@ -15,7 +15,13 @@ interface MediaDetailsModalProps {
 
 const stripHtml = (html: string) => {
   if (!html) return "";
-  return html.replaceAll(/<[^<>]*>/g, "");
+  let prev = "";
+  let out = html;
+  while (out !== prev) {
+    prev = out;
+    out = out.replaceAll(/<[^<>]*>/g, "");
+  }
+  return out.replaceAll("<", "").replaceAll(">", "");
 };
 
 const normalizeTitle = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, "");
