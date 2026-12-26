@@ -400,7 +400,7 @@ export default function Dashboard() {
           notes: `Logged from Financial Health reconciliation for cycle ${payCycle.startStr} – ${payCycle.endStr}`,
         }),
       });
-      if (res.ok) fetchExpenses();
+      if (res.ok) void fetchExpenses();
     } catch (err) {
       console.error(err);
     }
@@ -463,7 +463,7 @@ export default function Dashboard() {
               .signInWithPopup(firebaseAuth.auth, new firebaseAuth.GoogleAuthProvider())
               .catch((err: any) => {
                 if (err.code === "auth/popup-blocked" || err.code === "auth/cancelled-popup-request") {
-                  firebaseAuth.signInWithRedirect(firebaseAuth.auth, new firebaseAuth.GoogleAuthProvider());
+                  void firebaseAuth.signInWithRedirect(firebaseAuth.auth, new firebaseAuth.GoogleAuthProvider());
                 } else {
                   console.error("Login failed:", err);
                 }

@@ -555,7 +555,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
         setExpenseNotes("");
         setExpenseTags("");
         setSelectedFriendIds([]);
-        fetchExpenses();
+        void fetchExpenses();
       }
     } catch (err) {
       console.error(err);
@@ -623,7 +623,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
           notes: `Logged automatically from subscription: ${sub.name}`,
         }),
       });
-      if (res.ok) fetchExpenses();
+      if (res.ok) void fetchExpenses();
     } catch (err) {
       console.error(err);
     }
@@ -639,7 +639,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
       const data = await res.json();
       totalAdded += data.added || 0;
     }
-    fetchExpenses();
+    void fetchExpenses();
     return totalAdded;
   };
 

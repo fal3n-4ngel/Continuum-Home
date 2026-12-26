@@ -202,7 +202,7 @@ export function useDashboardSettings({
       if (localLb && !data.integrations?.letterboxd?.username) toSync.letterboxd = { username: localLb };
       if (localGr && !data.integrations?.goodreads?.userId) toSync.goodreads = { userId: localGr };
       if (Object.keys(toSync).length > 0) {
-        patchSettings({ integrations: toSync });
+        void patchSettings({ integrations: toSync });
       }
       setSettingsLoaded(true);
       useExpensesStore.getState().setSettingsLoaded(true);
@@ -239,14 +239,14 @@ export function useDashboardSettings({
     setTimeFilterState(f);
     safeLocalStorage.setItem("phub_time_filter", f);
     useExpensesStore.getState().setTimeFilter(f);
-    patchSettings({ timeFilter: f });
+    void patchSettings({ timeFilter: f });
   };
 
   const setSalaryDay = (d: number) => {
     if (d === salaryDay) return;
     setSalaryDayState(d);
     useExpensesStore.getState().setSalaryDay(d);
-    patchSettings({ salaryDay: d });
+    void patchSettings({ salaryDay: d });
   };
 
   const setMonthlySalary = (val: number, options?: { overwriteHistory?: boolean }) => {
@@ -282,17 +282,17 @@ export function useDashboardSettings({
     if (nextSalaryLog) {
       setSalaryLogState(nextSalaryLog);
       useExpensesStore.getState().setSalaryLog(nextSalaryLog);
-      patchSettings({ monthlySalary: val, salaryLog: nextSalaryLog });
+      void patchSettings({ monthlySalary: val, salaryLog: nextSalaryLog });
       return;
     }
-    patchSettings({ monthlySalary: val });
+    void patchSettings({ monthlySalary: val });
   };
 
   const setAdditionalIncome = (val: number) => {
     if (val === additionalIncome) return;
     setAdditionalIncomeState(val);
     safeLocalStorage.setItem("phub_additional_income", String(val));
-    patchSettings({ additionalIncome: val });
+    void patchSettings({ additionalIncome: val });
   };
 
   const setTargetSavingsGoal = (val: number) => {
@@ -301,7 +301,7 @@ export function useDashboardSettings({
     safeLocalStorage.setItem("continuum_target_savings_goal", String(nextVal));
     if (savingsGoalTimerRef.current) clearTimeout(savingsGoalTimerRef.current);
     savingsGoalTimerRef.current = setTimeout(() => {
-      patchSettings({ targetSavingsGoal: nextVal });
+      void patchSettings({ targetSavingsGoal: nextVal });
     }, 450);
   };
 
@@ -309,7 +309,7 @@ export function useDashboardSettings({
     if (val === aiOptOut) return;
     setAiOptOutState(val);
     safeLocalStorage.setItem("phub_ai_opt_out", String(val));
-    patchSettings({ aiOptOut: val });
+    void patchSettings({ aiOptOut: val });
   };
 
   const setReconciliation = (cycleStartDate: string, actualAmount: number | null) => {
@@ -320,26 +320,26 @@ export function useDashboardSettings({
       next[cycleStartDate] = actualAmount;
     }
     setReconciliationsState(next);
-    patchSettings({ reconciliations: next });
+    void patchSettings({ reconciliations: next });
   };
 
   const setSalaryLogEntry = (date: string, amount: number) => {
     const next = { ...salaryLog, [date]: { date, amount } };
     setSalaryLogState(next);
     useExpensesStore.getState().setSalaryLog(next);
-    patchSettings({ salaryLog: next });
+    void patchSettings({ salaryLog: next });
   };
 
   const setCurrency = (c: string) => {
     const symbol = getCurrencySymbol(c);
     setCurrencyState(symbol);
     safeLocalStorage.setItem("phub_currency", symbol);
-    patchSettings({ currency: symbol });
+    void patchSettings({ currency: symbol });
   };
 
   const setEmailSubscriptions = (next: { expenses: boolean; portfolio: boolean; subscriptions: boolean }) => {
     setEmailSubscriptionsState(next);
-    patchSettings({ emailSubscriptions: next });
+    void patchSettings({ emailSubscriptions: next });
   };
 
   return {

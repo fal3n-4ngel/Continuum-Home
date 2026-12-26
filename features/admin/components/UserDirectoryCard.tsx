@@ -54,7 +54,7 @@ export const UserDirectoryCard: React.FC<UserDirectoryCardProps> = ({ getHeaders
   );
 
   useEffect(() => {
-    fetchUsers("");
+    void fetchUsers("");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -123,7 +123,7 @@ export const UserDirectoryCard: React.FC<UserDirectoryCardProps> = ({ getHeaders
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            fetchUsers(query);
+            void fetchUsers(query);
           }}
           className="flex flex-wrap items-center gap-2 max-sm:w-full"
         >

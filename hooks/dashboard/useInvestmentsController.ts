@@ -166,7 +166,7 @@ export function useInvestmentsController({
           setInvStartDate("");
           setInvMaturityDate("");
           setInvSipDay("");
-          fetchInvestments();
+          void fetchInvestments();
         }
       } catch (err) {
         console.error(err);
@@ -268,7 +268,7 @@ export function useInvestmentsController({
           headers: getHeaders(),
           body: JSON.stringify({ assets: pricedAssets }),
         });
-        if (saveRes.ok) fetchInvestments();
+        if (saveRes.ok) void fetchInvestments();
       }
     } catch (err) {
       console.error(err);
