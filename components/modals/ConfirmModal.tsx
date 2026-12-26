@@ -1,6 +1,6 @@
 import React, { useEffect } from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { useModalA11y } from "@/hooks/useModalA11y";
 
 export interface ConfirmState {
@@ -36,7 +36,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({ confirmDlg, setConfi
   return createPortal(
     <AnimatePresence>
       {confirmDlg.isOpen && (
-        <motion.div
+        <m.div
           key="confirm-backdrop"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -45,7 +45,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({ confirmDlg, setConfi
           className="fixed inset-0 z-[99999] flex items-end md:items-center justify-center bg-black/45 backdrop-blur-sm"
           onClick={() => setConfirmDlg((prev) => ({ ...prev, isOpen: false }))}
         >
-          <motion.div
+          <m.div
             ref={modalRef}
             key="confirm-card"
             role={confirmDlg.isDestructive ? "alertdialog" : "dialog"}
@@ -100,8 +100,8 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({ confirmDlg, setConfi
                 {confirmDlg.confirmText || (isAlert ? "OK" : "Confirm")}
               </button>
             </div>
-          </motion.div>
-        </motion.div>
+          </m.div>
+        </m.div>
       )}
     </AnimatePresence>,
     document.body

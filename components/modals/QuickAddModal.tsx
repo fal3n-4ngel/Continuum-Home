@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { X, Plus, ArrowRight, Loader2 } from "lucide-react";
 import { toLocalDateStr } from "@/lib/utils";
 import { ThemedSelect } from "@/components/ui/ThemedSelect";
@@ -118,7 +118,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
   return createPortal(
     <AnimatePresence>
       {isOpen && (
-        <motion.div
+        <m.div
           key="quick-add-backdrop"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -127,7 +127,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
           className="fixed inset-0 z-[99999] flex items-end md:items-start justify-center bg-black/45 md:px-3 md:pt-[12vh] backdrop-blur-sm"
           onClick={onClose}
         >
-          <motion.div
+          <m.div
             ref={modalRef}
             key="quick-add-card"
             role="dialog"
@@ -334,8 +334,8 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                 ))}
               </div>
             </div>
-          </motion.div>
-        </motion.div>
+          </m.div>
+        </m.div>
       )}
     </AnimatePresence>,
     document.body

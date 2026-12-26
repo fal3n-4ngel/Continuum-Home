@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState, useCallback } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import {
   X,
   ChevronLeft,
@@ -168,7 +168,7 @@ export const ContinuumWrappedModal: React.FC<ContinuumWrappedModalProps> = ({
       aria-modal="true"
       aria-label="Continuum Wrapped 2026"
     >
-      <motion.div
+      <m.div
         initial={{ opacity: 0, scale: 0.96, y: 12 }}
         animate={{ opacity: 1, scale: 1, y: 0, transition: { duration: 0.24, ease: [0.22, 1, 0.36, 1] } }}
         exit={{ opacity: 0, scale: 0.96, y: 8 }}
@@ -200,7 +200,7 @@ export const ContinuumWrappedModal: React.FC<ContinuumWrappedModalProps> = ({
                 >
                   {isPast && <div className="h-full w-full rounded-full bg-text-primary" />}
                   {isCurrent && (
-                    <motion.div
+                    <m.div
                       key={`prog-${slideIdx}-${isPaused ? "paused" : "play"}`}
                       initial={{ width: "0%" }}
                       animate={{ width: "100%" }}
@@ -260,7 +260,7 @@ export const ContinuumWrappedModal: React.FC<ContinuumWrappedModalProps> = ({
           />
 
           <AnimatePresence mode="wait" custom={direction}>
-            <motion.div
+            <m.div
               key={slideIdx}
               custom={direction}
               initial={{ opacity: 0, x: direction * 28 }}
@@ -511,8 +511,7 @@ export const ContinuumWrappedModal: React.FC<ContinuumWrappedModalProps> = ({
                             <img
                               src={item.coverImage!}
                               alt={item.title}
-                              className="h-14 w-10 shrink-0 rounded-lg object-cover border border-border-subtle"
-                            />
+                              className="h-14 w-10 shrink-0 rounded-lg object-cover border border-border-subtle" decoding="async" loading="lazy" />
                           ) : (
                             <div className="flex h-14 w-10 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-bg-card text-text-muted">
                               <Film size={15} />
@@ -578,8 +577,7 @@ export const ContinuumWrappedModal: React.FC<ContinuumWrappedModalProps> = ({
                             <img
                               src={book.coverImage!}
                               alt={book.title}
-                              className="h-14 w-10 shrink-0 rounded-lg object-cover border border-border-subtle"
-                            />
+                              className="h-14 w-10 shrink-0 rounded-lg object-cover border border-border-subtle" decoding="async" loading="lazy" />
                           ) : (
                             <div className="flex h-14 w-10 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-bg-card text-text-muted">
                               <BookOpen size={15} />
@@ -720,7 +718,7 @@ export const ContinuumWrappedModal: React.FC<ContinuumWrappedModalProps> = ({
                   </div>
                 </div>
               )}
-            </motion.div>
+            </m.div>
           </AnimatePresence>
         </div>
 
@@ -749,7 +747,7 @@ export const ContinuumWrappedModal: React.FC<ContinuumWrappedModalProps> = ({
             {slideIdx < slideCount - 1 && <ChevronRight size={14} />}
           </button>
         </div>
-      </motion.div>
+      </m.div>
     </div>
   );
 };

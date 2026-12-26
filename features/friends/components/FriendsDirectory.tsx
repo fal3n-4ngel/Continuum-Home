@@ -283,8 +283,7 @@ export const FriendsDirectory: React.FC<FriendsDirectoryProps> = ({
                       src={friend.photoURL}
                       alt={friend.name}
                       referrerPolicy="no-referrer"
-                      className="h-7 w-7 shrink-0 rounded-full border border-border-subtle object-cover"
-                    />
+                      className="h-7 w-7 shrink-0 rounded-full border border-border-subtle object-cover" decoding="async" loading="lazy" />
                   ) : (
                     <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border-subtle bg-bg-secondary font-mono text-[11px] font-semibold text-text-primary">
                       {initial}
@@ -380,8 +379,7 @@ export const FriendsDirectory: React.FC<FriendsDirectoryProps> = ({
                   src={reqItem.fromPhotoURL}
                   alt={reqItem.fromName || reqItem.fromEmail}
                   referrerPolicy="no-referrer"
-                  className="h-7 w-7 shrink-0 rounded-full border border-border-subtle object-cover"
-                />
+                  className="h-7 w-7 shrink-0 rounded-full border border-border-subtle object-cover" decoding="async" loading="lazy" />
               ) : (
                 <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border-subtle bg-bg-secondary font-mono text-[11px] font-semibold text-text-primary">
                   {((reqItem.fromName || reqItem.fromEmail)[0] || "F").toUpperCase()}

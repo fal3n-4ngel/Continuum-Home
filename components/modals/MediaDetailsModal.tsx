@@ -438,7 +438,7 @@ export const MediaDetailsModal: React.FC<MediaDetailsModalProps> = ({ item, onCl
           <div className="w-32 shrink-0 max-sm:mx-auto relative">
             {isSafeImageUrl(displayCover) ? (
               <>
-                <img src={displayCover} alt={displayTitle} className="w-full rounded-lg shadow-sm object-cover aspect-[2/3]" />
+                <img src={displayCover} alt={displayTitle} className="w-full rounded-lg shadow-sm object-cover aspect-[2/3]" decoding="async" loading="lazy" />
                 {item.type === "book" && (
                   <div className="absolute inset-y-0 left-0 w-2.5 bg-linear-to-r from-black/25 via-black/10 to-transparent pointer-events-none" />
                 )}

@@ -511,7 +511,7 @@ export const WatchlistTab: React.FC<WatchlistTabProps> = ({
                   return (
                     <div key={i} className="flex items-center gap-2.5 rounded-md bg-bg-secondary p-2 border border-border-subtle/40 hover:border-border-subtle transition-all">
                       {isSafeImageUrl(res.coverImage) ? (
-                        <img src={res.coverImage} alt={res.title} className="h-[48px] w-8.5 rounded object-cover shrink-0" />
+                        <img src={res.coverImage} alt={res.title} className="h-[48px] w-8.5 rounded object-cover shrink-0" decoding="async" loading="lazy" />
                       ) : (
                         <div className="flex h-[48px] w-8.5 shrink-0 items-center justify-center rounded bg-bg-card text-sm border border-border-subtle">
                           {res.type === "movie" ? "🎬" : res.type === "show" ? "📺" : "🌸"}
@@ -587,7 +587,7 @@ export const WatchlistTab: React.FC<WatchlistTabProps> = ({
               <div className="rounded-lg border border-border-subtle bg-bg-secondary/40 p-3.5 flex flex-col gap-3">
                 <div className="flex gap-3">
                   {rec.coverImage ? (
-                    <img src={rec.coverImage} alt={rec.title} className="h-[76px] w-[52px] shrink-0 rounded object-cover shadow-sm border border-border-subtle" />
+                    <img src={rec.coverImage} alt={rec.title} className="h-[76px] w-[52px] shrink-0 rounded object-cover shadow-sm border border-border-subtle" decoding="async" loading="lazy" />
                   ) : (
                     <div className="flex h-[76px] w-[52px] shrink-0 items-center justify-center rounded bg-bg-secondary text-lg border border-border-subtle">
                       🎬

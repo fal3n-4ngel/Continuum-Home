@@ -2,7 +2,7 @@
 
 import React, { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { Check, ChevronDown } from "lucide-react";
 
 export interface ThemedSelectOption {
@@ -167,7 +167,7 @@ export const ThemedSelect: React.FC<ThemedSelectProps> = ({
         createPortal(
           <AnimatePresence>
             {open && (
-              <motion.div
+              <m.div
                 ref={menuRef}
                 id={listId}
                 role="listbox"
@@ -208,7 +208,7 @@ export const ThemedSelect: React.FC<ThemedSelectProps> = ({
                     </button>
                   );
                 })}
-              </motion.div>
+              </m.div>
             )}
           </AnimatePresence>,
           document.body

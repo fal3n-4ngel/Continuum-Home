@@ -1,7 +1,7 @@
 import React from "react";
 import { createPortal } from "react-dom";
 import Papa from "papaparse";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { ChevronRight, Pencil, Trash2, Users, CheckCircle2, Clock, X, Receipt, Repeat, Split, BarChart2, TrendingUp, SlidersHorizontal, Sparkles } from "lucide-react";
 import { Expense, Subscription } from "@/types";
 import { downloadCsv, getAuthHeaders, resolvePayCycle, toLocalDateStr } from "@/lib/utils";
@@ -1545,7 +1545,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
 
                     return (
                       <div key={exp.id} className="py-0.5">
-                        <motion.button
+                        <m.button
                           type="button"
                           whileTap={{ scale: 0.985 }}
                           onClick={() => setExpandedMobileExpenseId(exp.id)}
@@ -1590,7 +1590,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
                             </div>
                             <ChevronRight size={15} className="text-text-muted/70" />
                           </div>
-                        </motion.button>
+                        </m.button>
                       </div>
                     );
                   })
@@ -1798,7 +1798,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
 
         return createPortal(
           <AnimatePresence>
-            <motion.div
+            <m.div
               key="mobile-tx-sheet-backdrop"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -1807,7 +1807,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
               className="fixed inset-0 z-[99998] flex items-end justify-center bg-black/45 backdrop-blur-sm md:hidden"
               onClick={() => setExpandedMobileExpenseId(null)}
             >
-              <motion.div
+              <m.div
                 key="mobile-tx-sheet-panel"
                 initial={{ y: "100%" }}
                 animate={{ y: 0 }}
@@ -1913,8 +1913,8 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
                     Archive
                   </button>
                 </div>
-              </motion.div>
-            </motion.div>
+              </m.div>
+            </m.div>
           </AnimatePresence>,
           document.body
         );

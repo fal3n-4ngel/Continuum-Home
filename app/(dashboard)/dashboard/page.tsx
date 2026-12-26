@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { Film, BookOpen, Plug } from "lucide-react";
 import dynamic from "next/dynamic";
-import { motion, AnimatePresence, MotionConfig } from "framer-motion";
+import { m, AnimatePresence, MotionConfig } from "framer-motion";
 import { SITE_NAME, getAuthHeaders, toLocalDateStr, isUatDeployment } from "@/lib/utils";
 import { safeLocalStorage } from "@/lib/utils/storage";
 import { WatchlistItem, ReleaseNote } from "@/types";
@@ -540,7 +540,7 @@ export default function Dashboard() {
           </div>
         )}
         <AnimatePresence mode="wait" initial={false}>
-          <motion.div
+          <m.div
             key={activeTab}
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0, transition: { duration: 0.18, ease: [0.22, 1, 0.36, 1] } }}
@@ -559,18 +559,18 @@ export default function Dashboard() {
 
                 <AnimatePresence mode="wait" initial={false}>
                   {expenseTab === "splits" && (
-                    <motion.div
+                    <m.div
                       key="exp-splits"
                       initial={{ opacity: 0, y: 5 }}
                       animate={{ opacity: 1, y: 0, transition: { duration: 0.16, ease: [0.22, 1, 0.36, 1] } }}
                       exit={{ opacity: 0, y: -3, transition: { duration: 0.09 } }}
                     >
                       <BalancesTab />
-                    </motion.div>
+                    </m.div>
                   )}
 
                   {expenseTab === "subscriptions" && (
-                    <motion.div
+                    <m.div
                       key="exp-subs"
                       initial={{ opacity: 0, y: 5 }}
                       animate={{ opacity: 1, y: 0, transition: { duration: 0.16, ease: [0.22, 1, 0.36, 1] } }}
@@ -618,7 +618,7 @@ export default function Dashboard() {
                     isSyncingSubscriptions={subs.isSyncingSubscriptions}
                     isFetchingSubscriptions={subs.isFetchingSubscriptions}
                   />
-                    </motion.div>
+                    </m.div>
                   )}
                 </AnimatePresence>
               </>
@@ -859,7 +859,7 @@ export default function Dashboard() {
             )}
 
             {activeTab === "admin" && user && user.email === adminEmail && <AdminTab user={user} />}
-          </motion.div>
+          </m.div>
         </AnimatePresence>
       </main>
 

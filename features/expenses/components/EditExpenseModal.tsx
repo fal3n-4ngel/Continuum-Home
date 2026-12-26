@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { Pencil, X, Loader2, Plus, Trash2 } from "lucide-react";
 import { Expense, ExpenseSplit, ExpenseType, Friend } from "@/types";
 import { FriendPicker } from "@/features/friends";
@@ -113,7 +113,7 @@ export const EditExpenseModal: React.FC<EditExpenseModalProps> = ({
   return createPortal(
     <AnimatePresence>
       {isOpen && expense && (
-        <motion.div
+        <m.div
           key="edit-expense-backdrop"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -122,7 +122,7 @@ export const EditExpenseModal: React.FC<EditExpenseModalProps> = ({
           className="fixed inset-0 z-[99999] flex items-end md:items-center justify-center bg-black/45 backdrop-blur-sm"
           onClick={onClose}
         >
-          <motion.div
+          <m.div
             key="edit-expense-card"
             initial={{ opacity: 0, y: 28 }}
             animate={{ opacity: 1, y: 0 }}
@@ -390,8 +390,8 @@ export const EditExpenseModal: React.FC<EditExpenseModalProps> = ({
             </button>
           </div>
         </form>
-          </motion.div>
-        </motion.div>
+          </m.div>
+        </m.div>
       )}
     </AnimatePresence>,
     document.body

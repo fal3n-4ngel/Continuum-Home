@@ -156,7 +156,7 @@ export const DataCorrectionModal: React.FC<DataCorrectionModalProps> = ({
                       <div key={item.id} className="flex items-center justify-between rounded-xs bg-bg-card px-3 py-2 text-[13px] border border-border-subtle/50">
                         <div className="flex items-center gap-3">
                           {item.coverImage ? (
-                            <img src={item.coverImage} alt="Cover" className="h-8 w-6 rounded-xs object-cover" />
+                            <img src={item.coverImage} alt="Cover" className="h-8 w-6 rounded-xs object-cover" decoding="async" loading="lazy" />
                           ) : (
                             <div className="h-8 w-6 rounded-xs bg-bg-primary" />
                           )}
