@@ -10,7 +10,7 @@ This document details the security principles, authentication mechanics, token h
 * Users authenticate via Google Sign-In managed by Firebase Authentication.
 * The frontend receives a short-lived JSON Web Token (ID token) signed by Google's authentication infrastructure.
 * The ID token is transmitted in the `Authorization: Bearer <idToken>` header on every HTTP request.
-* The backend verifies the token's cryptographic signature, expiration time, and audience against the project's Firebase configuration before granting access.
+* The backend verifies the token's cryptographic signature, expiration time, and audience strictly against the server's configured `FIREBASE_CONFIG` environment variable (`getCredentials` ignores caller-supplied config headers).
 
 ### 1.2. External AI Clients & Custom GPTs
 * AI assistants connect using standard OAuth 2.0 with Proof Key for Code Exchange (PKCE).
@@ -145,7 +145,8 @@ All sensitive financial and personal attributes are encrypted before persistence
 
 ## 4. Automated Security & Code Scanning
 
-* **Pre-Merge CI (`ci.yml`)**: Executes ESLint, static TypeScript checking (`tsc --noEmit`), Vitest suite (including adversarial SSRF, tenant isolation, and crypto compatibility tests), Next.js build, and headless Playwright tests.
+* **Pre-Merge CI (`ci.yml`)**: Executes `npm ci --ignore-scripts`, ESLint, static TypeScript checking (`tsc --noEmit`), Vitest suite (including adversarial SSRF, tenant isolation, and crypto compatibility tests), Next.js build, and headless Playwright tests.
+* **SonarQube Cloud (`sonarqube.yml`)**: Secretless OIDC static analysis and Vitest LCOV coverage (`sonar-project.properties`), enforcing zero new security/reliability/maintainability issues and SHA-pinned GitHub Actions.
 * **Security Audit Pipeline (`security.yml`)**:
   * Production vulnerability audit via `npm audit --omit=dev --audit-level=high`.
   * Pull request dependency review via `dependency-review-action`.
@@ -154,7 +155,7 @@ All sensitive financial and personal attributes are encrypted before persistence
 
 ---
 
-## 4. Input Sanitation & Boundary Validation
+## 5. Input Sanitation & Boundary Validation
 
 * **Strict Zod Schemas**: Every API route validates input payloads at the network boundary.
 * **Numeric Sanitization**: All financial numbers are verified to be finite positive floats; `NaN`, `Infinity`, and negative inputs are rejected with `400 Bad Request`.

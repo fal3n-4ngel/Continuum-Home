@@ -93,6 +93,8 @@ npm run start
 
 - **[System Architecture](docs/architecture.md)** — Topology, multi-tenant isolation, caching, and threat model.
 - **[Security & Encryption](docs/security.md)** — Cryptographic details, authentication flow, and token boundaries.
+- **[Threat Model](docs/threat-model.md)** — Attack vectors, trust boundaries, and mitigations.
+- **[Observability, Quality & CI/CD](docs/observability-and-ci.md)** — Sentry error tracking, Discord severity alerting, SonarQube Cloud (OIDC + LCOV), and CI/CD pipelines.
 - **[Database Schema](docs/firebase-schema.md)** — Subcollections, data models, and migration utilities.
 - **[AI Agent & MCP Setup](docs/custom-agent-instructions.md)** — ChatGPT MCP Plugin (`/assistant/plugin`), OAuth 2.0, and agent instructions.
 
