@@ -51,4 +51,19 @@ describe("Security Invariant: Firebase config cannot be overridden via request h
     const creds = await getCredentials(req);
     expect(creds.firebaseConfig).toBeNull();
   });
+
+  it("ignores caller-supplied x-trakt-client-id, x-trakt-client-secret, and x-trakt-redirect-uri headers", async () => {
+    const req = new NextRequest("http://localhost:3000/api/auth/trakt/callback", {
+      headers: {
+        "x-trakt-client-id": "attacker-client-id",
+        "x-trakt-client-secret": "attacker-client-secret",
+        "x-trakt-redirect-uri": "https://evil.com/callback",
+      },
+    });
+
+    const creds = await getCredentials(req);
+    expect(creds.traktClientId).not.toBe("attacker-client-id");
+    expect(creds.traktClientSecret).not.toBe("attacker-client-secret");
+    expect(creds.redirectUri).not.toBe("https://evil.com/callback");
+  });
 });
