@@ -1171,10 +1171,10 @@ export const InvestmentsTab: React.FC<InvestmentsTabProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  const price = parseFloat(sellPriceInput);
-                  if (!isNaN(price) && price >= 0) {
+                  const price = Number.parseFloat(sellPriceInput);
+                  if (!Number.isNaN(price) && price >= 0) {
                     if (sellAssetId) {
-                      sellInvestment(sellAssetId, price);
+                      void sellInvestment(sellAssetId, price);
                     }
                     setShowSellModal(false);
                     setSellAssetId(null);

@@ -52,7 +52,7 @@ export const RequestsTab: React.FC = () => {
   }, [user, getHeaders, setSharedSplits, setFriendRequests]);
 
   useEffect(() => {
-    refreshRequests();
+    void refreshRequests();
   }, [refreshRequests]);
 
   const openSplitRequests = sharedSplits.filter((s) => s.status === "open");
