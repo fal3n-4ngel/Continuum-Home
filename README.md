@@ -10,7 +10,8 @@
 <img width="1440" height="900" alt="Continuum Dashboard" src="docs/assets/continuum-demo.png" />
 
 <p align="center">
-  <a href="https://continuum-home.vercel.app/"><strong>Live Demo</strong></a> ·
+  <a href="https://continuum-home.vercel.app/"><strong>Live App</strong></a> ·
+  <a href="https://continuum-home.vercel.app/demo"><strong>Live Demo</strong></a> ·
   <a href="docs/architecture.md"><strong>Architecture</strong></a> ·
   <a href="docs/security.md"><strong>Security</strong></a> ·
   <a href="docs/observability-and-ci.md"><strong>Observability &amp; CI</strong></a>
