@@ -17,6 +17,20 @@ async function parseJsonBody(init?: RequestInit): Promise<Record<string, any>> {
   }
 }
 
+function patchItemById<T extends { id: string }>(
+  list: T[],
+  id: string,
+  patch: Partial<T>
+): { list: T[]; item: T | Partial<T> } {
+  const next = list.map((entry) => (entry.id === id ? { ...entry, ...patch } : entry));
+  const item = next.find((entry) => entry.id === id) || { id, ...patch };
+  return { list: next, item };
+}
+
+function extractId(pathname: string): string {
+  return pathname.split("/").pop() || "";
+}
+
 export interface DemoFetchController {
   fetch: typeof window.fetch;
   reset: () => void;
@@ -52,7 +66,6 @@ export function createDemoFetchController(
       return fallbackFetch(input, init);
     }
 
-    // Bootstrap
     if (pathname === "/api/bootstrap" && method === "GET") {
       return jsonResponse({
         expenses: state.expenses,
@@ -66,7 +79,6 @@ export function createDemoFetchController(
       });
     }
 
-    // Flags & Release Notes
     if (pathname === "/api/flags" && method === "GET") {
       return jsonResponse({ showInvestmentsTab: true });
     }
@@ -74,7 +86,6 @@ export function createDemoFetchController(
       return jsonResponse({ releaseNote: null });
     }
 
-    // Settings
     if (pathname === "/api/settings") {
       if (method === "GET") return jsonResponse(state.settings);
       if (method === "PATCH") {
@@ -82,12 +93,9 @@ export function createDemoFetchController(
         state.settings = { ...state.settings, ...patch };
         return jsonResponse(state.settings);
       }
-      if (method === "DELETE") {
-        return jsonResponse({ ok: true });
-      }
+      if (method === "DELETE") return jsonResponse({ ok: true });
     }
 
-    // Expenses
     if (pathname === "/api/expenses") {
       if (method === "GET") return jsonResponse(state.expenses);
       if (method === "POST") {
@@ -109,12 +117,11 @@ export function createDemoFetchController(
       }
     }
     if (pathname.startsWith("/api/expenses/")) {
-      const id = pathname.split("/").pop() || "";
+      const id = extractId(pathname);
       if (method === "PATCH") {
-        const patch = await parseJsonBody(init);
-        state.expenses = state.expenses.map((e) => (e.id === id ? { ...e, ...patch } : e));
-        const updated = state.expenses.find((e) => e.id === id);
-        return jsonResponse(updated || { id, ...patch });
+        const { list, item } = patchItemById(state.expenses, id, await parseJsonBody(init));
+        state.expenses = list;
+        return jsonResponse(item);
       }
       if (method === "DELETE") {
         state.expenses = state.expenses.filter((e) => e.id !== id);
@@ -122,7 +129,6 @@ export function createDemoFetchController(
       }
     }
 
-    // Subscriptions
     if (pathname === "/api/subscriptions") {
       if (method === "GET") return jsonResponse(state.subscriptions);
       if (method === "POST") {
@@ -153,11 +159,11 @@ export function createDemoFetchController(
       return jsonResponse({ posted: 0, subscriptions: state.subscriptions });
     }
     if (pathname.startsWith("/api/subscriptions/")) {
-      const id = pathname.split("/").pop() || "";
+      const id = extractId(pathname);
       if (method === "PATCH") {
-        const patch = await parseJsonBody(init);
-        state.subscriptions = state.subscriptions.map((s) => (s.id === id ? { ...s, ...patch } : s));
-        return jsonResponse(state.subscriptions.find((s) => s.id === id) || { id, ...patch });
+        const { list, item } = patchItemById(state.subscriptions, id, await parseJsonBody(init));
+        state.subscriptions = list;
+        return jsonResponse(item);
       }
       if (method === "DELETE") {
         state.subscriptions = state.subscriptions.filter((s) => s.id !== id);
@@ -165,7 +171,6 @@ export function createDemoFetchController(
       }
     }
 
-    // Portfolio / Investments
     if (pathname === "/api/portfolio") {
       if (method === "GET") return jsonResponse({ assets: state.investments });
       if (method === "POST") {
@@ -198,11 +203,11 @@ export function createDemoFetchController(
       return jsonResponse({ assets: state.investments });
     }
     if (pathname.startsWith("/api/portfolio/")) {
-      const id = pathname.split("/").pop() || "";
+      const id = extractId(pathname);
       if (method === "PATCH") {
-        const patch = await parseJsonBody(init);
-        state.investments = state.investments.map((a) => (a.id === id ? { ...a, ...patch } : a));
-        return jsonResponse(state.investments.find((a) => a.id === id) || { id, ...patch });
+        const { list, item } = patchItemById(state.investments, id, await parseJsonBody(init));
+        state.investments = list;
+        return jsonResponse(item);
       }
       if (method === "DELETE") {
         state.investments = state.investments.filter((a) => a.id !== id);
@@ -210,7 +215,6 @@ export function createDemoFetchController(
       }
     }
 
-    // Watchlist / Media
     if (pathname === "/api/watchlist") {
       if (method === "GET") return jsonResponse(state.watchlist);
       if (method === "POST") {
@@ -233,13 +237,12 @@ export function createDemoFetchController(
       }
     }
     if (pathname.startsWith("/api/watchlist/")) {
-      const id = pathname.split("/").pop() || "";
+      const id = extractId(pathname);
       if (method === "PATCH") {
-        const patch = await parseJsonBody(init);
-        state.watchlist = state.watchlist.map((w) =>
-          w.id === id ? { ...w, ...patch, updatedAt: Date.now() } : w
-        );
-        return jsonResponse(state.watchlist.find((w) => w.id === id) || { id, ...patch });
+        const patch = { ...(await parseJsonBody(init)), updatedAt: Date.now() };
+        const { list, item } = patchItemById(state.watchlist, id, patch);
+        state.watchlist = list;
+        return jsonResponse(item);
       }
       if (method === "DELETE") {
         state.watchlist = state.watchlist.filter((w) => w.id !== id);
@@ -247,7 +250,6 @@ export function createDemoFetchController(
       }
     }
 
-    // Friends & Splits
     if (pathname === "/api/friends") {
       if (method === "GET") return jsonResponse(state.friends);
       if (method === "POST") {
@@ -266,32 +268,31 @@ export function createDemoFetchController(
       }
     }
     if (pathname.startsWith("/api/friends/")) {
-      const id = pathname.split("/").pop() || "";
+      const id = extractId(pathname);
       if (method === "PATCH") {
-        const patch = await parseJsonBody(init);
-        state.friends = state.friends.map((f) => (f.id === id ? { ...f, ...patch } : f));
-        return jsonResponse(state.friends.find((f) => f.id === id) || { id, ...patch });
+        const { list, item } = patchItemById(state.friends, id, await parseJsonBody(init));
+        state.friends = list;
+        return jsonResponse(item);
       }
       if (method === "DELETE") {
         state.friends = state.friends.filter((f) => f.id !== id);
         return jsonResponse({ ok: true });
       }
     }
+
     if (pathname === "/api/splits") {
       return jsonResponse(state.sharedSplits);
     }
     if (pathname.startsWith("/api/splits/")) {
-      const id = pathname.split("/").pop() || "";
+      const id = extractId(pathname);
       if (method === "PATCH") {
-        const patch = await parseJsonBody(init);
-        state.sharedSplits = state.sharedSplits.map((s) =>
-          s.id === id ? { ...s, ...patch, updatedAt: Date.now() } : s
-        );
-        return jsonResponse(state.sharedSplits.find((s) => s.id === id) || { id, ...patch });
+        const patch = { ...(await parseJsonBody(init)), updatedAt: Date.now() };
+        const { list, item } = patchItemById(state.sharedSplits, id, patch);
+        state.sharedSplits = list;
+        return jsonResponse(item);
       }
     }
 
-    // Fallback for any other API route in demo mode
     return jsonResponse({ ok: true, demo: true });
   };
 
