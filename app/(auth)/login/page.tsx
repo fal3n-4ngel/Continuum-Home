@@ -201,8 +201,15 @@ export default function LoginPage() {
           </button>
 
           <Link
+            href="/demo"
+            className="font-mono text-[11px] font-semibold text-[#5B7A67] dark:text-[#B6C4B6] hover:underline transition-colors uppercase tracking-wider pt-1"
+          >
+            Explore Live Demo without signing in →
+          </Link>
+
+          <Link
             href="/"
-            className="font-mono text-[11px] text-[#9C9288] hover:text-[#9E5D48] transition-colors uppercase tracking-wider pt-2"
+            className="font-mono text-[11px] text-[#9C9288] hover:text-[#9E5D48] transition-colors uppercase tracking-wider pt-1"
           >
             ← Back to home
           </Link>
