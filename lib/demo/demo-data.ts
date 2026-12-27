@@ -12,8 +12,8 @@ import { toLocalDateStr } from "@/lib/utils";
 
 export const DEMO_USER: FirebaseUser = {
   uid: "demo-user",
-  email: "alex.rivera@continuum.demo",
-  displayName: "Alex Rivera",
+  email: "john.doe@continuum.demo",
+  displayName: "John Doe",
   photoURL: null,
   idToken: "demo-token",
 };

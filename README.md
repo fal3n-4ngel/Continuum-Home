@@ -7,7 +7,7 @@
   <a href="https://github.com/fal3n-4ngel/Continuum-Home/blob/main/LICENSE"><img src="https://img.shields.io/static/v1.svg?style=for-the-badge&label=License&message=MIT&logoColor=ca9ee6&colorA=313244&colorB=cba6f7" alt="License"></a>
 </p>
 
-<img width="2073" height="1269" alt="Continuum Dashboard" src="https://github.com/user-attachments/assets/d1968d0b-ee2d-4375-8f60-a03bdd9c3521" />
+<img width="1440" height="900" alt="Continuum Dashboard" src="docs/assets/continuum-demo.png" />
 
 <p align="center">
   <a href="https://continuum-home.vercel.app/"><strong>Live Demo</strong></a> ·
