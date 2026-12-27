@@ -794,6 +794,10 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
         )}
       </div>
 
+      <div className="md:hidden mb-1">
+        {mobileTabSwitcher}
+      </div>
+
       {/* Desktop Top Toolbar */}
       <div className="hidden md:flex mb-3 flex-wrap items-center justify-between gap-2">
         <div className="flex max-w-full overflow-x-auto gap-0.5 rounded-full border border-border-subtle bg-bg-secondary/75 p-1 hide-scrollbar">
@@ -1230,8 +1234,6 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
               </div>
             )}
           </div>
-
-          {mobileTabSwitcher}
 
           {expenseTab === "ledger" && (
             <>
