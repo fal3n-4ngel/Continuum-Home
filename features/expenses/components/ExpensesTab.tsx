@@ -1074,7 +1074,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
                   <div
                     className={`flex h-[220px] items-end pt-2 pb-1 ${
                       fewCategories
-                        ? "justify-start gap-5 sm:gap-8 lg:gap-10"
+                        ? "justify-between gap-2 sm:justify-start sm:gap-8 lg:gap-10"
                         : "justify-between gap-2 sm:gap-4 lg:justify-start lg:gap-10"
                     }`}
                   >
@@ -1096,7 +1096,9 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
                           onMouseEnter={() => setHoveredCategory(cat)}
                           onMouseLeave={() => setHoveredCategory(null)}
                           className={`flex cursor-pointer flex-col items-center gap-1.5 border-none bg-transparent p-0 ${
-                            fewCategories ? "w-[64px] xl:w-[84px] shrink-0" : "min-w-0 flex-1 lg:flex-none lg:w-[76px] xl:w-[84px]"
+                            fewCategories
+                              ? "min-w-0 flex-1 max-w-[76px] sm:flex-none sm:w-[72px] xl:w-[84px]"
+                              : "min-w-0 flex-1 lg:flex-none lg:w-[76px] xl:w-[84px]"
                           }`}
                           title={isSelected ? "Click to clear filter" : `${cat}: ${currency}${total.toLocaleString()} (${pct}%)`}
                         >
