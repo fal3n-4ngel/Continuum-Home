@@ -28,6 +28,8 @@ interface MobileHeaderProps {
   disconnectAnilist: () => void;
   disconnectTrakt: () => void;
   onOpenQuickAdd?: () => void;
+  demoMode?: boolean;
+  onExitDemo?: () => void;
 }
 
 export const MobileHeader: React.FC<MobileHeaderProps> = ({
@@ -45,6 +47,8 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
   disconnectAnilist,
   disconnectTrakt,
   onOpenQuickAdd,
+  demoMode = false,
+  onExitDemo,
 }) => {
   const { theme, toggleTheme } = useTheme();
   const [showAccountSheet, setShowAccountSheet] = useState(false);
@@ -230,6 +234,10 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
                     type="button"
                     onClick={() => {
                       setShowAccountSheet(false);
+                      if (demoMode && onExitDemo) {
+                        onExitDemo();
+                        return;
+                      }
                       triggerConfirm("Sign Out", "Are you sure you want to sign out?", async () => {
                         clearClientAuthSession();
                         if (firebaseAuth) {

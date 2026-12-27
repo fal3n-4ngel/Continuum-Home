@@ -794,6 +794,10 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
         )}
       </div>
 
+      <div className="md:hidden mb-1">
+        {mobileTabSwitcher}
+      </div>
+
       {/* Desktop Top Toolbar */}
       <div className="hidden md:flex mb-3 flex-wrap items-center justify-between gap-2">
         <div className="flex max-w-full overflow-x-auto gap-0.5 rounded-full border border-border-subtle bg-bg-secondary/75 p-1 hide-scrollbar">
@@ -1057,8 +1061,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
             <div className="h-[276px] flex flex-col justify-between rounded-xl bg-bg-primary/70 dark:bg-white/[0.03] p-4">
 
             {activeChart === "category" ? (() => {
-              const catEntries = Object.entries(chartCatBreakdown).slice(0, 6);
-              const fewCategories = catEntries.length <= 4;
+              const catEntries = Object.entries(chartCatBreakdown);
               const maxAmt = Math.max(...Object.values(chartCatBreakdown), 1);
               const unitSteps = [100, 200, 500, 1000, 2000, 5000, 10000, 25000, 50000, 100000];
               const unitAmt = unitSteps.find((s) => Math.ceil(maxAmt / s) <= 9) || Math.ceil(maxAmt / 8);
@@ -1068,11 +1071,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
               return (
                 <div className="flex flex-col">
                   <div
-                    className={`flex h-[220px] items-end pt-2 pb-1 ${
-                      fewCategories
-                        ? "justify-start gap-5 sm:gap-8 lg:gap-10"
-                        : "justify-between gap-2 sm:gap-4 lg:justify-start lg:gap-10"
-                    }`}
+                    className="flex h-[220px] items-end justify-start gap-4 sm:gap-7 lg:gap-10 overflow-x-auto overflow-y-hidden hide-scrollbar pt-2 pb-1"
                   >
                     {catEntries.map(([cat, total], idx) => {
                       const fullBlocks = Math.floor(total / unitAmt);
@@ -1091,9 +1090,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
                           onClick={() => setLedgerCategoryFilter(isSelected ? "" : cat)}
                           onMouseEnter={() => setHoveredCategory(cat)}
                           onMouseLeave={() => setHoveredCategory(null)}
-                          className={`flex cursor-pointer flex-col items-center gap-1.5 border-none bg-transparent p-0 ${
-                            fewCategories ? "w-[64px] xl:w-[84px] shrink-0" : "min-w-0 flex-1 lg:flex-none lg:w-[76px] xl:w-[84px]"
-                          }`}
+                          className="flex w-[76px] sm:w-[82px] xl:w-[88px] shrink-0 cursor-pointer flex-col items-center gap-1.5 border-none bg-transparent p-0"
                           title={isSelected ? "Click to clear filter" : `${cat}: ${currency}${total.toLocaleString()} (${pct}%)`}
                         >
                           <span className={`text-[10px] font-semibold tabular-nums transition-colors duration-200 ${isInactive ? "text-text-muted/60" : "text-text-secondary"}`}>
@@ -1230,8 +1227,6 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
               </div>
             )}
           </div>
-
-          {mobileTabSwitcher}
 
           {expenseTab === "ledger" && (
             <>

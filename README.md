@@ -7,10 +7,11 @@
   <a href="https://github.com/fal3n-4ngel/Continuum-Home/blob/main/LICENSE"><img src="https://img.shields.io/static/v1.svg?style=for-the-badge&label=License&message=MIT&logoColor=ca9ee6&colorA=313244&colorB=cba6f7" alt="License"></a>
 </p>
 
-<img width="2073" height="1269" alt="Continuum Dashboard" src="https://github.com/user-attachments/assets/d1968d0b-ee2d-4375-8f60-a03bdd9c3521" />
+<img width="1440" height="900" alt="Continuum Dashboard" src="docs/assets/continuum-demo.png" />
 
 <p align="center">
-  <a href="https://continuum-home.vercel.app/"><strong>Live Demo</strong></a> ·
+  <a href="https://continuum-home.vercel.app/"><strong>Live App</strong></a> ·
+  <a href="https://continuum-home.vercel.app/demo"><strong>Live Demo</strong></a> ·
   <a href="docs/architecture.md"><strong>Architecture</strong></a> ·
   <a href="docs/security.md"><strong>Security</strong></a> ·
   <a href="docs/observability-and-ci.md"><strong>Observability &amp; CI</strong></a>
@@ -121,6 +122,16 @@ npm run start        # Production server
 </tr>
 </table>
 
+## Star History
+
+<a href="https://www.star-history.com/?repos=fal3n-4ngel%2Fcontinuum-home&type=date&legend=top-left">
+ <picture>
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=fal3n-4ngel/continuum-home&type=date&theme=dark&legend=top-left" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=fal3n-4ngel/continuum-home&type=date&legend=top-left" />
+   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=fal3n-4ngel/continuum-home&type=date&legend=top-left" />
+ </picture>
+</a>
+
 ## License
 
 Open-source under the [MIT License](LICENSE). Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
@@ -137,4 +148,4 @@ Open-source under the [MIT License](LICENSE). Contributions are welcome — see 
 >
 > Hosting a custom GPT is kinda costly, so please do sponsor me via the button below  :)
 
-<a href="https://www.buymeacoffee.com/fal3n-4ngel" target="_blank"><img src="https://www.buymeacoffee.com/assets/img/custom_images/orange_img.png" alt="Buy Me A Coffee" style="height: 41px !important;width: 174px !important;box-shadow: 0px 3px 2px 0px rgba(190, 190, 190, 0.5) !important;-webkit-box-shadow: 0px 3px 2px 0px rgba(190, 190, 190, 0.5) !important;" ></a>
+<a href="https://www.buymeacoffee.com/fal3n-4ngel" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-orange.png" alt="Buy Me A Coffee" style="height: 41px !important;width: 174px !important;box-shadow: 0px 3px 2px 0px rgba(190, 190, 190, 0.5) !important;-webkit-box-shadow: 0px 3px 2px 0px rgba(190, 190, 190, 0.5) !important;" ></a>

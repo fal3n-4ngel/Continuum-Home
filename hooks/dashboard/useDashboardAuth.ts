@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { safeLocalStorage } from "@/lib/utils/storage";
 import { setClientAuthSession, clearClientAuthSession } from "@/lib/auth/session-cookie";
 import { useAuthStore } from "@/lib/stores/auth-store";
+import { DEMO_USER } from "@/lib/demo/demo-data";
 import type { Auth, GoogleAuthProvider as GoogleAuthProviderType, UserCredential, AuthProvider } from "firebase/auth";
 
 export interface FirebaseAuthModule {
@@ -14,11 +15,17 @@ export interface FirebaseAuthModule {
   signOut: (auth: Auth) => Promise<void>;
 }
 
-export function useDashboardAuth() {
+export function useDashboardAuth(demoMode = false) {
   const { user, setUser, authLoading, setAuthLoading, isProUser, setIsProUser } = useAuthStore();
   const [firebaseAuth, setFirebaseAuth] = useState<FirebaseAuthModule | null>(null);
 
   useEffect(() => {
+    if (demoMode) {
+      setUser(DEMO_USER);
+      setIsProUser(true);
+      setAuthLoading(false);
+      return;
+    }
     const hash = window.location.hash;
     const params = new URLSearchParams(hash.startsWith("#") ? hash.slice(1) : hash);
     const anilistToken = params.get("access_token");
@@ -124,7 +131,7 @@ export function useDashboardAuth() {
     return () => {
       if (unsubscribe) unsubscribe();
     };
-  }, [setUser, setIsProUser, setAuthLoading]);
+  }, [demoMode, setUser, setIsProUser, setAuthLoading]);
 
   return { user, authLoading, isProUser, setIsProUser, firebaseAuth };
 }

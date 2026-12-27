@@ -44,6 +44,8 @@ interface SidebarProps {
   setExpensesLoaded: (val: boolean) => void;
   onOpenQuickAdd?: () => void;
   onOpenWrapped?: () => void;
+  demoMode?: boolean;
+  onExitDemo?: () => void;
 }
 
 const navLinkClass = (active: boolean) =>
@@ -86,6 +88,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   setExpensesLoaded,
   onOpenQuickAdd,
   onOpenWrapped,
+  demoMode = false,
+  onExitDemo,
 }) => {
   const { theme, toggleTheme } = useTheme();
   const [showCalendarModal, setShowCalendarModal] = React.useState(false);
@@ -446,6 +450,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               type="button"
               onClick={() => {
+                if (demoMode && onExitDemo) {
+                  onExitDemo();
+                  return;
+                }
                 triggerConfirm("Sign Out", "Are you sure you want to sign out?", async () => {
                   clearClientAuthSession();
                   if (firebaseAuth) {
@@ -458,8 +466,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   }
                 }, false, "Sign Out");
               }}
-              title="Sign out"
-              aria-label="Sign out"
+              title={demoMode ? "Exit Demo" : "Sign out"}
+              aria-label={demoMode ? "Exit Demo" : "Sign out"}
               className={`${sidebarActionBtnClass} p-1.5`}
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">

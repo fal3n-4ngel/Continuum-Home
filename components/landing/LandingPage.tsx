@@ -201,6 +201,13 @@ export default function LandingPage({
           </button>
 
           <Link
+            href="/demo"
+            className="flex items-center gap-2 rounded-sm border border-[#5B7A67]/50 bg-[#FFFFFF] dark:bg-[#0B0D0C] px-6 py-3 font-mono text-xs font-semibold tracking-wider text-[#5B7A67] dark:text-[#B6C4B6] uppercase no-underline transition-transform duration-100 ease-out hover:border-[#5B7A67] active:scale-[0.97] shadow-2xs"
+          >
+            <span>Live Demo</span>
+          </Link>
+
+          <Link
             href="/assistant/plugin"
             className="flex items-center gap-2 rounded-sm border border-[#E2E5E1] dark:border-[#1F2622] bg-[#FFFFFF] dark:bg-[#0B0D0C] px-6 py-3 font-mono text-xs font-semibold tracking-wider text-[#5B7A67] dark:text-[#B6C4B6] uppercase no-underline transition-transform duration-100 ease-out hover:border-[#5B7A67] active:scale-[0.97] shadow-2xs"
           >
