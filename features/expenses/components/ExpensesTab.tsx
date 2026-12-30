@@ -4,7 +4,7 @@ import Papa from "papaparse";
 import { AnimatePresence, m } from "framer-motion";
 import { ChevronRight, Pencil, Trash2, Users, CheckCircle2, Clock, X, Receipt, Repeat, Split, BarChart2, TrendingUp, SlidersHorizontal, Sparkles } from "lucide-react";
 import { Expense, Subscription } from "@/types";
-import { downloadCsv, getAuthHeaders, resolvePayCycle, toLocalDateStr } from "@/lib/utils";
+import { advanceBillingDate, downloadCsv, getAuthHeaders, resolvePayCycle, toLocalDateStr } from "@/lib/utils";
 
 import { useExpensesStore } from "@/lib/stores/expenses-store";
 import { useFriendsStore } from "@/lib/stores/friends-store";
@@ -83,25 +83,6 @@ const chartPillClass = (active: boolean) =>
       : "border border-transparent bg-transparent text-text-secondary hover:text-text-primary"
   }`;
 
-const advanceBillingDate = (dateStr: string, cycle: "monthly" | "yearly"): string => {
-  const parts = dateStr.split("-");
-  if (parts.length !== 3) return dateStr;
-  const year = Number.parseInt(parts[0], 10);
-  const month = Number.parseInt(parts[1], 10);
-  const day = Number.parseInt(parts[2], 10);
-
-  const d = new Date(year, month - 1, day);
-  if (cycle === "monthly") {
-    d.setMonth(d.getMonth() + 1);
-  } else {
-    d.setFullYear(d.getFullYear() + 1);
-  }
-
-  const yStr = d.getFullYear();
-  const mStr = String(d.getMonth() + 1).padStart(2, "0");
-  const dStr = String(d.getDate()).padStart(2, "0");
-  return `${yStr}-${mStr}-${dStr}`;
-};
 
 const isSubscriptionPaidInLedger = (sub: Subscription, expenses: Expense[]) => {
   if (!sub.nextBillingDate || !expenses) return false;
@@ -401,7 +382,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
 
       if (sub.nextBillingDate <= todayStr) {
         if (isSubscriptionPaidInLedger(sub, expenses)) {
-          const nextDate = advanceBillingDate(sub.nextBillingDate, sub.billingCycle);
+          const nextDate = advanceBillingDate(sub.nextBillingDate, sub.billingCycle, sub.customIntervalValue, sub.customIntervalUnit);
           void updateSubscription(sub.id, { nextBillingDate: nextDate });
         }
       }
@@ -1272,7 +1253,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
                                 "Skip Billing Cycle",
                                 `Skip this billing cycle for ${sub.name}?`,
                                 () => {
-                                  const nextDate = advanceBillingDate(sub.nextBillingDate, sub.billingCycle);
+                                  const nextDate = advanceBillingDate(sub.nextBillingDate, sub.billingCycle, sub.customIntervalValue, sub.customIntervalUnit);
                                   void updateSubscription(sub.id, { nextBillingDate: nextDate });
                                 },
                                 false,
@@ -1702,7 +1683,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
                 type="button"
                 onClick={async () => {
                   await logSubscriptionExpense(pendingSubToPay);
-                  const nextDate = advanceBillingDate(pendingSubToPay.nextBillingDate, pendingSubToPay.billingCycle);
+                  const nextDate = advanceBillingDate(pendingSubToPay.nextBillingDate, pendingSubToPay.billingCycle, pendingSubToPay.customIntervalValue, pendingSubToPay.customIntervalUnit);
                   void updateSubscription(pendingSubToPay.id, { nextBillingDate: nextDate });
                   setShowLogModal(false);
                   setPendingSubToPay(null);
@@ -1714,7 +1695,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
               <button
                 type="button"
                 onClick={() => {
-                  const nextDate = advanceBillingDate(pendingSubToPay.nextBillingDate, pendingSubToPay.billingCycle);
+                  const nextDate = advanceBillingDate(pendingSubToPay.nextBillingDate, pendingSubToPay.billingCycle, pendingSubToPay.customIntervalValue, pendingSubToPay.customIntervalUnit);
                   void updateSubscription(pendingSubToPay.id, { nextBillingDate: nextDate });
                   setShowLogModal(false);
                   setPendingSubToPay(null);

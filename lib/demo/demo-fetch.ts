@@ -138,6 +138,12 @@ export function createDemoFetchController(
           name: String(body.name || "Subscription"),
           cost: Number(body.cost ?? 0),
           billingCycle: body.billingCycle || "monthly",
+          ...(body.billingCycle === "custom" && body.customIntervalValue
+            ? {
+                customIntervalValue: Number(body.customIntervalValue),
+                customIntervalUnit: body.customIntervalUnit || "days",
+              }
+            : {}),
           nextBillingDate: body.nextBillingDate || toLocalDateStr(new Date()),
           icon: body.icon ?? "📦",
           type: body.type || "expense",

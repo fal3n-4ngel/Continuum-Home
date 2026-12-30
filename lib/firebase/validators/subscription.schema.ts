@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-export const BillingCycleSchema = z.enum(["monthly", "yearly"]);
+export const BillingCycleSchema = z.enum(["weekly", "monthly", "quarterly", "yearly", "custom"]);
+export const CustomIntervalUnitSchema = z.enum(["days", "weeks", "months", "years"]);
 export const SubscriptionTypeSchema = z.enum(["expense", "income"]);
 
 export const FamilyMemberSchema = z.object({
@@ -15,6 +16,8 @@ export const SubscriptionSchema = z.object({
   name: z.string().min(1, "Name is required"),
   cost: z.number().nonnegative(),
   billingCycle: BillingCycleSchema,
+  customIntervalValue: z.number().int().min(1).max(3650).nullable().optional(),
+  customIntervalUnit: CustomIntervalUnitSchema.nullable().optional(),
   nextBillingDate: z.string(),
   icon: z.string().nullable(),
   type: SubscriptionTypeSchema.optional(),
@@ -29,6 +32,7 @@ export const SubscriptionSchema = z.object({
 });
 
 export type BillingCycle = z.infer<typeof BillingCycleSchema>;
+export type CustomIntervalUnit = z.infer<typeof CustomIntervalUnitSchema>;
 export type SubscriptionType = z.infer<typeof SubscriptionTypeSchema>;
 export type FamilyMember = z.infer<typeof FamilyMemberSchema>;
 export type Subscription = z.infer<typeof SubscriptionSchema>;
@@ -45,6 +49,8 @@ export interface SharedSubscription {
   memberShare: number;
   totalMembers: number;
   billingCycle: BillingCycle;
+  customIntervalValue?: number | null;
+  customIntervalUnit?: CustomIntervalUnit | null;
   nextBillingDate: string;
   paidForCycle?: string | null;
   category?: string | null;

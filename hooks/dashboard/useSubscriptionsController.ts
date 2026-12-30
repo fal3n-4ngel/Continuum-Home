@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback, useRef } from "react";
-import { FamilyMember, SharedSubscription, Subscription } from "@/types";
+import { BillingCycle, CustomIntervalUnit, FamilyMember, SharedSubscription, Subscription } from "@/types";
 import { getNextFutureBillingDate } from "@/lib/utils";
 
 interface UseSubscriptionsControllerProps {
@@ -22,7 +22,9 @@ export function useSubscriptionsController({
   const [subName, setSubName] = useState("");
   const [subIcon, setSubIcon] = useState("");
   const [subCost, setSubCost] = useState("");
-  const [subCycle, setSubCycle] = useState<"monthly" | "yearly">("monthly");
+  const [subCycle, setSubCycle] = useState<BillingCycle>("monthly");
+  const [subCustomIntervalValue, setSubCustomIntervalValue] = useState("28");
+  const [subCustomIntervalUnit, setSubCustomIntervalUnit] = useState<CustomIntervalUnit>("days");
   const [subNextDate, setSubNextDate] = useState("");
   const [subType, setSubType] = useState<"expense" | "income">("expense");
   const [subAutoPost, setSubAutoPost] = useState(false);
@@ -84,7 +86,12 @@ export function useSubscriptionsController({
     (loaded: Subscription[]) => {
       const rolled = loaded.map((sub) => {
         if (sub.autoPost) return sub;
-        const futureDate = getNextFutureBillingDate(sub.nextBillingDate, sub.billingCycle);
+        const futureDate = getNextFutureBillingDate(
+          sub.nextBillingDate,
+          sub.billingCycle,
+          sub.customIntervalValue,
+          sub.customIntervalUnit
+        );
         if (futureDate !== sub.nextBillingDate) {
           fetch(`/api/subscriptions/${sub.id}`, {
             method: "PATCH",
@@ -140,6 +147,10 @@ export function useSubscriptionsController({
     async (e: React.FormEvent) => {
       e.preventDefault();
       if (!subName.trim() || !subCost || !subNextDate) return;
+      const parsedInterval = subCycle === "custom" ? Number.parseInt(subCustomIntervalValue, 10) : null;
+      if (subCycle === "custom" && (parsedInterval === null || Number.isNaN(parsedInterval) || parsedInterval < 1 || parsedInterval > 3650)) {
+        return;
+      }
       setIsAddingSub(true);
       try {
         const res = await fetch("/api/subscriptions", {
@@ -149,6 +160,9 @@ export function useSubscriptionsController({
             name: subName.trim(),
             cost: Number.parseFloat(subCost),
             billingCycle: subCycle,
+            ...(subCycle === "custom"
+              ? { customIntervalValue: parsedInterval, customIntervalUnit: subCustomIntervalUnit }
+              : {}),
             nextBillingDate: subNextDate,
             icon: subIcon.trim() || null,
             type: subType,
@@ -168,6 +182,9 @@ export function useSubscriptionsController({
           setSubCategory("");
           setSubAutoPost(false);
           setSubType("expense");
+          setSubCycle("monthly");
+          setSubCustomIntervalValue("28");
+          setSubCustomIntervalUnit("days");
           setSubIsFamilyPlan(false);
           setSubSendMemberEmails(true);
           setSubFamilyMembers([]);
@@ -182,7 +199,7 @@ export function useSubscriptionsController({
         setIsAddingSub(false);
       }
     },
-    [subName, subCost, subNextDate, subCycle, subIcon, subType, subAutoPost, subCategory, subIsFamilyPlan, subSendMemberEmails, subFamilyMembers, getHeaders, fetchSubscriptions, syncSharedSubscription]
+    [subName, subCost, subNextDate, subCycle, subCustomIntervalValue, subCustomIntervalUnit, subIcon, subType, subAutoPost, subCategory, subIsFamilyPlan, subSendMemberEmails, subFamilyMembers, getHeaders, fetchSubscriptions, syncSharedSubscription]
   );
 
   const deleteSubscription = useCallback(
@@ -419,6 +436,10 @@ export function useSubscriptionsController({
     setSubCost,
     subCycle,
     setSubCycle,
+    subCustomIntervalValue,
+    setSubCustomIntervalValue,
+    subCustomIntervalUnit,
+    setSubCustomIntervalUnit,
     subNextDate,
     setSubNextDate,
     subType,

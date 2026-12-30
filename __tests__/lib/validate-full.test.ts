@@ -84,6 +84,27 @@ describe("lib/firebase/validate comprehensive coverage", () => {
     expect(subPatch.cost).toBe(149);
     expect(() => validateSubscriptionPatch({})).toThrow();
 
+    const customSub = validateSubscriptionEntry({
+      name: "Jio Prepaid",
+      cost: 299,
+      billingCycle: "custom",
+      customIntervalValue: 28,
+      customIntervalUnit: "days",
+      nextBillingDate: "2026-05-01",
+    });
+    expect(customSub.billingCycle).toBe("custom");
+    expect(customSub.customIntervalValue).toBe(28);
+    expect(customSub.customIntervalUnit).toBe("days");
+    expect(() =>
+      validateSubscriptionEntry({
+        name: "Bad Custom",
+        cost: 100,
+        billingCycle: "custom",
+        nextBillingDate: "2026-05-01",
+      })
+    ).toThrow();
+    expect(() => validateSubscriptionPatch({ billingCycle: "custom" })).toThrow();
+
     const settings = validateSettingsPatch({
       currency: "$",
       salaryDay: 15,

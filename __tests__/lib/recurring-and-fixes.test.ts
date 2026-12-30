@@ -6,6 +6,9 @@ import {
   collectDueBillingDates,
   buildRecurringExpenseEntry,
   getOwnerSubscriptionCost,
+  getMonthlyEquivalentCost,
+  getAnnualEquivalentCost,
+  formatBillingCycleLabel,
 } from "@/lib/finance/recurring";
 import { listSubcollectionDocs } from "@/lib/firebase/client";
 import { POST as postOAuthRegister } from "@/app/api/(auth)/oauth/register/route";
@@ -55,6 +58,27 @@ describe("Recurring Subscriptions & Idempotency", () => {
     expect(entry.type).toBe("income");
     expect(entry.category).toBe("Salary");
     expect(entry.idempotencyKey).toBe("sub_sal1_2026-11-01");
+  });
+
+  it("advances weekly, quarterly, and custom (e.g. 28-day) billing dates", () => {
+    expect(advanceRecurringDate("2026-01-01", "weekly")).toBe("2026-01-08");
+    expect(advanceRecurringDate("2026-01-31", "quarterly")).toBe("2026-04-30");
+    expect(advanceRecurringDate("2026-02-01", "custom", 28, "days")).toBe("2026-03-01");
+    expect(advanceRecurringDate("2026-03-01", "custom", 2, "weeks")).toBe("2026-03-15");
+    expect(advanceRecurringDate("2026-01-31", "custom", 2, "months")).toBe("2026-03-31");
+    expect(advanceRecurringDate("2024-02-29", "custom", 2, "years")).toBe("2026-02-28");
+
+    const due28 = collectDueBillingDates("2026-01-01", "custom", "2026-03-01", 12, 28, "days");
+    expect(due28.dueDates).toEqual(["2026-01-01", "2026-01-29", "2026-02-26"]);
+    expect(due28.nextDate).toBe("2026-03-26");
+  });
+
+  it("computes monthly/annual equivalents and labels for custom cycles", () => {
+    expect(formatBillingCycleLabel("custom", 28, "days")).toBe("Every 28 days");
+    expect(formatBillingCycleLabel("custom", 1, "weeks")).toBe("Every 1 week");
+    expect(formatBillingCycleLabel("quarterly")).toBe("Quarterly");
+    expect(getAnnualEquivalentCost(280, "custom", 28, "days")).toBeCloseTo(3650, 2);
+    expect(getMonthlyEquivalentCost(300, "quarterly")).toBe(100);
   });
 
   it("logs only the owner's reduced share for family plans (equal split and custom shares)", () => {

@@ -41,6 +41,7 @@ export async function POST(req: NextRequest) {
         cost: entry.cost,
         amount: entry.cost,
         billingCycle: entry.billingCycle,
+        ...(entry.customIntervalValue ? { customIntervalValue: entry.customIntervalValue, customIntervalUnit: entry.customIntervalUnit } : {}),
         nextBillingDate: entry.nextBillingDate,
       },
     });

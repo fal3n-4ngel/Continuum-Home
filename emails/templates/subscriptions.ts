@@ -1,12 +1,16 @@
 import { htmlDoc, wrap, header, footer, title, pill, previewBanner } from "../layout";
 import { inr2 } from "../format";
 import { COLORS } from "../theme";
+import { formatBillingCycleLabel } from "@/lib/finance";
+import type { BillingCycle, CustomIntervalUnit } from "@/lib/firebase/validators/subscription.schema";
 
 export interface UpcomingRenewal {
   name: string;
   icon: string | null;
   cost: number;
-  billingCycle: "monthly" | "yearly";
+  billingCycle: BillingCycle;
+  customIntervalValue?: number | null;
+  customIntervalUnit?: CustomIntervalUnit | null;
   nextBillingDate: string;
   daysUntil: number;
 }
@@ -38,7 +42,7 @@ function renewalCard(sub: UpcomingRenewal): string {
                   </td>
                   <td align="right" valign="middle">
                     <div class="font-sans txt-main" style="font-size:18px;font-weight:700;">${inr2(sub.cost)}</div>
-                    <div class="font-sans txt-muted" style="font-size:11px;font-weight:500;margin-top:4px;">${sub.billingCycle === "yearly" ? "Yearly" : "Monthly"} • ${sub.nextBillingDate}</div>
+                    <div class="font-sans txt-muted" style="font-size:11px;font-weight:500;margin-top:4px;">${formatBillingCycleLabel(sub.billingCycle, sub.customIntervalValue, sub.customIntervalUnit)} • ${sub.nextBillingDate}</div>
                   </td>
                 </tr></table>
               </td></tr>

@@ -83,6 +83,8 @@ async function sendFamilyMemberReminders(
           icon: sub.icon,
           cost: sub.cost,
           billingCycle: sub.billingCycle,
+          customIntervalValue: sub.customIntervalValue,
+          customIntervalUnit: sub.customIntervalUnit,
           nextBillingDate: sub.nextBillingDate,
           daysUntil,
         },
@@ -135,7 +137,14 @@ async function processUser(user: AdminUser, resendApiKey: string, force: boolean
   const subscriptions = await adminListSubscriptions(user.uid);
   for (const sub of subscriptions) {
     if (!sub.autoPost || !sub.nextBillingDate || sub.nextBillingDate > todayDateStr) continue;
-    const { dueDates, nextDate } = collectDueBillingDates(sub.nextBillingDate, sub.billingCycle, todayDateStr);
+    const { dueDates, nextDate } = collectDueBillingDates(
+      sub.nextBillingDate,
+      sub.billingCycle,
+      todayDateStr,
+      undefined,
+      sub.customIntervalValue,
+      sub.customIntervalUnit
+    );
     let lastPosted: string | null = sub.lastAutoPostedDate ?? null;
     for (const dueDate of dueDates) {
       const entry = buildRecurringExpenseEntry(sub, dueDate);
@@ -202,6 +211,8 @@ async function processUser(user: AdminUser, resendApiKey: string, force: boolean
       icon: sub.icon,
       cost: sub.cost,
       billingCycle: sub.billingCycle,
+      customIntervalValue: sub.customIntervalValue,
+      customIntervalUnit: sub.customIntervalUnit,
       nextBillingDate: sub.nextBillingDate,
       daysUntil: Math.ceil(
         (new Date(sub.nextBillingDate + "T00:00:00").getTime() - today.getTime()) / (1000 * 60 * 60 * 24)

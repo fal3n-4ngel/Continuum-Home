@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { Expense, Subscription } from "@/types";
 import { resolvePayCycle, buildCycleHistory, toLocalDateStr } from "@/lib/utils";
+import { getMonthlyEquivalentCost } from "@/lib/finance";
 import { isFixedRecurringExpense, calculateCycleSpendProjection } from "../lib/financial-math";
 
 export interface PayCycleCalculation {
@@ -93,11 +94,11 @@ export function usePayCycleData({
 
     const subMonthlyCost = subscriptions
       .filter((sub) => sub.type !== "income")
-      .reduce((acc, sub) => {
-        let cost = sub.cost || 0;
-        if (sub.billingCycle === "yearly") cost = cost / 12;
-        return acc + cost;
-      }, 0);
+      .reduce(
+        (acc, sub) =>
+          acc + getMonthlyEquivalentCost(sub.cost || 0, sub.billingCycle, sub.customIntervalValue, sub.customIntervalUnit),
+        0
+      );
 
     const prevCycleExpenses = expenses.filter(
       (e) => e.type !== "income" && e.date && e.date >= prevStartStr && e.date <= prevEndStr

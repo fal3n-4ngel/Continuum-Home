@@ -73,5 +73,24 @@ describe("ICS calendar feed builder", () => {
     expect(ics).toContain("UID:shared-owner_sub2@continuum-home");
     expect(ics).toContain("Share ₹99.67");
     expect(ics).toContain("END:VCALENDAR");
+
+    const customIcs = buildSubscriptionsIcs({
+      subscriptions: [
+        {
+          id: "sub-28d",
+          name: "Mobile Plan",
+          cost: 299,
+          billingCycle: "custom",
+          customIntervalValue: 28,
+          customIntervalUnit: "days",
+          nextBillingDate: "2026-12-01",
+          icon: null,
+          type: "expense",
+          createdAt: 1,
+        },
+      ],
+    });
+    expect(customIcs).toContain("RRULE:FREQ=DAILY;INTERVAL=28");
+    expect(customIcs).toContain("Billing Cycle: Every 28 days");
   });
 });

@@ -4,7 +4,8 @@ import type { DashboardSettings, ExpenseEntry, InvestmentAsset, SubscriptionEntr
 
 const MEDIA_TYPES = ["movie", "show", "anime", "book", "manga"] as const;
 const MEDIA_STATUSES = ["plan_to_watch", "watching", "completed", "dropped", "paused"] as const;
-const BILLING_CYCLES = ["monthly", "yearly"] as const;
+const BILLING_CYCLES = ["weekly", "monthly", "quarterly", "yearly", "custom"] as const;
+const CUSTOM_INTERVAL_UNITS = ["days", "weeks", "months", "years"] as const;
 const ENTRY_TYPES = ["expense", "income"] as const;
 const ASSET_CATEGORIES = ["equity", "crypto", "mutual_fund", "sip", "gold", "cash", "fixed_deposit", "other"] as const;
 const FD_COMPOUNDING_OPTIONS = ["monthly", "quarterly", "half_yearly", "yearly"] as const;
@@ -303,10 +304,19 @@ export function validateSubscriptionEntry(body: unknown): SubscriptionEntry {
   const isFamilyPlan = b.isFamilyPlan !== undefined ? asBoolean(b.isFamilyPlan, "isFamilyPlan") : false;
   const sendMemberEmails = b.sendMemberEmails !== undefined ? asBoolean(b.sendMemberEmails, "sendMemberEmails") : true;
   const familyMembers = validateFamilyMembers(b.familyMembers);
+  const billingCycle = asEnum(b.billingCycle, "billingCycle", BILLING_CYCLES, true)!;
+  let customIntervalValue: number | null = null;
+  let customIntervalUnit: (typeof CUSTOM_INTERVAL_UNITS)[number] | null = null;
+  if (billingCycle === "custom") {
+    customIntervalValue = asNumber(b.customIntervalValue, "customIntervalValue", { min: 1, max: 3650, integer: true });
+    customIntervalUnit = asEnum(b.customIntervalUnit, "customIntervalUnit", CUSTOM_INTERVAL_UNITS, false) ?? "days";
+  }
   return {
     name: asTrimmedString(b.name, "name", 200, true)!,
     cost: asNumber(b.cost, "cost", { min: 0, max: 1_000_000 }),
-    billingCycle: asEnum(b.billingCycle, "billingCycle", BILLING_CYCLES, true)!,
+    billingCycle,
+    customIntervalValue,
+    customIntervalUnit,
     nextBillingDate: asDate(b.nextBillingDate, "nextBillingDate") ?? badRequest("Field 'nextBillingDate' is required."),
     icon: asTrimmedString(b.icon, "icon", 10, false) ?? null,
     type: asEnum(b.type, "type", ENTRY_TYPES, false) ?? "expense",
@@ -325,6 +335,29 @@ export function validateSubscriptionPatch(body: unknown): Partial<Omit<Subscript
   if (b.name !== undefined) patch.name = asTrimmedString(b.name, "name", 200, true)!;
   if (b.cost !== undefined) patch.cost = asNumber(b.cost, "cost", { min: 0, max: 1_000_000 });
   if (b.billingCycle !== undefined) patch.billingCycle = asEnum(b.billingCycle, "billingCycle", BILLING_CYCLES, true)!;
+  if (b.customIntervalValue !== undefined) {
+    patch.customIntervalValue =
+      b.customIntervalValue === null
+        ? null
+        : asNumber(b.customIntervalValue, "customIntervalValue", { min: 1, max: 3650, integer: true });
+  }
+  if (b.customIntervalUnit !== undefined) {
+    patch.customIntervalUnit =
+      b.customIntervalUnit === null
+        ? null
+        : asEnum(b.customIntervalUnit, "customIntervalUnit", CUSTOM_INTERVAL_UNITS, true)!;
+  }
+  if (patch.billingCycle === "custom") {
+    if (patch.customIntervalValue === undefined || patch.customIntervalValue === null) {
+      badRequest("Field 'customIntervalValue' is required when billingCycle is 'custom'.");
+    }
+    if (patch.customIntervalUnit === undefined || patch.customIntervalUnit === null) {
+      patch.customIntervalUnit = "days";
+    }
+  } else if (patch.billingCycle !== undefined) {
+    patch.customIntervalValue = null;
+    patch.customIntervalUnit = null;
+  }
   if (b.nextBillingDate !== undefined) patch.nextBillingDate = asDate(b.nextBillingDate, "nextBillingDate") ?? badRequest("Field 'nextBillingDate' must be a valid date.");
   if (b.icon !== undefined) patch.icon = asTrimmedString(b.icon, "icon", 10, false) ?? null;
   if (b.type !== undefined) patch.type = asEnum(b.type, "type", ENTRY_TYPES, true)!;
@@ -335,7 +368,7 @@ export function validateSubscriptionPatch(body: unknown): Partial<Omit<Subscript
   if (b.sendMemberEmails !== undefined) patch.sendMemberEmails = asBoolean(b.sendMemberEmails, "sendMemberEmails");
   if (b.familyMembers !== undefined) patch.familyMembers = validateFamilyMembers(b.familyMembers) ?? [];
   if (Object.keys(patch).length === 0) {
-    badRequest("Patch body must include at least one of: name, cost, billingCycle, nextBillingDate, icon, type, autoPost, category, tags, isFamilyPlan, sendMemberEmails, familyMembers.");
+    badRequest("Patch body must include at least one of: name, cost, billingCycle, customIntervalValue, customIntervalUnit, nextBillingDate, icon, type, autoPost, category, tags, isFamilyPlan, sendMemberEmails, familyMembers.");
   }
   return patch;
 }

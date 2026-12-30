@@ -20,6 +20,11 @@ import {
   type WatchlistItem,
   type DailyRecommendation,
 } from "./firebase";
+import {
+  normalizeBillingCycle,
+  normalizeCustomIntervalUnit,
+  normalizeCustomIntervalValue,
+} from "./repositories/subscriptions.repo";
 import type { SharedSubscription } from "./validators/subscription.schema";
 import type { ExpenseSplit } from "./validators/expense.schema";
 import type { SharedSplit, FriendRequest } from "./validators/friend.schema";
@@ -325,6 +330,10 @@ export async function adminListSharedSubscriptions(uid: string): Promise<SharedS
         }
       }
 
+      const billingCycle = normalizeBillingCycle(data.billingCycle);
+      const customIntervalValue = billingCycle === "custom" ? normalizeCustomIntervalValue(data.customIntervalValue) : null;
+      const customIntervalUnit = billingCycle === "custom" ? (normalizeCustomIntervalUnit(data.customIntervalUnit) ?? "days") : null;
+
       valid.push({
         id: doc.id,
         sourceKey: String(data.sourceKey || doc.id),
@@ -336,7 +345,8 @@ export async function adminListSharedSubscriptions(uid: string): Promise<SharedS
         totalCost: typeof data.totalCost === "number" ? data.totalCost : 0,
         memberShare: typeof data.memberShare === "number" ? data.memberShare : 0,
         totalMembers: typeof data.totalMembers === "number" ? data.totalMembers : 2,
-        billingCycle: (data.billingCycle === "yearly" ? "yearly" : "monthly") as SharedSubscription["billingCycle"],
+        billingCycle,
+        ...(customIntervalValue !== null ? { customIntervalValue, customIntervalUnit } : {}),
         nextBillingDate: String(data.nextBillingDate || ""),
         paidForCycle: typeof data.paidForCycle === "string" ? data.paidForCycle : null,
         category: typeof data.category === "string" ? data.category : null,
@@ -439,6 +449,9 @@ export async function adminSyncSharedSubscription(
         memberShare,
         totalMembers,
         billingCycle: sub.billingCycle,
+        ...(sub.billingCycle === "custom" && sub.customIntervalValue
+          ? { customIntervalValue: sub.customIntervalValue, customIntervalUnit: sub.customIntervalUnit ?? "days" }
+          : {}),
         nextBillingDate: sub.nextBillingDate,
         paidForCycle: member.paidForCycle ?? null,
         category: sub.category ?? null,
@@ -516,7 +529,7 @@ export async function adminSetFamilyMemberPaidStatus(opts: {
   const data = subSnap.data() || {};
   const nextBillingDate = String(data.nextBillingDate || "");
   const subName = String(data.name || "Subscription");
-  const billingCycle = (data.billingCycle === "yearly" ? "yearly" : "monthly") as "monthly" | "yearly";
+  const billingCycle = normalizeBillingCycle(data.billingCycle);
   const cost = typeof data.cost === "number" ? data.cost : 0;
   const rawMembers = Array.isArray(data.familyMembers) ? (data.familyMembers as Array<Record<string, unknown>>) : [];
   const targetEmail = opts.memberEmail.trim().toLowerCase();
@@ -1308,11 +1321,15 @@ export async function adminListSubscriptions(uid: string): Promise<SubscriptionR
           ...(typeof m.share === "number" ? { share: m.share } : {}),
           ...(typeof m.paidForCycle === "string" ? { paidForCycle: m.paidForCycle } : {}),
         }));
+      const billingCycle = normalizeBillingCycle(data.billingCycle);
+      const customIntervalValue = billingCycle === "custom" ? normalizeCustomIntervalValue(data.customIntervalValue) : null;
+      const customIntervalUnit = billingCycle === "custom" ? (normalizeCustomIntervalUnit(data.customIntervalUnit) ?? "days") : null;
       return {
         id: doc.id,
         name: (data.name as string) || "Untitled",
         cost: typeof data.cost === "number" ? data.cost : 0,
-        billingCycle: (data.billingCycle as SubscriptionRecord["billingCycle"]) || "monthly",
+        billingCycle,
+        ...(customIntervalValue !== null ? { customIntervalValue, customIntervalUnit } : {}),
         nextBillingDate: (data.nextBillingDate as string) || "",
         icon: (data.icon as string) || null,
         type: (data.type === "income" ? "income" : "expense") as SubscriptionRecord["type"],

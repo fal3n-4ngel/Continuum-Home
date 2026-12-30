@@ -1,6 +1,31 @@
 import type { SubscriptionRecord } from "@/lib/firebase";
-import type { SharedSubscription } from "@/lib/firebase/validators/subscription.schema";
-import { getOwnerSubscriptionCost } from "@/lib/finance";
+import type { BillingCycle, CustomIntervalUnit, SharedSubscription } from "@/lib/firebase/validators/subscription.schema";
+import { formatBillingCycleLabel, getOwnerSubscriptionCost } from "@/lib/finance";
+
+function buildRrule(
+  cycle: BillingCycle,
+  customIntervalValue?: number | null,
+  customIntervalUnit?: CustomIntervalUnit | null
+): string {
+  switch (cycle) {
+    case "weekly":
+      return "RRULE:FREQ=WEEKLY";
+    case "monthly":
+      return "RRULE:FREQ=MONTHLY";
+    case "quarterly":
+      return "RRULE:FREQ=MONTHLY;INTERVAL=3";
+    case "yearly":
+      return "RRULE:FREQ=YEARLY";
+    case "custom": {
+      const val = typeof customIntervalValue === "number" && customIntervalValue >= 1 ? Math.floor(customIntervalValue) : 1;
+      const unit = customIntervalUnit ?? "days";
+      const freqMap = { days: "DAILY", weeks: "WEEKLY", months: "MONTHLY", years: "YEARLY" } as const;
+      return `RRULE:FREQ=${freqMap[unit]};INTERVAL=${val}`;
+    }
+    default:
+      return "RRULE:FREQ=MONTHLY";
+  }
+}
 
 function escapeIcsText(text: string): string {
   return text
@@ -53,12 +78,13 @@ export function buildSubscriptionsIcs(opts: BuildSubscriptionsIcsOptions): strin
     if (!dtStart || !dtEnd) continue;
 
     const ownerCost = getOwnerSubscriptionCost(sub);
-    const rrule = sub.billingCycle === "yearly" ? "RRULE:FREQ=YEARLY" : "RRULE:FREQ=MONTHLY";
+    const rrule = buildRrule(sub.billingCycle, sub.customIntervalValue, sub.customIntervalUnit);
+    const cycleLabel = formatBillingCycleLabel(sub.billingCycle, sub.customIntervalValue, sub.customIntervalUnit);
     const summaryPrefix = sub.icon ? `${sub.icon} ` : "";
     const summary = `${summaryPrefix}${sub.name} — ${currency}${ownerCost.toFixed(2)}`;
 
     const descParts = [
-      `Billing Cycle: ${sub.billingCycle === "yearly" ? "Yearly" : "Monthly"}`,
+      `Billing Cycle: ${cycleLabel}`,
       `Your Share: ${currency}${ownerCost.toFixed(2)}`,
     ];
     if (sub.isFamilyPlan && ownerCost !== sub.cost) {
@@ -98,7 +124,7 @@ export function buildSubscriptionsIcs(opts: BuildSubscriptionsIcsOptions): strin
     const desc = [
       `Shared Family Plan by ${shared.ownerEmail}`,
       `Your Share: ${currency}${shared.memberShare.toFixed(2)} of ${currency}${shared.totalCost.toFixed(2)}`,
-      `Billing Cycle: ${shared.billingCycle === "yearly" ? "Yearly" : "Monthly"}`,
+      `Billing Cycle: ${formatBillingCycleLabel(shared.billingCycle, shared.customIntervalValue, shared.customIntervalUnit)}`,
     ].join("\n");
 
     lines.push(
