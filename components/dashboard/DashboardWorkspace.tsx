@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Film, BookOpen, Plug, RotateCcw, Sparkles, ArrowRight } from "lucide-react";
 import dynamic from "next/dynamic";
-import { m, AnimatePresence, MotionConfig } from "framer-motion";
+import { m, MotionConfig } from "framer-motion";
 import { SITE_NAME, getAuthHeaders, toLocalDateStr, isUatDeployment } from "@/lib/utils";
 import { safeLocalStorage } from "@/lib/utils/storage";
 import { WatchlistItem, ReleaseNote } from "@/types";
@@ -587,44 +587,39 @@ export function DashboardWorkspace({ demoMode = false, onResetDemo }: DashboardW
             <div className="animate-indeterminate h-full w-1/3 rounded-full bg-accent-terracotta" />
           </div>
         )}
-        <AnimatePresence mode="wait" initial={false}>
-          <m.div
-            key={activeTab}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0, transition: { duration: 0.18, ease: [0.22, 1, 0.36, 1] } }}
-            exit={{ opacity: 0, y: -4, transition: { duration: 0.1, ease: "easeIn" } }}
-            className="flex w-full flex-col gap-7 min-w-0"
-          >
-            {activeTab === "expenses" && (
-              <>
-                <ExpensesTab
-                  onOpenWrapped={
-                    isWrappedSeasonActive() && (expenses.length > 0 || media.watchlist.length > 0)
-                      ? () => setShowWrappedModal(true)
-                      : undefined
-                  }
-                />
+        <m.div
+          key={activeTab}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0, transition: { duration: 0.18, ease: [0.22, 1, 0.36, 1] } }}
+          className="flex w-full flex-col gap-7 min-w-0"
+        >
+          {activeTab === "expenses" && (
+            <>
+              <ExpensesTab
+                onOpenWrapped={
+                  isWrappedSeasonActive() && (expenses.length > 0 || media.watchlist.length > 0)
+                    ? () => setShowWrappedModal(true)
+                    : undefined
+                }
+              />
 
-                <AnimatePresence mode="wait" initial={false}>
-                  {expenseTab === "splits" && (
-                    <m.div
-                      key="exp-splits"
-                      initial={{ opacity: 0, y: 5 }}
-                      animate={{ opacity: 1, y: 0, transition: { duration: 0.16, ease: [0.22, 1, 0.36, 1] } }}
-                      exit={{ opacity: 0, y: -3, transition: { duration: 0.09 } }}
-                    >
-                      <BalancesTab />
-                    </m.div>
-                  )}
+              {expenseTab === "splits" && (
+                <m.div
+                  key="exp-splits"
+                  initial={{ opacity: 0, y: 5 }}
+                  animate={{ opacity: 1, y: 0, transition: { duration: 0.16, ease: [0.22, 1, 0.36, 1] } }}
+                >
+                  <BalancesTab />
+                </m.div>
+              )}
 
-                  {expenseTab === "subscriptions" && (
-                    <m.div
-                      key="exp-subs"
-                      initial={{ opacity: 0, y: 5 }}
-                      animate={{ opacity: 1, y: 0, transition: { duration: 0.16, ease: [0.22, 1, 0.36, 1] } }}
-                      exit={{ opacity: 0, y: -3, transition: { duration: 0.09 } }}
-                    >
-                      <SubscriptionsTab
+              {expenseTab === "subscriptions" && (
+                <m.div
+                  key="exp-subs"
+                  initial={{ opacity: 0, y: 5 }}
+                  animate={{ opacity: 1, y: 0, transition: { duration: 0.16, ease: [0.22, 1, 0.36, 1] } }}
+                >
+                  <SubscriptionsTab
                     subscriptions={subs.subscriptions}
                     sharedSubscriptions={subs.sharedSubscriptions}
                     currency={settings.currency}
@@ -673,11 +668,10 @@ export function DashboardWorkspace({ demoMode = false, onResetDemo }: DashboardW
                     isSyncingSubscriptions={subs.isSyncingSubscriptions}
                     isFetchingSubscriptions={subs.isFetchingSubscriptions}
                   />
-                    </m.div>
-                  )}
-                </AnimatePresence>
-              </>
-            )}
+                </m.div>
+              )}
+            </>
+          )}
 
             {activeTab === "media" && (
               <>
@@ -917,8 +911,7 @@ export function DashboardWorkspace({ demoMode = false, onResetDemo }: DashboardW
             )}
 
             {activeTab === "admin" && user && user.email === adminEmail && <AdminTab user={user} />}
-          </m.div>
-        </AnimatePresence>
+        </m.div>
       </main>
 
       <ConfirmModal confirmDlg={confirmDlg} setConfirmDlg={setConfirmDlg} />
