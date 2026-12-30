@@ -1,35 +1,98 @@
-name: Create Release Tag
+name: Create Release
 
 on:
-  create:
+  workflow_dispatch:
+    inputs:
+      minor:
+        description: "Bump minor version (x.Y.0) — leave both unchecked for patch"
+        required: false
+        type: boolean
+        default: false
+      major:
+        description: "Bump major version (X.0.0) — overrides minor"
+        required: false
+        type: boolean
+        default: false
+
+concurrency:
+  group: create-release
+  cancel-in-progress: false
 
 jobs:
   create-release:
-    # Only run if a branch was created and its name starts with 'release/'
-    if: github.event.ref_type == 'branch' && startsWith(github.event.ref, 'release/')
+    name: Bump version, branch, tag & release
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - name: Checkout code
+      - name: Generate Monolith App token
+        id: app-token
+        continue-on-error: true
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ secrets.MONOLITH_APP_ID || vars.MONOLITH_APP_ID }}
+          private-key: ${{ secrets.MONOLITH_APP_PRIVATE_KEY }}
+
+      - name: Checkout repository
         uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+          token: ${{ steps.app-token.outputs.token || github.token }}
 
-      - name: Extract version
-        id: get_version
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Bump version in package.json and package-lock.json
+        id: bump
+        env:
+          INPUT_MAJOR: ${{ inputs.major }}
+          INPUT_MINOR: ${{ inputs.minor }}
         run: |
-          BRANCH_NAME="${{ github.event.ref }}"
-          VERSION="${BRANCH_NAME#release/}"
-          echo "version=$VERSION" >> $GITHUB_OUTPUT
-          echo "Extracted version: $VERSION"
-        shell: bash
+          if [ "$INPUT_MAJOR" = "true" ]; then
+            BUMP_TYPE="major"
+          elif [ "$INPUT_MINOR" = "true" ]; then
+            BUMP_TYPE="minor"
+          else
+            BUMP_TYPE="patch"
+          fi
 
-      - name: Create GitHub Release
+          npm version "$BUMP_TYPE" --no-git-tag-version
+          NEW_VERSION=$(node -p "require('./package.json').version")
+          TAG="v${NEW_VERSION}"
+          BRANCH="release/${TAG}"
+
+          echo "version=${NEW_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "branch=${BRANCH}" >> "$GITHUB_OUTPUT"
+          echo "Bumped (${BUMP_TYPE}) -> ${TAG}"
+
+      - name: Commit bump, push base branch & create release branch
+        run: |
+          APP_SLUG="${{ steps.app-token.outputs.app-slug || 'github-actions' }}"
+          git config user.name "${APP_SLUG}[bot]"
+          git config user.email "${APP_SLUG}[bot]@users.noreply.github.com"
+
+          git add package.json package-lock.json
+          git commit -m "chore(release): bump version to ${{ steps.bump.outputs.tag }}"
+
+          # Keep base branch (e.g. main) updated with the bumped package files
+          git push origin "HEAD:${{ github.ref_name }}"
+
+          # Create and push release/vX.Y.Z branch
+          git checkout -b "${{ steps.bump.outputs.branch }}"
+          git push origin "${{ steps.bump.outputs.branch }}"
+
+      - name: Create GitHub Release & tag
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
-          tag_name: ${{ steps.get_version.outputs.version }}
-          name: Release ${{ steps.get_version.outputs.version }}
+          tag_name: ${{ steps.bump.outputs.tag }}
+          target_commitish: ${{ steps.bump.outputs.branch }}
+          name: Release ${{ steps.bump.outputs.tag }}
           generate_release_notes: true
           draft: false
           prerelease: false
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
