@@ -18,7 +18,7 @@ function escapeHtml(text: string): string {
 function formatInline(text: string): string {
   return escapeHtml(text)
     .replace(/\*\*([^*]+)\*\*/g, `<strong style="font-weight:600;color:${COLORS.ink};">$1</strong>`)
-    .replace(/`([^`]+)`/g, `<code style="background-color:${COLORS.canvas};padding:1px 5px;border-radius:3px;font-family:ui-monospace,monospace;font-size:12px;color:${COLORS.ink};">$1</code>`);
+    .replace(/`([^`]+)`/g, `<code style="background-color:${COLORS.swissSoft};border:1px solid ${COLORS.swissBorder};padding:1px 5px;border-radius:4px;font-family:ui-monospace,monospace;font-size:12px;color:${COLORS.ink};">$1</code>`);
 }
 
 export function formatAnnouncementBodyHtml(raw: string): string {
@@ -54,7 +54,7 @@ export function buildAnnouncementEmail(data: AnnouncementEmailData): { subject: 
   const body = wrap(
     `${previewNotice}
       <tr><td>
-        <table width="100%" cellpadding="0" cellspacing="0" style="background-color: ${COLORS.card}; border: 1px solid ${COLORS.hairline}; border-radius: 4px; box-shadow: 0 1px 3px rgba(38,27,24,0.03);">
+        <table width="100%" cellpadding="0" cellspacing="0" style="background-color: ${COLORS.card}; border: 1px solid ${COLORS.hairline}; border-radius: 12px;">
           <tr>
             <td style="padding: 32px;">
               <table width="100%" cellpadding="0" cellspacing="0">
@@ -77,7 +77,7 @@ export function buildAnnouncementEmail(data: AnnouncementEmailData): { subject: 
                 <tr><td height="32"></td></tr>
 
                 <tr><td align="center" style="border-top: 1px solid ${COLORS.hairline}; padding-top: 24px;">
-                  <a href="${data.appUrl.replace(/\/$/, "")}/dashboard" style="display: inline-block; background-color: ${COLORS.terracotta}; color: #FAF8F5; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; text-decoration: none; padding: 12px 26px; border-radius: 9999px;">Open Dashboard</a>
+                  <a href="${data.appUrl.replace(/\/$/, "")}/dashboard" style="display: inline-block; background-color: ${COLORS.swissGreen}; color: #FFFFFF; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; text-decoration: none; padding: 12px 26px; border-radius: 9999px;">Open Dashboard</a>
                   <p style="font-family: ${SANS}; font-size: 11px; margin-top: 16px; color: ${COLORS.muted};">Continuum — steady flow of life progression.</p>
                 </td></tr>
               </table>

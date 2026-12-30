@@ -104,6 +104,14 @@ describe("lib/firebase/validate comprehensive coverage", () => {
       })
     ).toThrow();
     expect(() => validateSubscriptionPatch({ billingCycle: "custom" })).toThrow();
+    const switchToMonthly = validateSubscriptionPatch({
+      billingCycle: "monthly",
+      customIntervalValue: null,
+      customIntervalUnit: null,
+    });
+    expect(switchToMonthly.billingCycle).toBe("monthly");
+    expect(switchToMonthly.customIntervalValue).toBeNull();
+    expect(switchToMonthly.customIntervalUnit).toBeNull();
 
     const settings = validateSettingsPatch({
       currency: "$",

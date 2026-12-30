@@ -44,7 +44,7 @@ export function brandMarkHtml(): string {
   </table>`;
 }
 
-export function wrap(bodyRows: string, maxWidth = 680): string {
+export function wrap(bodyRows: string, maxWidth = 640): string {
   return `
   <table width="100%" bgcolor="${COLORS.canvas}" cellpadding="0" cellspacing="0" style="background-color:${COLORS.canvas};background-image:linear-gradient(${COLORS.canvas},${COLORS.canvas})!important;">
     <tr><td align="center" style="padding:36px 20px;">

@@ -1,7 +1,7 @@
 export const EMAIL_CSS = `
     :root { color-scheme: light; supported-color-schemes: light; }
     * { box-sizing: border-box; }
-    body { margin: 0; padding: 0; background-color: #F4F4F2 !important; -webkit-font-smoothing: antialiased; }
+    body { margin: 0; padding: 0; background-color: #FFFFFF !important; -webkit-font-smoothing: antialiased; }
     table { border-collapse: collapse; border-spacing: 0; }
     .txt-main       { color: #111111 !important; -webkit-text-fill-color: #111111 !important; }
     .txt-muted      { color: #626863 !important; -webkit-text-fill-color: #626863 !important; }
@@ -17,9 +17,8 @@ export const EMAIL_CSS = `
     .bento-card {
       background-color: #FFFFFF !important;
       background-image: linear-gradient(#FFFFFF, #FFFFFF) !important;
-      border: 1px solid #E2E5E1;
-      border-radius: 16px;
-      box-shadow: 0 1px 4px rgba(17,17,17,0.04);
+      border: 1px solid #E5EAE6;
+      border-radius: 12px;
     }
     .btn-primary {
       display: inline-block;
@@ -40,25 +39,30 @@ export const EMAIL_CSS = `
     }
     .cat-bar-bg {
       height: 6px;
-      background-color: #EAECE9 !important;
-      background-image: linear-gradient(#EAECE9, #EAECE9) !important;
+      background-color: #EAF2ED !important;
+      background-image: linear-gradient(#EAF2ED, #EAF2ED) !important;
       border-radius: 9999px; overflow: hidden;
     }
     .cat-bar {
       height: 100%;
-      background-color: #7E9481 !important;
-      background-image: linear-gradient(#7E9481, #7E9481) !important;
+      background-color: #2F5E47 !important;
+      background-image: linear-gradient(#2F5E47, #2F5E47) !important;
       border-radius: 9999px;
     }`;
 
 export const COLORS = {
-  canvas: "#F4F4F2",
+  canvas: "#FFFFFF",
   card: "#FFFFFF",
   ink: "#111111",
   muted: "#626863",
-  hairline: "#E2E5E1",
-  terracotta: "#5B7A67",
-  ochre: "#8FA490",
+  hairline: "#E5EAE6",
+  rowDivider: "#EEF1EE",
+  terracotta: "#2F5E47",
+  ochre: "#5B7A67",
+  swissGreen: "#2F5E47",
+  swissSoft: "#F6FAF7",
+  swissPill: "#EAF2ED",
+  swissBorder: "#D4E3DA",
   positive: "#16a34a",
   negative: "#dc2626",
   warnBg: "#FBF3E8",
