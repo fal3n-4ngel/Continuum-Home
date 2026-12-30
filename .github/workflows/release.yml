@@ -11,8 +11,18 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Generate Monolith App token
+        id: app-token
+        continue-on-error: true
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ secrets.MONOLITH_APP_ID || vars.MONOLITH_APP_ID }}
+          private-key: ${{ secrets.MONOLITH_APP_PRIVATE_KEY }}
+
       - name: Checkout code
         uses: actions/checkout@v5
+        with:
+          token: ${{ steps.app-token.outputs.token || github.token }}
 
       - name: Extract version
         id: get_version
@@ -32,4 +42,4 @@ jobs:
           draft: false
           prerelease: false
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
