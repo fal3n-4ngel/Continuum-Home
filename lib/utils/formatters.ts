@@ -21,7 +21,7 @@ export function formatMoney(
   const safe = Number.isFinite(amount) ? amount : 0;
   const isZeroDecimal = currency === "¥";
   const maxFrac = opts?.maximumFractionDigits ?? (isZeroDecimal ? 0 : 2);
-  const minFrac = opts?.minimumFractionDigits ?? (isZeroDecimal ? 0 : 0);
+  const minFrac = opts?.minimumFractionDigits ?? 0;
   const prefix = formatCurrencyPrefix(currency);
   return `${prefix}${safe.toLocaleString(undefined, {
     minimumFractionDigits: Math.min(minFrac, maxFrac),
