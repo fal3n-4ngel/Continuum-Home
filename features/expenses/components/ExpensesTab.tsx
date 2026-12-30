@@ -3,7 +3,9 @@ import { createPortal } from "react-dom";
 import Papa from "papaparse";
 import { AnimatePresence, m } from "framer-motion";
 import { ChevronRight, Pencil, Trash2, Users, CheckCircle2, Clock, X, Receipt, Repeat, Split, BarChart2, TrendingUp, SlidersHorizontal, Sparkles } from "lucide-react";
-import { Expense, Subscription } from "@/types";
+import { CurrencySymbol, Expense, Subscription } from "@/types";
+import { convertCurrency } from "@/lib/finance";
+import { CurrencySelector } from "@/components/ui/CurrencySelector";
 import { advanceBillingDate, downloadCsv, getAuthHeaders, resolvePayCycle, toLocalDateStr } from "@/lib/utils";
 
 import { useExpensesStore } from "@/lib/stores/expenses-store";
@@ -84,7 +86,7 @@ const chartPillClass = (active: boolean) =>
   }`;
 
 
-const isSubscriptionPaidInLedger = (sub: Subscription, expenses: Expense[]) => {
+const isSubscriptionPaidInLedger = (sub: Subscription, expenses: Expense[], fxRates?: Record<string, number>) => {
   if (!sub.nextBillingDate || !expenses) return false;
   const parts = sub.nextBillingDate.split("-").map(Number);
   if (parts.length !== 3) return false;
@@ -109,7 +111,9 @@ const isSubscriptionPaidInLedger = (sub: Subscription, expenses: Expense[]) => {
     const nameMatch = expTitle.includes(subName) || subName.includes(expTitle) ||
                       (subName.includes("rent") && expTitle.includes("rent"));
 
-    const amtMatch = Math.abs((exp.amount || 0) - sub.cost) < (sub.cost * 0.1) || (exp.amount || 0) === sub.cost;
+    const expAmtInr = convertCurrency(exp.amount || 0, exp.currency, "₹", fxRates);
+    const subCostInr = convertCurrency(sub.cost, sub.currency, "₹", fxRates);
+    const amtMatch = Math.abs(expAmtInr - subCostInr) < (subCostInr * 0.1) || expAmtInr === subCostInr;
 
     return nameMatch && amtMatch;
   });
@@ -118,8 +122,9 @@ const isSubscriptionPaidInLedger = (sub: Subscription, expenses: Expense[]) => {
 export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
   "use no memo";
   const {
-    currency, setCurrency, expenseTab, setExpenseTab, activeChart, setActiveChart, triggerConfirm
+    currency, setCurrency, fxRates, expenseTab, setExpenseTab, activeChart, setActiveChart, triggerConfirm
   } = useUiStore();
+  const [expenseCurrency, setExpenseCurrency] = React.useState<CurrencySymbol | null>(null);
   const {
     timeFilter, setTimeFilter, salaryDay, setSalaryDay, salaryLog,
     expenseTitle, setExpenseTitle, expenseAmount, setExpenseAmount,
@@ -381,7 +386,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
       if (!sub.nextBillingDate) return;
 
       if (sub.nextBillingDate <= todayStr) {
-        if (isSubscriptionPaidInLedger(sub, expenses)) {
+        if (isSubscriptionPaidInLedger(sub, expenses, fxRates)) {
           const nextDate = advanceBillingDate(sub.nextBillingDate, sub.billingCycle, sub.customIntervalValue, sub.customIntervalUnit);
           void updateSubscription(sub.id, { nextBillingDate: nextDate });
         }
@@ -436,13 +441,19 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
   }, [expenses, timeFilter, currentPayCycle, expenseSearch, ledgerMinAmount, ledgerMaxAmount, ledgerCategoryFilter, ledgerTagFilter, ledgerTypeFilter, ledgerStartDate, ledgerEndDate, ledgerSortField, ledgerSortDir]);
 
   const totalSpent = React.useMemo(
-    () => filteredExpensesBase.filter((e) => e.type !== "income").reduce((sum, e) => sum + (e.amount || 0), 0),
-    [filteredExpensesBase]
+    () =>
+      filteredExpensesBase
+        .filter((e) => e.type !== "income")
+        .reduce((sum, e) => sum + convertCurrency(e.amount || 0, e.currency, currency, fxRates), 0),
+    [filteredExpensesBase, currency, fxRates]
   );
 
   const totalIncome = React.useMemo(
-    () => filteredExpensesBase.filter((e) => e.type === "income").reduce((sum, e) => sum + (e.amount || 0), 0),
-    [filteredExpensesBase]
+    () =>
+      filteredExpensesBase
+        .filter((e) => e.type === "income")
+        .reduce((sum, e) => sum + convertCurrency(e.amount || 0, e.currency, currency, fxRates), 0),
+    [filteredExpensesBase, currency, fxRates]
   );
 
   const catBreakdown = React.useMemo(() => {
@@ -450,24 +461,29 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
     filteredExpenses.forEach((e) => {
       if (e.type === "income") return;
       const cat = e.category || "Uncategorized";
-      breakdown[cat] = (breakdown[cat] || 0) + (e.amount || 0);
+      breakdown[cat] = (breakdown[cat] || 0) + convertCurrency(e.amount || 0, e.currency, currency, fxRates);
     });
     return Object.fromEntries(Object.entries(breakdown).sort(([, a], [, b]) => b - a));
-  }, [filteredExpenses]);
+  }, [filteredExpenses, currency, fxRates]);
 
   const chartCatBreakdown = React.useMemo(() => {
     const breakdown: Record<string, number> = {};
     filteredExpensesBase.forEach((e) => {
       if (e.type === "income") return;
       const cat = e.category || "Uncategorized";
-      breakdown[cat] = (breakdown[cat] || 0) + (e.amount || 0);
+      breakdown[cat] = (breakdown[cat] || 0) + convertCurrency(e.amount || 0, e.currency, currency, fxRates);
     });
     return Object.fromEntries(Object.entries(breakdown).sort(([, a], [, b]) => b - a));
-  }, [filteredExpensesBase]);
+  }, [filteredExpensesBase, currency, fxRates]);
 
   const dailyTrendExpenses = React.useMemo(() => {
-    return filteredExpenses.filter((e) => !isRecurringExpense(e, subscriptions));
-  }, [filteredExpenses, subscriptions]);
+    return filteredExpenses
+      .filter((e) => !isRecurringExpense(e, subscriptions))
+      .map((e) => ({
+        ...e,
+        amount: convertCurrency(e.amount || 0, e.currency, currency, fxRates),
+      }));
+  }, [filteredExpenses, subscriptions, currency, fxRates]);
 
   const dailyTrend = React.useMemo(() => {
     return calculateDailyTrend(dailyTrendExpenses, {
@@ -485,9 +501,18 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
   const largestItem = React.useMemo(() => {
     const onlyExpenses = filteredExpensesBase.filter((e) => e.type !== "income");
     if (onlyExpenses.length === 0) return null;
-    return onlyExpenses.reduce((max, e) => ((e.amount || 0) > (max.amount || 0) ? e : max), onlyExpenses[0]);
-  }, [filteredExpensesBase]);
-  const largestCharge = largestItem?.amount || 0;
+    return onlyExpenses.reduce(
+      (max, e) =>
+        convertCurrency(e.amount || 0, e.currency, currency, fxRates) >
+        convertCurrency(max.amount || 0, max.currency, currency, fxRates)
+          ? e
+          : max,
+      onlyExpenses[0]
+    );
+  }, [filteredExpensesBase, currency, fxRates]);
+  const largestCharge = largestItem
+    ? convertCurrency(largestItem.amount || 0, largestItem.currency, currency, fxRates)
+    : 0;
 
   const addExpense = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -521,6 +546,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
         body: JSON.stringify({
           title: expenseTitle.trim(),
           amount: parsedAmount,
+          currency: expenseCurrency ?? (currency as CurrencySymbol),
           category: expenseCategory || null,
           date: expenseDate || toLocalDateStr(new Date()),
           notes: expenseNotes.trim() || null,
@@ -532,6 +558,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
       if (res.ok) {
         setExpenseTitle("");
         setExpenseAmount("");
+        setExpenseCurrency(null);
         setExpenseCategory("");
         setExpenseNotes("");
         setExpenseTags("");
@@ -728,19 +755,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
 
         {showMobileFilters && (
           <div className="flex items-center gap-1.5 w-full animate-[fadeIn_0.15s_ease]">
-            <ThemedSelect
-              value={currency}
-              onChange={setCurrency}
-              ariaLabel="Currency"
-              className="h-8 rounded-full px-2.5 py-0.5 text-xs font-medium bg-bg-card shrink-0"
-              options={[
-                { value: "₹", label: "₹ INR" },
-                { value: "$", label: "$ USD" },
-                { value: "€", label: "€ EUR" },
-                { value: "£", label: "£ GBP" },
-                { value: "¥", label: "¥ JPY" },
-              ]}
-            />
+            <CurrencySelector value={currency} onChange={setCurrency} />
 
             {expenseTab === "ledger" && timeFilter === "salary" && (
               <ThemedSelect
@@ -817,19 +832,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
         </div>
 
         <div className="flex items-center gap-1.5">
-          <ThemedSelect
-            value={currency}
-            onChange={setCurrency}
-            ariaLabel="Currency"
-            className="h-8 rounded-full px-2.5 py-0.5 text-xs font-medium bg-bg-card shrink-0"
-            options={[
-              { value: "₹", label: "₹ INR" },
-              { value: "$", label: "$ USD" },
-              { value: "€", label: "€ EUR" },
-              { value: "£", label: "£ GBP" },
-              { value: "¥", label: "¥ JPY" },
-            ]}
-          />
+          <CurrencySelector value={currency} onChange={setCurrency} />
 
           {expenseTab === "ledger" && timeFilter === "salary" && (
             <ThemedSelect
@@ -943,7 +946,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
                     {isLedgerLoading ? (
                       <span className="skeleton-shimmer inline-block h-7 w-28 rounded-lg align-middle" />
                     ) : (
-                      `${currency}${totalSpent.toLocaleString()}`
+                      `${currency}${totalSpent.toLocaleString(undefined, { maximumFractionDigits: 2 })}`
                     )}
                   </p>
                 </div>
@@ -962,7 +965,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
                     </p>
                     {!isLedgerLoading && dailyTrend.length > 0 && (
                       <span className="hidden lg:inline font-mono text-[10px] text-text-muted">
-                        Peak {currency}{maxDailyAmt.toLocaleString()}
+                        Peak {currency}{Math.round(maxDailyAmt).toLocaleString()}
                       </span>
                     )}
                   </div>
@@ -975,7 +978,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
                     </span>
                     <div className="mt-1.5 flex items-baseline gap-2">
                       <p className="text-[28px] font-bold tracking-[-0.02em] tabular-nums text-text-primary leading-none">
-                        {currency}{largestCharge.toLocaleString()}
+                        {currency}{largestCharge.toLocaleString(undefined, { maximumFractionDigits: 2 })}
                       </p>
                       {largestItem?.title && (
                         <span className="max-w-[140px] truncate text-xs text-text-muted">
@@ -1044,7 +1047,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
             {activeChart === "category" ? (() => {
               const catEntries = Object.entries(chartCatBreakdown);
               const maxAmt = Math.max(...Object.values(chartCatBreakdown), 1);
-              const unitSteps = [100, 200, 500, 1000, 2000, 5000, 10000, 25000, 50000, 100000];
+              const unitSteps = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 25000, 50000, 100000];
               const unitAmt = unitSteps.find((s) => Math.ceil(maxAmt / s) <= 9) || Math.ceil(maxAmt / 8);
               const unitLabel = unitAmt >= 1000 ? `${currency}${unitAmt / 1000}k` : `${currency}${unitAmt}`;
               const activeHighlight = hoveredCategory || ledgerCategoryFilter;
@@ -1072,10 +1075,12 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
                           onMouseEnter={() => setHoveredCategory(cat)}
                           onMouseLeave={() => setHoveredCategory(null)}
                           className="flex w-[76px] sm:w-[82px] xl:w-[88px] shrink-0 cursor-pointer flex-col items-center gap-1.5 border-none bg-transparent p-0"
-                          title={isSelected ? "Click to clear filter" : `${cat}: ${currency}${total.toLocaleString()} (${pct}%)`}
+                          title={isSelected ? "Click to clear filter" : `${cat}: ${currency}${total.toLocaleString(undefined, { maximumFractionDigits: 2 })} (${pct}%)`}
                         >
                           <span className={`text-[10px] font-semibold tabular-nums transition-colors duration-200 ${isInactive ? "text-text-muted/60" : "text-text-secondary"}`}>
-                            {total >= 1000 ? `${currency}${(total / 1000).toFixed(1)}k` : `${currency}${total.toLocaleString()}`}
+                            {total >= 1000
+                              ? `${currency}${(total / 1000).toFixed(1)}k`
+                              : `${currency}${total.toLocaleString(undefined, { maximumFractionDigits: total >= 100 ? 0 : 2 })}`}
                           </span>
                           <div className="flex h-[168px] w-full max-w-[46px] xl:max-w-[66px] items-end justify-center">
                             <div
@@ -1146,7 +1151,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
                         setLedgerEndDate(isDaySelected ? "" : date);
                       }}
                       className="group flex min-w-[34px] max-w-[44px] flex-1 shrink-0 cursor-pointer flex-col items-center gap-1.5 border-none bg-transparent p-0"
-                      title={isDaySelected ? "Click to clear date filter" : `${date}: ${currency}${total.toLocaleString()} (click to filter)`}
+                      title={isDaySelected ? "Click to clear date filter" : `${date}: ${currency}${total.toLocaleString(undefined, { maximumFractionDigits: 2 })} (click to filter)`}
                     >
                       <div className="flex h-[165px] w-full max-w-[34px] flex-col justify-end">
                         {total > 0 && (segTotals.length > 1 ? (
@@ -1296,7 +1301,16 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({ onOpenWrapped }) => {
                     </button>
                   </div>
                   <input id="transaction-desc-input" type="text" value={expenseTitle} onChange={(e) => setExpenseTitle(e.target.value)} placeholder="Description" required className={INPUT_CLASS} />
-                  <input type="number" value={expenseAmount} onChange={(e) => setExpenseAmount(e.target.value)} placeholder={`Amount (${currency})`} required className={INPUT_CLASS} />
+                  <div className="flex items-center gap-1.5">
+                    <CurrencySelector
+                      value={expenseCurrency ?? currency}
+                      onChange={(c) => setExpenseCurrency(c as CurrencySymbol)}
+                      compact
+                      ariaLabel="Transaction Currency"
+                      className="h-[38px] rounded-xl px-2"
+                    />
+                    <input type="number" value={expenseAmount} onChange={(e) => setExpenseAmount(e.target.value)} placeholder={`Amount (${expenseCurrency ?? currency})`} required className={`${INPUT_CLASS} w-full min-w-0`} />
+                  </div>
 
                   <ThemedSelect
                     value={expenseCategory}

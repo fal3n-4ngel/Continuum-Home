@@ -28,6 +28,7 @@ import {
 import { addFriendForSession, resolveFriendSplitsForSession, respondFriendRequestForSession } from "@/lib/services/friends.service";
 import { recordDomainEvent, DOMAIN_EVENTS } from "@/lib/domain-events";
 import { notifyError } from "@/lib/utils/error-notifier";
+import { normalizeCurrencySymbol } from "@/lib/finance/currency";
 import { ApiError } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -311,6 +312,11 @@ const TOOLS_MANIFEST = [
       properties: {
         title: { type: "string", description: "Expense name or description" },
         amount: { type: "number", description: "Expense amount" },
+        currency: {
+          type: "string",
+          enum: ["₹", "$", "€", "£", "¥", "AED", "QAR"],
+          description: "Currency symbol or code (INR, USD, EUR, GBP, JPY, AED, QAR)",
+        },
         category: { type: "string", description: "Category (e.g. Food, Groceries, Rent, Utilities, Transport)" },
         date: { type: "string", description: "Date of expense in YYYY-MM-DD format (defaults to today)" },
         notes: { type: "string", description: "Additional notes" },
@@ -613,7 +619,11 @@ const TOOLS_MANIFEST = [
       properties: {
         name: { type: "string", description: "Subscription name" },
         amount: { type: "number", description: "Billing amount" },
-        currency: { type: "string", description: "Currency code (default: INR)" },
+        currency: {
+          type: "string",
+          enum: ["₹", "$", "€", "£", "¥", "AED", "QAR"],
+          description: "Currency symbol or code (INR, USD, EUR, GBP, JPY, AED, QAR; default: INR)",
+        },
         billingCycle: {
           type: "string",
           enum: ["weekly", "monthly", "quarterly", "yearly", "custom"],
@@ -972,9 +982,11 @@ async function executeTool(session: any, name: string, args: Record<string, any>
     case "create_expense": {
       const resolvedDate = args.date || new Date().toISOString().slice(0, 10);
       const splits = await resolveFriendSplitsForSession(session, normalizeMcpSplits(args.splits));
+      const resolvedCurrency = normalizeCurrencySymbol(args.currency);
       const result = await createExpense(session, {
         title: args.title,
         amount: Number(args.amount),
+        ...(resolvedCurrency ? { currency: resolvedCurrency } : {}),
         category: args.category,
         date: resolvedDate,
         notes: args.notes,
@@ -1327,9 +1339,11 @@ async function executeTool(session: any, name: string, args: Record<string, any>
           : cycle === "custom"
           ? "days"
           : null;
+      const resolvedCurrency = normalizeCurrencySymbol(args.currency);
       const subData = {
         name: args.name,
         cost: Number(args.cost ?? args.amount),
+        ...(resolvedCurrency ? { currency: resolvedCurrency } : {}),
         billingCycle: cycle,
         ...(customVal !== null ? { customIntervalValue: customVal, customIntervalUnit: customUnit } : {}),
         nextBillingDate: args.nextBillingDate || new Date().toISOString().slice(0, 10),

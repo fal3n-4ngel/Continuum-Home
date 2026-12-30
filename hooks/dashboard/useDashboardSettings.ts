@@ -4,6 +4,7 @@ import { useState, useCallback, useRef, useEffect } from "react";
 import { safeLocalStorage } from "@/lib/utils/storage";
 import { getCurrencySymbol, snapshotPreviousCyclesSalary, buildCycleHistory } from "@/lib/utils";
 import { useExpensesStore } from "@/lib/stores/expenses-store";
+import { useUiStore } from "@/lib/stores/ui-store";
 
 interface UseDashboardSettingsProps {
   user: { uid: string; idToken?: string } | null;
@@ -30,10 +31,10 @@ export function useDashboardSettings({
   setLetterboxdUsername,
   setGoodreadsUserId,
 }: UseDashboardSettingsProps) {
-  const [currency, setCurrencyState] = useState<string>(() => {
-    const saved = safeLocalStorage.getItem("phub_currency");
-    return getCurrencySymbol(saved);
-  });
+  const currency = useUiStore((s) => s.currency);
+  const setUiCurrency = useUiStore((s) => s.setCurrency);
+  const syncCurrencyFromServer = useUiStore((s) => s.syncCurrencyFromServer);
+  const registerCurrencyPersister = useUiStore((s) => s.registerCurrencyPersister);
   const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [timeFilter, setTimeFilterState] = useState<"7" | "30" | "90" | "salary" | "prev_salary" | "all">(
     () => (safeLocalStorage.getItem("phub_time_filter") as "7" | "30" | "90" | "salary" | "prev_salary" | "all") || "all"
@@ -124,10 +125,9 @@ export function useDashboardSettings({
         safeLocalStorage.setItem("continuum_target_savings_goal", String(data.targetSavingsGoal));
       }
       if (data.currency) {
-        const sym = getCurrencySymbol(data.currency);
-        setCurrencyState(sym);
-        safeLocalStorage.setItem("phub_currency", sym);
+        syncCurrencyFromServer(data.currency);
       }
+      void useUiStore.getState().fetchFxRates();
       if (data.reconciliations && typeof data.reconciliations === "object") {
         setReconciliationsState(data.reconciliations);
       }
@@ -330,12 +330,19 @@ export function useDashboardSettings({
     void patchSettings({ salaryLog: next });
   };
 
-  const setCurrency = (c: string) => {
-    const symbol = getCurrencySymbol(c);
-    setCurrencyState(symbol);
-    safeLocalStorage.setItem("phub_currency", symbol);
-    void patchSettings({ currency: symbol });
-  };
+  useEffect(() => {
+    registerCurrencyPersister((symbol) => {
+      void patchSettings({ currency: symbol });
+    });
+    return () => registerCurrencyPersister(null);
+  }, [registerCurrencyPersister, patchSettings]);
+
+  const setCurrency = useCallback(
+    (c: string) => {
+      setUiCurrency(c);
+    },
+    [setUiCurrency]
+  );
 
   const setEmailSubscriptions = (next: { expenses: boolean; portfolio: boolean; subscriptions: boolean }) => {
     setEmailSubscriptionsState(next);

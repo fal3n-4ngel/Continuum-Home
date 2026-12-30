@@ -1,7 +1,9 @@
 import React from "react";
 import { Pencil, Trash2, Users, CheckCircle2, Clock } from "lucide-react";
 import { Expense } from "@/types";
+import { convertCurrency } from "@/lib/finance";
 import { useFriendsStore } from "@/lib/stores/friends-store";
+import { useUiStore } from "@/lib/stores/ui-store";
 
 interface ExpenseRowProps {
   exp: Expense;
@@ -14,6 +16,10 @@ const LEDGER_TD = "border-b border-border-subtle px-3 max-md:px-2 py-3 align-mid
 
 export const ExpenseRow: React.FC<ExpenseRowProps> = ({ exp, currency, deleteExpense, onEditExpense }) => {
   const { friends } = useFriendsStore();
+  const fxRates = useUiStore((s) => s.fxRates);
+  const nativeCurrency = exp.currency || "₹";
+  const isForeign = nativeCurrency !== currency;
+  const displayAmount = convertCurrency(exp.amount || 0, nativeCurrency, currency, fxRates);
   const isIncome = exp.type === "income";
   const isSettledSplitLog = Boolean(exp.tags?.includes("split-settled"));
   const displayTitle = isSettledSplitLog
@@ -44,7 +50,7 @@ export const ExpenseRow: React.FC<ExpenseRowProps> = ({ exp, currency, deleteExp
     .filter((s) => (s.status || "open") === "open")
     .reduce((sum, s) => sum + s.amount, 0);
   const allFriendSplitsSettled = friendSplits.length > 0 && openFriendTotal === 0;
-  const netShare = exp.amount !== null && openFriendTotal > 0 ? Math.max(0, exp.amount - openFriendTotal) : null;
+  const netShare = exp.amount !== null && openFriendTotal > 0 ? Math.max(0, displayAmount - convertCurrency(openFriendTotal, nativeCurrency, currency, fxRates)) : null;
 
   return (
     <tr className="group transition-colors hover:bg-bg-secondary/60">
@@ -115,10 +121,15 @@ export const ExpenseRow: React.FC<ExpenseRowProps> = ({ exp, currency, deleteExp
       </td>
       <td className={`${LEDGER_TD} whitespace-nowrap font-mono text-[11px] tabular-nums text-text-secondary`}>{exp.date || "—"}</td>
       <td className={`${LEDGER_TD} whitespace-nowrap text-right font-semibold tabular-nums ${isIncome ? "text-emerald-600" : ""}`}>
-        <div>{isIncome ? "+" : ""}{currency}{(exp.amount || 0).toLocaleString()}</div>
+        <div>{isIncome ? "+" : ""}{currency}{displayAmount.toLocaleString(undefined, { maximumFractionDigits: 2 })}</div>
+        {isForeign && (
+          <div className="mt-0.5 font-mono text-[9.5px] font-normal tabular-nums text-text-muted">
+            {nativeCurrency}{(exp.amount || 0).toLocaleString()}
+          </div>
+        )}
         {netShare !== null && (
           <div className="mt-0.5 font-mono text-[10px] font-normal tabular-nums text-text-muted">
-            Your share: {currency}{netShare.toLocaleString()}
+            Your share: {currency}{netShare.toLocaleString(undefined, { maximumFractionDigits: 2 })}
           </div>
         )}
       </td>

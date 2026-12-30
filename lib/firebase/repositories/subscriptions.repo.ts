@@ -10,6 +10,7 @@ import {
   listSubcollectionDocs,
 } from "../client";
 import type { BillingCycle, CustomIntervalUnit, FamilyMember, SharedSubscription, SubscriptionType } from "../validators/subscription.schema";
+import { normalizeCurrencySymbol, type CurrencySymbol } from "@/lib/finance/currency";
 
 const VALID_BILLING_CYCLES = new Set<BillingCycle>(["weekly", "monthly", "quarterly", "yearly", "custom"]);
 const VALID_CUSTOM_UNITS = new Set<CustomIntervalUnit>(["days", "weeks", "months", "years"]);
@@ -34,6 +35,7 @@ export interface SubscriptionRecord {
   id: string;
   name: string;
   cost: number;
+  currency?: CurrencySymbol | null;
   billingCycle: BillingCycle;
   customIntervalValue?: number | null;
   customIntervalUnit?: CustomIntervalUnit | null;
@@ -53,6 +55,7 @@ export interface SubscriptionRecord {
 export interface SubscriptionEntry {
   name: string;
   cost: number;
+  currency?: CurrencySymbol | null;
   billingCycle: BillingCycle;
   customIntervalValue?: number | null;
   customIntervalUnit?: CustomIntervalUnit | null;
@@ -103,10 +106,12 @@ export async function listSubscriptions(session: Session): Promise<SubscriptionR
       const billingCycle = normalizeBillingCycle(data.billingCycle);
       const customIntervalValue = billingCycle === "custom" ? normalizeCustomIntervalValue(data.customIntervalValue) : null;
       const customIntervalUnit = billingCycle === "custom" ? (normalizeCustomIntervalUnit(data.customIntervalUnit) ?? "days") : null;
+      const currency = normalizeCurrencySymbol(data.currency);
       return {
         id,
         name: (data.name as string) || "Untitled",
         cost: typeof data.cost === "number" ? data.cost : 0,
+        ...(currency ? { currency } : {}),
         billingCycle,
         ...(customIntervalValue !== null ? { customIntervalValue, customIntervalUnit } : {}),
         nextBillingDate: (data.nextBillingDate as string) || "",
@@ -133,6 +138,7 @@ export async function createSubscription(session: Session, entry: SubscriptionEn
     userId: session.uid,
     name: entry.name,
     cost: entry.cost,
+    currency: entry.currency || null,
     billingCycle: entry.billingCycle,
     customIntervalValue: entry.billingCycle === "custom" ? (entry.customIntervalValue ?? 1) : null,
     customIntervalUnit: entry.billingCycle === "custom" ? (entry.customIntervalUnit ?? "days") : null,
@@ -211,6 +217,7 @@ export async function listSharedSubscriptions(session: Session): Promise<SharedS
       const billingCycle = normalizeBillingCycle(data.billingCycle);
       const customIntervalValue = billingCycle === "custom" ? normalizeCustomIntervalValue(data.customIntervalValue) : null;
       const customIntervalUnit = billingCycle === "custom" ? (normalizeCustomIntervalUnit(data.customIntervalUnit) ?? "days") : null;
+      const currency = normalizeCurrencySymbol(data.currency);
       return {
         id,
         sourceKey: String(data.sourceKey || id),
@@ -222,6 +229,7 @@ export async function listSharedSubscriptions(session: Session): Promise<SharedS
         totalCost: typeof data.totalCost === "number" ? data.totalCost : 0,
         memberShare: typeof data.memberShare === "number" ? data.memberShare : 0,
         totalMembers: typeof data.totalMembers === "number" ? data.totalMembers : 2,
+        ...(currency ? { currency } : {}),
         billingCycle,
         ...(customIntervalValue !== null ? { customIntervalValue, customIntervalUnit } : {}),
         nextBillingDate: String(data.nextBillingDate || ""),

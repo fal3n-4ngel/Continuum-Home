@@ -136,6 +136,7 @@ export function buildRecurringExpenseEntry(sub: SubscriptionRecord, billingDate:
   return {
     title: sub.name,
     amount: effectiveAmount,
+    ...(sub.currency ? { currency: sub.currency } : {}),
     category: sub.category || (isIncome ? "Salary" : "Subscriptions"),
     date: billingDate,
     notes: isIncome

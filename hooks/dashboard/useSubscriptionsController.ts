@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useCallback, useRef } from "react";
-import { BillingCycle, CustomIntervalUnit, FamilyMember, SharedSubscription, Subscription } from "@/types";
+import { BillingCycle, CurrencySymbol, CustomIntervalUnit, FamilyMember, SharedSubscription, Subscription } from "@/types";
 import { getNextFutureBillingDate } from "@/lib/utils";
+import { useUiStore } from "@/lib/stores/ui-store";
 
 interface UseSubscriptionsControllerProps {
   getHeaders: () => Record<string, string>;
@@ -22,6 +23,7 @@ export function useSubscriptionsController({
   const [subName, setSubName] = useState("");
   const [subIcon, setSubIcon] = useState("");
   const [subCost, setSubCost] = useState("");
+  const [subCurrency, setSubCurrency] = useState<CurrencySymbol | null>(null);
   const [subCycle, setSubCycle] = useState<BillingCycle>("monthly");
   const [subCustomIntervalValue, setSubCustomIntervalValue] = useState("28");
   const [subCustomIntervalUnit, setSubCustomIntervalUnit] = useState<CustomIntervalUnit>("days");
@@ -159,6 +161,7 @@ export function useSubscriptionsController({
           body: JSON.stringify({
             name: subName.trim(),
             cost: Number.parseFloat(subCost),
+            currency: subCurrency ?? (useUiStore.getState().currency as CurrencySymbol),
             billingCycle: subCycle,
             ...(subCycle === "custom"
               ? { customIntervalValue: parsedInterval, customIntervalUnit: subCustomIntervalUnit }
@@ -178,6 +181,7 @@ export function useSubscriptionsController({
           const shouldSyncShared = subIsFamilyPlan && subFamilyMembers.length > 0;
           setSubName("");
           setSubCost("");
+          setSubCurrency(null);
           setSubIcon("");
           setSubCategory("");
           setSubAutoPost(false);
@@ -199,7 +203,7 @@ export function useSubscriptionsController({
         setIsAddingSub(false);
       }
     },
-    [subName, subCost, subNextDate, subCycle, subCustomIntervalValue, subCustomIntervalUnit, subIcon, subType, subAutoPost, subCategory, subIsFamilyPlan, subSendMemberEmails, subFamilyMembers, getHeaders, fetchSubscriptions, syncSharedSubscription]
+    [subName, subCost, subCurrency, subNextDate, subCycle, subCustomIntervalValue, subCustomIntervalUnit, subIcon, subType, subAutoPost, subCategory, subIsFamilyPlan, subSendMemberEmails, subFamilyMembers, getHeaders, fetchSubscriptions, syncSharedSubscription]
   );
 
   const deleteSubscription = useCallback(
@@ -434,6 +438,8 @@ export function useSubscriptionsController({
     setSubIcon,
     subCost,
     setSubCost,
+    subCurrency,
+    setSubCurrency,
     subCycle,
     setSubCycle,
     subCustomIntervalValue,

@@ -5,6 +5,7 @@ import { CheckCircle2, ArrowDownLeft, ArrowUpRight, Loader2, RefreshCw, UserPlus
 import { useExpensesStore } from "@/lib/stores/expenses-store";
 import { useFriendsStore } from "@/lib/stores/friends-store";
 import { useUiStore } from "@/lib/stores/ui-store";
+import { convertCurrency } from "@/lib/finance";
 import { useAuthStore } from "@/lib/stores/auth-store";
 import { getAuthHeaders } from "@/lib/utils";
 import type { Expense, ExpenseSplit, Friend } from "@/types";
@@ -67,7 +68,7 @@ function isMatchingSavedFriend(
 
 export const BalancesTab: React.FC = () => {
   const { user } = useAuthStore();
-  const { currency } = useUiStore();
+  const { currency, fxRates } = useUiStore();
   const {
     expenses,
     setExpenses,
@@ -113,7 +114,7 @@ export const BalancesTab: React.FC = () => {
         if (!isFriendSplit) return;
         const isOpen = (split.status || "open") === "open";
         if (isOpen) {
-          owedSum += split.amount;
+          owedSum += convertCurrency(split.amount, exp.currency, currency, fxRates);
         }
         if (showSettled || isOpen) {
           items.push({ expense: exp, split, splitIndex: idx });
@@ -130,7 +131,7 @@ export const BalancesTab: React.FC = () => {
       openOwedTotal: owedSum,
       openYouOweTotal: youOweSum,
     };
-  }, [expenses, sharedSplits, showSettled, friends]);
+  }, [expenses, sharedSplits, showSettled, friends, currency, fxRates]);
 
   const visibleSharedSplits = useMemo(
     () => (showSettled ? sharedSplits : sharedSplits.filter((s) => s.status === "open")),
@@ -374,11 +375,11 @@ export const BalancesTab: React.FC = () => {
                     <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0 pl-11 sm:pl-0">
                       <div className="text-left sm:text-right">
                         <div className={`font-mono text-sm font-bold ${isSettled ? "text-text-muted line-through" : "text-emerald-800 dark:text-emerald-300"}`}>
-                          {currency}{item.split.amount.toFixed(2)}
+                          {currency}{convertCurrency(item.split.amount, item.expense.currency, currency, fxRates).toFixed(2)}
                         </div>
                         {typeof item.expense.amount === "number" && item.expense.amount > item.split.amount && (
                           <div className="font-mono text-[10px] text-text-muted">
-                            of {currency}{item.expense.amount.toFixed(0)}
+                            of {currency}{convertCurrency(item.expense.amount, item.expense.currency, currency, fxRates).toFixed(0)}
                           </div>
                         )}
                       </div>

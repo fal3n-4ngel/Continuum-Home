@@ -1,7 +1,8 @@
 import React from "react";
 import { createPortal } from "react-dom";
 import { InvestmentAsset, InvestmentCategory, InvestmentQuote, FdCompounding } from "@/types";
-import { getEffectiveAmount, computeFdMaturityValue, FD_COMPOUNDING_LABELS } from "@/lib/finance";
+import { convertCurrency, getEffectiveAmount, computeFdMaturityValue, FD_COMPOUNDING_LABELS } from "@/lib/finance";
+import { useUiStore } from "@/lib/stores/ui-store";
 import {
   Compass,
   Info,
@@ -15,10 +16,12 @@ import {
 import { AssetRow } from "./AssetRow";
 import { AssetSummaryCards } from "./AssetSummaryCards";
 import { ThemedSelect } from "@/components/ui/ThemedSelect";
+import { CurrencySelector } from "@/components/ui/CurrencySelector";
 
 interface InvestmentsTabProps {
   investments: InvestmentAsset[];
   currency: string;
+  setCurrency?: (c: string) => void;
   invName: string;
   setInvName: (s: string) => void;
   invCategory: InvestmentCategory;
@@ -204,6 +207,7 @@ const getFieldConfig = (category: InvestmentCategory): DynamicFieldConfig => {
 export const InvestmentsTab: React.FC<InvestmentsTabProps> = ({
   investments,
   currency,
+  setCurrency,
   invName,
   setInvName,
   invCategory,
@@ -239,24 +243,29 @@ export const InvestmentsTab: React.FC<InvestmentsTabProps> = ({
 }) => {
   const safeInvestments = Array.isArray(investments) ? investments : [];
 
-  const activeInvestments = safeInvestments.filter((a) => !a.isSold).map((a) => ({ ...a, amount: getEffectiveAmount(a) }));
+  const fxRates = useUiStore((s) => s.fxRates);
+  const convInr = (val: number) => convertCurrency(val, "₹", currency, fxRates);
+
+  const activeInvestments = safeInvestments
+    .filter((a) => !a.isSold)
+    .map((a) => ({ ...a, amount: convInr(getEffectiveAmount(a)) }));
   const soldInvestments = safeInvestments.filter((a) => a.isSold);
 
   const totalValue = activeInvestments.reduce((acc, a) => acc + (a.amount || 0), 0);
-  const totalInvested = activeInvestments.reduce((acc, a) => acc + (a.investedAmount || a.amount || 0), 0);
+  const totalInvested = activeInvestments.reduce((acc, a) => acc + convInr(a.investedAmount || getEffectiveAmount(a) || 0), 0);
   const totalProfit = totalValue - totalInvested;
   const profitPct = totalInvested > 0 ? (totalProfit / totalInvested) * 100 : 0;
   const holdingsCount = activeInvestments.length;
 
-  const totalRealizedCost = soldInvestments.reduce((acc, a) => acc + (a.investedAmount || 0), 0);
-  const totalRealizedReturn = soldInvestments.reduce((acc, a) => acc + (a.soldPrice || 0), 0);
+  const totalRealizedCost = soldInvestments.reduce((acc, a) => acc + convInr(a.investedAmount || 0), 0);
+  const totalRealizedReturn = soldInvestments.reduce((acc, a) => acc + convInr(a.soldPrice || 0), 0);
   const totalRealizedProfit = totalRealizedReturn - totalRealizedCost;
   const realizedProfitPct = totalRealizedCost > 0 ? (totalRealizedProfit / totalRealizedCost) * 100 : 0;
 
   const trackableForDaily = activeInvestments.filter((a) => a.category !== "sip" && a.quantity && a.currentPrice != null && a.previousClose != null);
   const hasDailyData = trackableForDaily.length > 0;
-  const todaysPnl = trackableForDaily.reduce((acc, a) => acc + a.quantity! * (a.currentPrice! - a.previousClose!), 0);
-  const yesterdayTrackedValue = trackableForDaily.reduce((acc, a) => acc + a.quantity! * a.previousClose!, 0);
+  const todaysPnl = trackableForDaily.reduce((acc, a) => acc + convInr(a.quantity! * (a.currentPrice! - a.previousClose!)), 0);
+  const yesterdayTrackedValue = trackableForDaily.reduce((acc, a) => acc + convInr(a.quantity! * a.previousClose!), 0);
   const todaysPnlPct = yesterdayTrackedValue > 0 ? (todaysPnl / yesterdayTrackedValue) * 100 : 0;
 
   const [activeGuideTab, setActiveGuideTab] = React.useState<"allocations" | "classes" | "advice">("allocations");
@@ -449,14 +458,17 @@ export const InvestmentsTab: React.FC<InvestmentsTabProps> = ({
             Manage your holdings, learn investment principles, and optimize asset allocation.
           </p>
         </div>
-        <button
-          onClick={updateMarketPrices}
-          disabled={isUpdatingPrices || holdingsCount === 0}
-          className={`${BTN_PRIMARY} flex items-center gap-1.5 px-4 py-2 text-xs max-md:w-full max-md:justify-center`}
-        >
-          <RotateCw className={`h-3.5 w-3.5 ${isUpdatingPrices ? "animate-spin" : ""}`} />
-          {isUpdatingPrices ? "Updating Market..." : "Sync Live Prices"}
-        </button>
+        <div className="flex flex-wrap items-center gap-2 max-md:w-full">
+          {setCurrency && <CurrencySelector value={currency} onChange={setCurrency} />}
+          <button
+            onClick={updateMarketPrices}
+            disabled={isUpdatingPrices || holdingsCount === 0}
+            className={`${BTN_PRIMARY} flex items-center gap-1.5 px-4 py-2 text-xs max-md:flex-1 max-md:justify-center`}
+          >
+            <RotateCw className={`h-3.5 w-3.5 ${isUpdatingPrices ? "animate-spin" : ""}`} />
+            {isUpdatingPrices ? "Updating Market..." : "Sync Live Prices"}
+          </button>
+        </div>
       </div>
 
       <AssetSummaryCards

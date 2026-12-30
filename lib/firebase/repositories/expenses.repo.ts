@@ -10,10 +10,12 @@ import {
   listSubcollectionDocs,
 } from "../client";
 import type { ExpenseSplit, ExpenseType } from "../validators/expense.schema";
+import { normalizeCurrencySymbol, type CurrencySymbol } from "@/lib/finance/currency";
 
 export interface ExpenseEntry {
   title: string;
   amount: number;
+  currency?: CurrencySymbol | null;
   category?: string | null;
   date?: string | null;
   notes?: string | null;
@@ -27,6 +29,7 @@ export interface ExpenseRecord {
   id: string;
   title: string;
   amount: number | null;
+  currency?: CurrencySymbol | null;
   category: string | null;
   date: string | null;
   notes: string | null;
@@ -79,10 +82,13 @@ export async function getRawExpenses(session: Session): Promise<ExpenseRecord[]>
     const splits = decryptJsonArray<ExpenseSplit>(data.splits);
     const type: ExpenseType = data.type === "income" ? "income" : "expense";
 
+    const currency = normalizeCurrencySymbol(data.currency);
+
     return {
       id,
       title: title || "Untitled",
       amount: (amountParsed === null || Number.isNaN(amountParsed)) ? null : amountParsed,
+      ...(currency ? { currency } : {}),
       category: category || null,
       date: (data.date as string) || null,
       notes: notes || null,
@@ -163,6 +169,7 @@ export async function createExpense(session: Session, entry: ExpenseEntry) {
     userId: session.uid,
     title: encrypt(entry.title),
     amount: encrypt(String(entry.amount)),
+    ...(entry.currency ? { currency: entry.currency } : {}),
     category: entry.category ? encrypt(entry.category) : null,
     date: entry.date || new Date().toISOString().slice(0, 10),
     notes: entry.notes ? encrypt(entry.notes) : null,

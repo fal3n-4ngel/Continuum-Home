@@ -10,7 +10,7 @@ const ENTRY_TYPES = ["expense", "income"] as const;
 const ASSET_CATEGORIES = ["equity", "crypto", "mutual_fund", "sip", "gold", "cash", "fixed_deposit", "other"] as const;
 const FD_COMPOUNDING_OPTIONS = ["monthly", "quarterly", "half_yearly", "yearly"] as const;
 const TIME_FILTERS = ["7", "30", "90", "salary", "prev_salary", "all"] as const;
-const CURRENCY_SYMBOLS = ["₹", "$", "€", "£", "¥"] as const;
+const CURRENCY_SYMBOLS = ["₹", "$", "€", "£", "¥", "AED", "QAR"] as const;
 
 export const MAX_PORTFOLIO_ASSETS = 500;
 
@@ -128,6 +128,7 @@ export function validateExpenseEntry(body: unknown): ExpenseEntry {
   return {
     title: asTrimmedString(b.title, "title", 200, true)!,
     amount: asNumber(b.amount, "amount", { min: -1_000_000_000, max: 1_000_000_000 }),
+    currency: b.currency === null ? null : asEnum(b.currency, "currency", CURRENCY_SYMBOLS, false),
     category: asTrimmedString(b.category, "category", 100, false),
     date: asDate(b.date, "date"),
     notes: asTrimmedString(b.notes, "notes", 1000, false),
@@ -143,13 +144,14 @@ export function validateExpensePatch(body: unknown): Partial<ExpenseEntry> {
   const patch: Partial<ExpenseEntry> = {};
   if (b.title !== undefined) patch.title = asTrimmedString(b.title, "title", 200, true)!;
   if (b.amount !== undefined) patch.amount = asNumber(b.amount, "amount", { min: -1_000_000_000, max: 1_000_000_000 });
+  if (b.currency !== undefined) patch.currency = b.currency === null ? null : asEnum(b.currency, "currency", CURRENCY_SYMBOLS, true)!;
   if (b.category !== undefined) patch.category = asTrimmedString(b.category, "category", 100, false) ?? "";
   if (b.date !== undefined) patch.date = asDate(b.date, "date") ?? "";
   if (b.notes !== undefined) patch.notes = asTrimmedString(b.notes, "notes", 1000, false) ?? "";
   if (b.type !== undefined) patch.type = asEnum(b.type, "type", ENTRY_TYPES, true)!;
   if (b.tags !== undefined) patch.tags = asTags(b.tags, "tags") ?? [];
   if (b.splits !== undefined) patch.splits = asSplits(b.splits, "splits") ?? [];
-  if (Object.keys(patch).length === 0) badRequest("Patch body must include at least one of: title, amount, category, date, notes, type, tags, splits.");
+  if (Object.keys(patch).length === 0) badRequest("Patch body must include at least one of: title, amount, currency, category, date, notes, type, tags, splits.");
   return patch;
 }
 
@@ -314,6 +316,7 @@ export function validateSubscriptionEntry(body: unknown): SubscriptionEntry {
   return {
     name: asTrimmedString(b.name, "name", 200, true)!,
     cost: asNumber(b.cost, "cost", { min: 0, max: 1_000_000 }),
+    currency: b.currency === null ? null : asEnum(b.currency, "currency", CURRENCY_SYMBOLS, false) ?? null,
     billingCycle,
     customIntervalValue,
     customIntervalUnit,
@@ -334,6 +337,7 @@ export function validateSubscriptionPatch(body: unknown): Partial<Omit<Subscript
   const patch: Partial<Omit<SubscriptionRecord, "id" | "createdAt">> = {};
   if (b.name !== undefined) patch.name = asTrimmedString(b.name, "name", 200, true)!;
   if (b.cost !== undefined) patch.cost = asNumber(b.cost, "cost", { min: 0, max: 1_000_000 });
+  if (b.currency !== undefined) patch.currency = b.currency === null ? null : asEnum(b.currency, "currency", CURRENCY_SYMBOLS, true)!;
   if (b.billingCycle !== undefined) patch.billingCycle = asEnum(b.billingCycle, "billingCycle", BILLING_CYCLES, true)!;
   if (b.customIntervalValue !== undefined) {
     patch.customIntervalValue =
