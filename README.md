@@ -1,4 +1,4 @@
-<h1 align="center">Continuum — Unified Personal Finance &amp; Media Dashboard</h1>
+<h1 align="center">Continuum — Unified Personal Finance &amp; Media Dashboard uat test</h1>
 
 <p align="center">
   <a href="https://github.com/fal3n-4ngel/Continuum-Home/issues"><img src="https://img.shields.io/github/issues/fal3n-4ngel/Continuum-Home?color=fab387&labelColor=303446&style=for-the-badge" alt="Issues"></a>
