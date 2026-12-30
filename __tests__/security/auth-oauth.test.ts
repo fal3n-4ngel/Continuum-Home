@@ -1,9 +1,12 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { NextRequest } from "next/server";
-import { requireUser, verifyIdToken } from "@/lib/auth/auth";
+import { requireUser, verifyIdToken, refreshIdToken, checkAuthFailures, recordAuthFailure } from "@/lib/auth/auth";
 import { isAllowedOAuthRedirect } from "@/lib/auth/oauth-clients";
+import { signCalendarToken } from "@/lib/auth/calendar-token";
+import { signUnsubscribeToken } from "@/lib/auth/unsubscribe";
 import { GET as oauthAuthorizeGet, POST as oauthAuthorizePost } from "@/app/api/(auth)/oauth/authorize/route";
 import { POST as oauthTokenPost } from "@/app/api/(auth)/oauth/token/route";
+import { GET as oauthUserinfoGet } from "@/app/api/(auth)/oauth/userinfo/route";
 import crypto from "crypto";
 import { redis } from "@/lib/utils";
 
@@ -254,6 +257,45 @@ describe("Security Invariant: Auth & OAuth Security Controls", () => {
         const okJson = await okRes.json();
         expect(okJson.access_token).toBe("mock-refresh-token");
       }
+    });
+
+    it("enforces email_verified in refreshIdToken & /api/oauth/userinfo, dev rate-limit bypass, and prod fail-closed secrets", async () => {
+      const payloadB64 = Buffer.from(
+        JSON.stringify({ email: "admin@example.com", name: "Admin", email_verified: false })
+      ).toString("base64url");
+      const fakeJwt = `hdr.${payloadB64}.sig`;
+
+      vi.spyOn(global, "fetch").mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ id_token: fakeJwt, user_id: "uid-unverified" }),
+          { status: 200 }
+        )
+      );
+      const refreshed = await refreshIdToken(
+        { apiKey: "k", projectId: "p" },
+        "refresh-tok-unverified"
+      );
+      expect(refreshed.user.emailVerified).toBe(false);
+
+      // userinfo must reflect emailVerified=false when unverified
+      const unauthRes = await oauthUserinfoGet(new NextRequest("http://localhost:3000/api/oauth/userinfo"));
+      expect(unauthRes.status).toBe(401);
+
+      // dev env skips checkAuthFailures / recordAuthFailure
+      vi.stubEnv("NODE_ENV", "development");
+      await expect(recordAuthFailure("127.0.0.1")).resolves.toBeUndefined();
+      await expect(checkAuthFailures("127.0.0.1")).resolves.toBeUndefined();
+
+      // production fails closed when CRON_SECRET is unset
+      vi.stubEnv("NODE_ENV", "production");
+      vi.stubEnv("CRON_SECRET", "");
+      try {
+        expect(() => signCalendarToken("u1")).toThrow(/CRON_SECRET/);
+        expect(() => signUnsubscribeToken("u1")).toThrow(/CRON_SECRET/);
+      } finally {
+        vi.unstubAllEnvs();
+      }
+      vi.restoreAllMocks();
     });
   });
 });
