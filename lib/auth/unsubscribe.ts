@@ -12,10 +12,16 @@ export const EMAIL_CATEGORY_LABELS: Record<EmailCategory, string> = {
   subscriptions: "Subscription Renewal Alerts",
 };
 
-const SIGNING_SECRET = env.CRON_SECRET || "local-dev-unsubscribe-secret";
+function getSigningSecret(): string {
+  if (env.CRON_SECRET) return env.CRON_SECRET;
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("CRON_SECRET must be configured in production for unsubscribe token signing.");
+  }
+  return "local-dev-unsubscribe-secret";
+}
 
 export function signUnsubscribeToken(uid: string): string {
-  return crypto.createHmac("sha256", SIGNING_SECRET).update(uid).digest("hex");
+  return crypto.createHmac("sha256", getSigningSecret()).update(uid).digest("hex");
 }
 
 export function verifyUnsubscribeToken(uid: string, token: string): boolean {

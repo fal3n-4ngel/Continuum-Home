@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { LogoMark } from "@/components/Logo";
 import { GoogleOneTap } from "@/components/auth/GoogleOneTap";
 import { SITE_NAME } from "@/lib/utils";
+import { setClientAuthSession } from "@/lib/auth/session-cookie";
 import { safeSessionStorage } from "@/lib/utils/storage";
 import { useTheme } from "@/lib/theme/use-theme";
 
@@ -49,6 +50,7 @@ export default function LoginPage() {
       try {
         const result = await signInWithPopup(authRef.current, provider);
         if (result?.user) {
+          setClientAuthSession();
           sessionStorage.removeItem("redirect_sent");
           window.location.replace("/dashboard");
         }
@@ -94,6 +96,7 @@ export default function LoginPage() {
 
         // 1. If already logged in, redirect immediately
         if (auth.currentUser) {
+          setClientAuthSession();
           safeSessionStorage.removeItem("redirect_sent");
           window.location.replace("/dashboard");
           return;
@@ -102,6 +105,7 @@ export default function LoginPage() {
         // 2. Subscribe to auth changes
         const unsubscribe = onAuthStateChanged(auth, (user) => {
           if (user && !cancelled) {
+            setClientAuthSession();
             safeSessionStorage.removeItem("redirect_sent");
             window.location.replace("/dashboard");
           }
@@ -111,6 +115,7 @@ export default function LoginPage() {
         try {
           const result = await getRedirectResult(auth);
           if (result?.user && !cancelled) {
+            setClientAuthSession();
             safeSessionStorage.removeItem("redirect_sent");
             window.location.replace("/dashboard");
             return;

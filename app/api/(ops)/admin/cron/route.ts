@@ -26,7 +26,7 @@ export const POST = withAdmin("POST /api/admin/cron", async (req, session) => {
     return NextResponse.json({ error: "CRON_SECRET is not configured on the server." }, { status: 500 });
   }
 
-  const origin = req.nextUrl.origin;
+  const origin = env.APP_URL.replace(/\/$/, "");
   const cronUrl = `${origin}${cronPath}`;
 
   const cronRes = await fetch(cronUrl, {

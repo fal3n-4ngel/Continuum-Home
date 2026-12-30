@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { requireUser } from "@/lib/auth";
+import { env } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -66,7 +67,7 @@ export async function POST(req: NextRequest) {
           parts: [{ text: q.content }]
         }));
 
-        const origin = req.nextUrl.origin;
+        const origin = env.APP_URL.replace(/\/$/, "");
         const chatRes = await fetch(`${origin}/api/assistant/chat`, {
           method: "POST",
           headers: {

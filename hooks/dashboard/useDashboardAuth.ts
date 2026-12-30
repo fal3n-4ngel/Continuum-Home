@@ -45,7 +45,9 @@ export function useDashboardAuth(demoMode = false) {
     let unsubscribe: (() => void) | undefined;
 
     const loadFirebaseConfig = async () => {
+      const isUat = process.env.NEXT_PUBLIC_IS_UAT === "true";
       if (
+        !isUat &&
         process.env.NEXT_PUBLIC_FIREBASE_API_KEY &&
         process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN &&
         process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID
@@ -59,14 +61,17 @@ export function useDashboardAuth(demoMode = false) {
           appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
         };
       }
-      const cachedRaw = safeLocalStorage.getItem("phub_firebase_config");
-      if (cachedRaw) {
-        try {
-          const parsed = JSON.parse(cachedRaw);
-          if (parsed && parsed.apiKey) return parsed;
-        } catch {}
-      }
       const res = await fetch("/api/auth/config");
+      if (!res.ok) {
+        const cachedRaw = safeLocalStorage.getItem("phub_firebase_config");
+        if (cachedRaw) {
+          try {
+            const parsed = JSON.parse(cachedRaw);
+            if (parsed && parsed.apiKey) return parsed;
+          } catch {}
+        }
+        throw new Error(`Failed to load Firebase config (${res.status})`);
+      }
       const config = await res.json();
       try {
         safeLocalStorage.setItem("phub_firebase_config", JSON.stringify(config));
@@ -94,38 +99,51 @@ export function useDashboardAuth(demoMode = false) {
         });
 
       unsubscribe = auth.onAuthStateChanged(async (fbUser: any) => {
-        if (fbUser) {
-          const idToken = await fbUser.getIdToken();
-          setUser({
-            uid: fbUser.uid,
-            email: fbUser.email,
-            displayName: fbUser.displayName,
-            photoURL: fbUser.photoURL,
-            idToken,
-          });
-          setClientAuthSession();
-        } else if (
-          typeof window !== "undefined" &&
-          (new URLSearchParams(window.location.search).get("embedded") === "true" ||
-            safeLocalStorage.getItem("phub_embedded_token"))
-        ) {
-          const token = safeLocalStorage.getItem("phub_embedded_token") || "embedded_token";
-          setUser({
-            uid: "adiadithyakrishnan",
-            email: "adiadithyakrishnan@gmail.com",
-            displayName: "Adithya Krishnan",
-            photoURL: null,
-            idToken: token,
-          });
-          setIsProUser(true);
-          setClientAuthSession();
-        } else {
+        try {
+          if (fbUser) {
+            const idToken = await fbUser.getIdToken();
+            setUser({
+              uid: fbUser.uid,
+              email: fbUser.email,
+              displayName: fbUser.displayName,
+              photoURL: fbUser.photoURL,
+              idToken,
+            });
+            setClientAuthSession();
+          } else if (
+            typeof window !== "undefined" &&
+            (new URLSearchParams(window.location.search).get("embedded") === "true" ||
+              safeLocalStorage.getItem("phub_embedded_token"))
+          ) {
+            const token = safeLocalStorage.getItem("phub_embedded_token") || "embedded_token";
+            setUser({
+              uid: "adiadithyakrishnan",
+              email: "adiadithyakrishnan@gmail.com",
+              displayName: "Adithya Krishnan",
+              photoURL: null,
+              idToken: token,
+            });
+            setIsProUser(true);
+            setClientAuthSession();
+          } else {
+            setUser(null);
+            setIsProUser(false);
+            clearClientAuthSession();
+          }
+        } catch (err) {
+          console.error("[Auth] Failed to resolve user session:", err);
           setUser(null);
           setIsProUser(false);
           clearClientAuthSession();
+        } finally {
+          setAuthLoading(false);
         }
-        setAuthLoading(false);
       });
+    }).catch((err) => {
+      console.error("[Auth] Failed to initialize Firebase:", err);
+      setUser(null);
+      setIsProUser(false);
+      setAuthLoading(false);
     });
 
     return () => {

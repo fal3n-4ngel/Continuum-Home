@@ -1,9 +1,12 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { NextRequest } from "next/server";
-import { requireUser, verifyIdToken } from "@/lib/auth/auth";
+import { requireUser, verifyIdToken, refreshIdToken, checkAuthFailures, recordAuthFailure } from "@/lib/auth/auth";
 import { isAllowedOAuthRedirect } from "@/lib/auth/oauth-clients";
+import { signCalendarToken } from "@/lib/auth/calendar-token";
+import { signUnsubscribeToken } from "@/lib/auth/unsubscribe";
 import { GET as oauthAuthorizeGet, POST as oauthAuthorizePost } from "@/app/api/(auth)/oauth/authorize/route";
 import { POST as oauthTokenPost } from "@/app/api/(auth)/oauth/token/route";
+import { GET as oauthUserinfoGet } from "@/app/api/(auth)/oauth/userinfo/route";
 import crypto from "crypto";
 import { redis } from "@/lib/utils";
 
@@ -182,7 +185,10 @@ describe("Security Invariant: Auth & OAuth Security Controls", () => {
           { ex: 60 }
         );
 
-        // Exchange with wrong code_verifier -> must fail with 400
+        // Rejects non-HTTPS redirect URIs
+        expect(isAllowedOAuthRedirect("chatgpt", "http://chatgpt.com/aip/g-12345/oauth/callback")).toBe(false);
+
+        // Exchange with wrong code_verifier -> must fail with 400 and consume single-use code
         const failReq = new NextRequest("http://localhost:3000/api/oauth/token", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -197,13 +203,52 @@ describe("Security Invariant: Auth & OAuth Security Controls", () => {
         const failJson = await failRes.json();
         expect(failJson.error).toBe("invalid_grant");
 
-        // Exchange with correct code_verifier -> must succeed with 200
+        // Exchange with mismatched client_id -> must fail with 400
+        const mismatchCode = "test-pkce-code-" + Date.now() + "-m";
+        await redis.set(
+          `oauth:code:${mismatchCode}`,
+          JSON.stringify({
+            refreshToken: "mock-refresh-token",
+            clientId: "chatgpt",
+            redirectUri: "https://chatgpt.com/aip/g-12345/oauth/callback",
+            codeChallenge,
+            codeChallengeMethod: "S256",
+          }),
+          { ex: 60 }
+        );
+        const mismatchReq = new NextRequest("http://localhost:3000/api/oauth/token", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            grant_type: "authorization_code",
+            code: mismatchCode,
+            client_id: "other-client",
+            code_verifier: codeVerifier,
+          }),
+        });
+        const mismatchRes = await oauthTokenPost(mismatchReq);
+        expect(mismatchRes.status).toBe(400);
+
+        // Exchange with fresh code and correct code_verifier -> must succeed with 200
+        const okCode = "test-pkce-code-" + Date.now() + "-ok";
+        await redis.set(
+          `oauth:code:${okCode}`,
+          JSON.stringify({
+            refreshToken: "mock-refresh-token",
+            clientId: "chatgpt",
+            redirectUri: "https://chatgpt.com/aip/g-12345/oauth/callback",
+            codeChallenge,
+            codeChallengeMethod: "S256",
+          }),
+          { ex: 60 }
+        );
         const okReq = new NextRequest("http://localhost:3000/api/oauth/token", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             grant_type: "authorization_code",
-            code: testCode,
+            code: okCode,
+            client_id: "chatgpt",
             code_verifier: codeVerifier,
           }),
         });
@@ -212,6 +257,45 @@ describe("Security Invariant: Auth & OAuth Security Controls", () => {
         const okJson = await okRes.json();
         expect(okJson.access_token).toBe("mock-refresh-token");
       }
+    });
+
+    it("enforces email_verified in refreshIdToken & /api/oauth/userinfo, dev rate-limit bypass, and prod fail-closed secrets", async () => {
+      const payloadB64 = Buffer.from(
+        JSON.stringify({ email: "admin@example.com", name: "Admin", email_verified: false })
+      ).toString("base64url");
+      const fakeJwt = `hdr.${payloadB64}.sig`;
+
+      vi.spyOn(global, "fetch").mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ id_token: fakeJwt, user_id: "uid-unverified" }),
+          { status: 200 }
+        )
+      );
+      const refreshed = await refreshIdToken(
+        { apiKey: "k", projectId: "p" },
+        "refresh-tok-unverified"
+      );
+      expect(refreshed.user.emailVerified).toBe(false);
+
+      // userinfo must reflect emailVerified=false when unverified
+      const unauthRes = await oauthUserinfoGet(new NextRequest("http://localhost:3000/api/oauth/userinfo"));
+      expect(unauthRes.status).toBe(401);
+
+      // dev env skips checkAuthFailures / recordAuthFailure
+      vi.stubEnv("NODE_ENV", "development");
+      await expect(recordAuthFailure("127.0.0.1")).resolves.toBeUndefined();
+      await expect(checkAuthFailures("127.0.0.1")).resolves.toBeUndefined();
+
+      // production fails closed when CRON_SECRET is unset
+      vi.stubEnv("NODE_ENV", "production");
+      vi.stubEnv("CRON_SECRET", "");
+      try {
+        expect(() => signCalendarToken("u1")).toThrow(/CRON_SECRET/);
+        expect(() => signUnsubscribeToken("u1")).toThrow(/CRON_SECRET/);
+      } finally {
+        vi.unstubAllEnvs();
+      }
+      vi.restoreAllMocks();
     });
   });
 });

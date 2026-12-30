@@ -1,11 +1,17 @@
 import crypto from "crypto";
 import { env } from "@/lib/utils";
 
-const CALENDAR_SECRET = env.CRON_SECRET || "local-dev-calendar-secret";
+function getCalendarSecret(): string {
+  if (env.CRON_SECRET) return env.CRON_SECRET;
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("CRON_SECRET must be configured in production for calendar token signing.");
+  }
+  return "local-dev-calendar-secret";
+}
 
 export function signCalendarToken(uid: string, version: number = 1): string {
   return crypto
-    .createHmac("sha256", CALENDAR_SECRET)
+    .createHmac("sha256", getCalendarSecret())
     .update(`cal:${uid}:v${version}`)
     .digest("hex");
 }

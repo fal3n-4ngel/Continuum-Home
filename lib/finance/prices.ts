@@ -1,4 +1,6 @@
 
+import { fetchLiveFxRates } from "./currency";
+
 const AMFI_SCHEME_CODE = /^\d{1,10}$/;
 
 const YAHOO_TICKER = /^[A-Z0-9.^=-]{1,20}$/;
@@ -55,7 +57,10 @@ export function createPriceFetcher(): PriceFetcher {
     const key = `${category}:${name.trim().toUpperCase()}:${mfSchemeCode || ""}`;
     let pending = inFlight.get(key);
     if (!pending) {
-      pending = fetchAssetPrice(category, name, usdToInr, mfSchemeCode);
+      pending = fetchAssetPrice(category, name, usdToInr, mfSchemeCode).catch((err) => {
+        inFlight.delete(key);
+        throw err;
+      });
       inFlight.set(key, pending);
     }
     return pending;
@@ -168,16 +173,6 @@ export async function fetchAssetPrice(
 }
 
 export async function getUsdToInrRate(): Promise<number> {
-  try {
-    const exRes = await fetch("https://open.er-api.com/v6/latest/USD");
-    if (exRes.ok) {
-      const exData = await exRes.json();
-      if (exData?.rates?.INR) {
-        return exData.rates.INR;
-      }
-    }
-  } catch (e) {
-    console.warn("Failed to fetch exchange rate, using fallback 83.5:", e);
-  }
-  return 83.5;
+  const fx = await fetchLiveFxRates();
+  return fx.rates.INR ?? 85.5;
 }

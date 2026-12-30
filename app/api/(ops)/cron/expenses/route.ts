@@ -26,10 +26,8 @@ async function processUser(user: AdminUser, period: "weekly" | "monthly", daysLi
     return { sent: false, reason: "user unsubscribed from expense summary emails" };
   }
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const cutoffDate = new Date();
-  cutoffDate.setDate(today.getDate() - daysLimit);
+  const cutoffDate = new Date(`${todayDateStr}T00:00:00Z`);
+  cutoffDate.setUTCDate(cutoffDate.getUTCDate() - daysLimit);
   const cutoffStr = cutoffDate.toISOString().slice(0, 10);
 
   const allExpenses = await adminListExpenses(user.uid, cutoffStr);
@@ -55,7 +53,7 @@ async function processUser(user: AdminUser, period: "weekly" | "monthly", daysLi
   const topExpenses = [...periodExpenses].sort((a, b) => (b.amount || 0) - (a.amount || 0)).slice(0, 5);
 
   const periodTitle = expensesPeriodTitle(period);
-  const periodRange = `${cutoffStr} to ${today.toISOString().slice(0, 10)}`;
+  const periodRange = `${cutoffStr} to ${todayDateStr}`;
   const unsubscribeUrl = buildUnsubscribeUrl(user.uid, "expenses");
 
   const { subject, html } = buildExpensesEmail({

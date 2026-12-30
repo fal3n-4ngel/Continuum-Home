@@ -124,7 +124,7 @@ export const BalancesTab: React.FC = () => {
 
     const youOweSum = sharedSplits
       .filter((s) => s.status === "open")
-      .reduce((sum, s) => sum + s.friendShare, 0);
+      .reduce((sum, s) => sum + convertCurrency(s.friendShare, "₹", currency, fxRates), 0);
 
     return {
       owedItems: items,
@@ -474,11 +474,11 @@ export const BalancesTab: React.FC = () => {
                     <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0 pl-11 sm:pl-0">
                       <div className="text-left sm:text-right mr-1">
                         <div className={`font-mono text-sm font-bold ${isSettled ? "text-text-muted line-through" : "text-amber-800 dark:text-amber-300"}`}>
-                          {currency}{split.friendShare.toFixed(2)}
+                          {currency}{convertCurrency(split.friendShare, "₹", currency, fxRates).toFixed(2)}
                         </div>
                         {typeof split.totalAmount === "number" && split.totalAmount > split.friendShare && (
                           <div className="font-mono text-[10px] text-text-muted">
-                            of {currency}{split.totalAmount.toFixed(0)}
+                            of {currency}{convertCurrency(split.totalAmount, "₹", currency, fxRates).toFixed(0)}
                           </div>
                         )}
                       </div>

@@ -22,6 +22,9 @@ import {
   listSubscriptions,
   getPortfolio,
   getSettings,
+  validateExpenseEntry,
+  validateNewWatchlistItem,
+  validateWatchlistPatch,
 } from "@/lib/firebase";
 import { getMonthlyEquivalentCost } from "@/lib/finance";
 import { recordDomainEvent, DOMAIN_EVENTS } from "@/lib/domain-events";
@@ -218,12 +221,13 @@ async function executeTool(session: any, name: string, args: any) {
       }
       case "createExpense": {
         const resolvedDate = args.date || new Date().toISOString().slice(0, 10);
-        const result = await createExpense(session, { ...args, date: resolvedDate });
+        const validated = validateExpenseEntry({ ...args, date: resolvedDate });
+        const result = await createExpense(session, validated);
         if (result?.id) {
           recordAgentEvent(session, DOMAIN_EVENTS.EXPENSE_CREATED, result.id, {
-            title: args.title,
-            amount: args.amount,
-            category: args.category,
+            title: validated.title,
+            amount: validated.amount,
+            category: validated.category,
             date: resolvedDate,
           });
         }
@@ -264,19 +268,21 @@ async function executeTool(session: any, name: string, args: any) {
         };
       }
       case "addWatchlistItem": {
-        const result = await addWatchlistItem(session, args);
+        const validated = validateNewWatchlistItem(args);
+        const result = await addWatchlistItem(session, validated);
         if (result?.id) {
           recordAgentEvent(session, DOMAIN_EVENTS.WATCHLIST_ADDED, result.id, {
-            title: args.title,
-            type: args.type,
-            status: args.status,
+            title: validated.title,
+            type: validated.type,
+            status: validated.status,
           });
         }
         return result;
       }
       case "updateWatchlistItem": {
         const existing = await getWatchlistItem(session, args.id);
-        const result = await updateWatchlistItem(session, args.id, args);
+        const validatedPatch = validateWatchlistPatch(args);
+        const result = await updateWatchlistItem(session, args.id, validatedPatch);
         recordAgentEvent(session, DOMAIN_EVENTS.WATCHLIST_UPDATED, args.id, {
           fields: Object.keys(args).filter((k) => k !== "id"),
           title: existing?.title,

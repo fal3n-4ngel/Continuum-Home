@@ -7,6 +7,7 @@ import { useTheme, CardRadiusOption, CardShadowOption, HeadingFontOption } from 
 import { ThemeDefinition } from "@/lib/theme/themes";
 import { AUTHOR } from "@/lib/utils";
 import { ThemedSelect } from "@/components/ui/ThemedSelect";
+import { CURRENCY_OPTIONS } from "@/lib/finance/currency";
 
 export interface EmailSubscriptions {
   expenses: boolean;
@@ -40,13 +41,10 @@ const CARD_BODY = "flex flex-col gap-4 p-5 max-sm:p-4";
 const FIELD_LABEL = "mb-1.5 block text-[11px] font-semibold text-text-secondary uppercase font-mono tracking-[0.5px]";
 const SELECT_CLASS = "w-full rounded-xl border border-border-subtle bg-bg-card px-3.5 py-2 text-xs font-mono text-text-primary outline-none transition-all duration-200 focus:border-border-hover focus:shadow-focus shadow-2xs cursor-pointer";
 
-const CURRENCIES = [
-  { symbol: "₹", label: "INR (₹)" },
-  { symbol: "$", label: "USD ($)" },
-  { symbol: "€", label: "EUR (€)" },
-  { symbol: "£", label: "GBP (£)" },
-  { symbol: "¥", label: "JPY (¥)" },
-];
+const CURRENCIES = CURRENCY_OPTIONS.map((opt) => ({
+  symbol: opt.value,
+  label: `${opt.code} (${opt.value})`,
+}));
 
 const Toggle: React.FC<{ checked: boolean; onChange: () => void; label: string }> = ({ checked, onChange, label }) => (
   <label className="relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center">

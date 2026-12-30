@@ -107,4 +107,22 @@ describe("executeGroqChatWithTools & executeGroqJson", () => {
     const parsed = await executeGroqJson("return ok", "sys");
     expect(parsed).toEqual({ ok: true });
   });
+
+  it("bails immediately on non-retryable 4xx errors without falling back across models", async () => {
+    const fetchSpy = vi
+      .spyOn(global, "fetch")
+      .mockResolvedValueOnce(new Response(JSON.stringify({ error: { message: "bad request" } }), { status: 400 }));
+
+    await expect(
+      executeGroqChatWithTools({ messages: [{ role: "user", content: "hi" }], tools: [], executeTool: vi.fn() })
+    ).rejects.toThrow("bad request");
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+    fetchSpy.mockClear();
+    fetchSpy.mockResolvedValueOnce(
+      new Response(JSON.stringify({ error: { message: "unauthorized" } }), { status: 401 })
+    );
+    await expect(executeGroqJson("hi")).rejects.toThrow("unauthorized");
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
 });

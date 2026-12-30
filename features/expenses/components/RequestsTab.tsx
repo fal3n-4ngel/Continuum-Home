@@ -123,10 +123,11 @@ export const RequestsTab: React.FC = () => {
         }
       }
 
+      const displayShare = convertCurrency(split.friendShare, "₹", currency, fxRates).toFixed(2);
       setStatusMessage(
         logOnPay
-          ? `Paid ${currency}${split.friendShare.toFixed(2)}, logged to your ledger, and updated ${split.ownerName || split.ownerEmail}'s log.`
-          : `Marked ${currency}${split.friendShare.toFixed(2)} as paid and updated ${split.ownerName || split.ownerEmail}'s log.`
+          ? `Paid ${currency}${displayShare}, logged to your ledger, and updated ${split.ownerName || split.ownerEmail}'s log.`
+          : `Marked ${currency}${displayShare} as paid and updated ${split.ownerName || split.ownerEmail}'s log.`
       );
     } catch (err: any) {
       setStatusMessage(err?.message || "Failed to settle split.");
