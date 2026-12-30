@@ -1,6 +1,7 @@
 import React from "react";
 import { InvestmentAsset, InvestmentCategory } from "@/types";
-import { daysUntil } from "@/lib/finance";
+import { convertCurrency, daysUntil } from "@/lib/finance";
+import { useUiStore } from "@/lib/stores/ui-store";
 import { Trash2, Tag } from "lucide-react";
 
 interface AssetRowProps {
@@ -26,14 +27,17 @@ export const AssetRow: React.FC<AssetRowProps> = ({
   handleSellClick,
   deleteInvestment,
 }) => {
+  const fxRates = useUiStore((s) => s.fxRates);
+  const convInr = (val: number) => convertCurrency(val, "₹", currency, fxRates);
   const currentVal = asset.amount || 0;
-  const investedVal = asset.investedAmount || asset.amount || 0;
+  const investedVal = convInr(asset.investedAmount || 0) || currentVal;
   const assetProfit = currentVal - investedVal;
   const assetProfitPct = investedVal > 0 ? (assetProfit / investedVal) * 100 : 0;
   const isSip = asset.category === "sip";
-  const avgBuy = !isSip && asset.quantity && asset.quantity > 0 ? investedVal / asset.quantity : (asset.buyPrice || 0);
+  const avgBuy = !isSip && asset.quantity && asset.quantity > 0 ? investedVal / asset.quantity : convInr(asset.buyPrice || 0);
   const hasDayChange = !isSip && !!asset.quantity && asset.currentPrice != null && asset.previousClose != null;
-  const dayChange = hasDayChange ? asset.quantity! * (asset.currentPrice! - asset.previousClose!) : null;
+  const dayChange = hasDayChange ? convInr(asset.quantity! * (asset.currentPrice! - asset.previousClose!)) : null;
+  const convertedCurrentPrice = asset.currentPrice != null ? convInr(asset.currentPrice) : null;
   const dayChangePct = hasDayChange && asset.previousClose! > 0 ? ((asset.currentPrice! - asset.previousClose!) / asset.previousClose!) * 100 : null;
   const sipStartedLabel =
     asset.category === "sip" && asset.startDate
@@ -73,8 +77,8 @@ export const AssetRow: React.FC<AssetRowProps> = ({
       </td>
       <td className={`${LEDGER_TD} text-right font-mono font-semibold`}>
         <div>{currency}{currentVal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
-        {asset.currentPrice && (
-          <div className="text-[10px] text-text-muted mt-0.5">@{currency}{asset.currentPrice.toLocaleString(undefined, { maximumFractionDigits: 2 })}</div>
+        {asset.currentPrice && convertedCurrentPrice !== null && (
+          <div className="text-[10px] text-text-muted mt-0.5">@{currency}{convertedCurrentPrice.toLocaleString(undefined, { maximumFractionDigits: 2 })}</div>
         )}
       </td>
       <td className={`${LEDGER_TD} text-right font-semibold font-mono`} style={{ color: assetProfit >= 0 ? "#2e7d32" : "#b3666b" }}>

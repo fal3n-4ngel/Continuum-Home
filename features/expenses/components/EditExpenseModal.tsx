@@ -4,8 +4,9 @@ import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, m } from "framer-motion";
 import { Pencil, X, Loader2, Plus, Trash2 } from "lucide-react";
-import { Expense, ExpenseSplit, ExpenseType, Friend } from "@/types";
+import { CurrencySymbol, Expense, ExpenseSplit, ExpenseType, Friend } from "@/types";
 import { FriendPicker } from "@/features/friends";
+import { CurrencySelector } from "@/components/ui/CurrencySelector";
 
 interface EditExpenseModalProps {
   isOpen: boolean;
@@ -26,6 +27,7 @@ export const EditExpenseModal: React.FC<EditExpenseModalProps> = ({
 }) => {
   const [title, setTitle] = useState("");
   const [amount, setAmount] = useState("");
+  const [itemCurrency, setItemCurrency] = useState<CurrencySymbol>("₹");
   const [category, setCategory] = useState("");
   const [date, setDate] = useState("");
   const [notes, setNotes] = useState("");
@@ -39,6 +41,7 @@ export const EditExpenseModal: React.FC<EditExpenseModalProps> = ({
     if (expense) {
       setTitle(expense.title || "");
       setAmount(expense.amount ? String(expense.amount) : "");
+      setItemCurrency(expense.currency ?? (currency as CurrencySymbol));
       setCategory(expense.category || "");
       setDate(expense.date || "");
       setNotes(expense.notes || "");
@@ -95,6 +98,7 @@ export const EditExpenseModal: React.FC<EditExpenseModalProps> = ({
       await onSave(expense.id, {
         title: title.trim(),
         amount: parsedAmount,
+        currency: itemCurrency,
         category: category || "Other",
         date: date || undefined,
         notes: notes.trim() || undefined,
@@ -164,18 +168,27 @@ export const EditExpenseModal: React.FC<EditExpenseModalProps> = ({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label htmlFor="edit-expense-amount" className="mb-1 block text-[11px] font-medium text-text-muted">Amount ({currency})</label>
-              <input
-                id="edit-expense-amount"
-                type="number"
-                step="0.01"
-                min="0.01"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                placeholder="0.00"
-                className="w-full rounded-lg border border-border-subtle bg-bg-card px-3 py-2 text-[13px] text-text-primary outline-none transition-all focus:border-border-hover focus:shadow-focus"
-                required
-              />
+              <label htmlFor="edit-expense-amount" className="mb-1 block text-[11px] font-medium text-text-muted">Amount ({itemCurrency})</label>
+              <div className="flex items-center gap-1.5">
+                <CurrencySelector
+                  value={itemCurrency}
+                  onChange={(c) => setItemCurrency(c as CurrencySymbol)}
+                  compact
+                  ariaLabel="Edit Expense Currency"
+                  className="h-[36px] rounded-lg px-2"
+                />
+                <input
+                  id="edit-expense-amount"
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  placeholder="0.00"
+                  className="w-full min-w-0 rounded-lg border border-border-subtle bg-bg-card px-3 py-2 text-[13px] text-text-primary outline-none transition-all focus:border-border-hover focus:shadow-focus"
+                  required
+                />
+              </div>
             </div>
 
             <div>

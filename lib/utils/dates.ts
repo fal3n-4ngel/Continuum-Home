@@ -6,25 +6,87 @@ export function toLocalDateStr(d: Date): string {
   return `${y}-${m}-${day}`;
 }
 
-export function getNextFutureBillingDate(dateStr: string, cycle: string): string {
-  if (!dateStr) return "";
-  try {
-    const date = new Date(`${dateStr}T00:00:00`);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    if (Number.isNaN(date.getTime())) return dateStr;
-    while (date < today) {
-      if (cycle === "monthly") {
-        date.setMonth(date.getMonth() + 1);
-      } else if (cycle === "yearly") {
-        date.setFullYear(date.getFullYear() + 1);
-      } else if (cycle === "weekly") {
-        date.setDate(date.getDate() + 7);
-      } else {
-        break;
-      }
+export type BillingCycleLike = "weekly" | "monthly" | "quarterly" | "yearly" | "custom" | string;
+export type CustomIntervalUnitLike = "days" | "weeks" | "months" | "years" | null | undefined;
+
+function addMonthsClampedUtc(year: number, monthIndex0: number, day: number, monthsToAdd: number): string {
+  const d = new Date(Date.UTC(year, monthIndex0 + monthsToAdd, 1));
+  const lastDay = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+  const clampedDay = Math.min(day, lastDay);
+  const yStr = String(d.getUTCFullYear()).padStart(4, "0");
+  const mStr = String(d.getUTCMonth() + 1).padStart(2, "0");
+  const dStr = String(clampedDay).padStart(2, "0");
+  return `${yStr}-${mStr}-${dStr}`;
+}
+
+export function advanceBillingDate(
+  dateStr: string,
+  cycle: BillingCycleLike,
+  customIntervalValue?: number | null,
+  customIntervalUnit?: CustomIntervalUnitLike
+): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return dateStr;
+  const parts = dateStr.split("-").map(Number);
+  if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) return dateStr;
+  const [year, month, day] = parts as [number, number, number];
+
+  if (cycle === "weekly") {
+    const d = new Date(Date.UTC(year, month - 1, day + 7));
+    return d.toISOString().slice(0, 10);
+  }
+  if (cycle === "monthly") {
+    return addMonthsClampedUtc(year, month - 1, day, 1);
+  }
+  if (cycle === "quarterly") {
+    return addMonthsClampedUtc(year, month - 1, day, 3);
+  }
+  if (cycle === "yearly") {
+    return addMonthsClampedUtc(year, month - 1, day, 12);
+  }
+  if (cycle === "custom") {
+    const val = typeof customIntervalValue === "number" && Number.isFinite(customIntervalValue) && customIntervalValue >= 1
+      ? Math.floor(customIntervalValue)
+      : 1;
+    const unit = customIntervalUnit ?? "days";
+    if (unit === "days") {
+      const d = new Date(Date.UTC(year, month - 1, day + val));
+      return d.toISOString().slice(0, 10);
     }
-    return toLocalDateStr(date);
+    if (unit === "weeks") {
+      const d = new Date(Date.UTC(year, month - 1, day + val * 7));
+      return d.toISOString().slice(0, 10);
+    }
+    if (unit === "months") {
+      return addMonthsClampedUtc(year, month - 1, day, val);
+    }
+    if (unit === "years") {
+      return addMonthsClampedUtc(year, month - 1, day, val * 12);
+    }
+  }
+  return dateStr;
+}
+
+export function getNextFutureBillingDate(
+  dateStr: string,
+  cycle: BillingCycleLike,
+  customIntervalValue?: number | null,
+  customIntervalUnit?: CustomIntervalUnitLike
+): string {
+  if (!dateStr) return "";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return dateStr;
+  try {
+    const parsed = new Date(`${dateStr}T00:00:00`);
+    if (Number.isNaN(parsed.getTime())) return dateStr;
+    const todayStr = toLocalDateStr(new Date());
+    let cursor = dateStr;
+    let guard = 0;
+    while (cursor < todayStr && guard < 2000) {
+      const next = advanceBillingDate(cursor, cycle, customIntervalValue, customIntervalUnit);
+      if (next === cursor) break;
+      cursor = next;
+      guard++;
+    }
+    return cursor;
   } catch {
     return dateStr;
   }

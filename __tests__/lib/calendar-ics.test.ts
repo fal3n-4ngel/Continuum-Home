@@ -73,5 +73,41 @@ describe("ICS calendar feed builder", () => {
     expect(ics).toContain("UID:shared-owner_sub2@continuum-home");
     expect(ics).toContain("Share ₹99.67");
     expect(ics).toContain("END:VCALENDAR");
+
+    const customIcs = buildSubscriptionsIcs({
+      subscriptions: [
+        {
+          id: "sub-28d",
+          name: "Mobile Plan",
+          cost: 299,
+          billingCycle: "custom",
+          customIntervalValue: 28,
+          customIntervalUnit: "days",
+          nextBillingDate: "2026-12-01",
+          icon: null,
+          type: "expense",
+          createdAt: 1,
+        },
+      ],
+    });
+    expect(customIcs).toContain("RRULE:FREQ=DAILY;INTERVAL=28");
+    expect(customIcs).toContain("Billing Cycle: Every 28 days");
+
+    const allCyclesIcs = buildSubscriptionsIcs({
+      subscriptions: [
+        { id: "w", name: "Weekly", cost: 10, billingCycle: "weekly", nextBillingDate: "2026-12-01", icon: null, type: "expense", createdAt: 1 },
+        { id: "q", name: "Quarterly", cost: 100, billingCycle: "quarterly", nextBillingDate: "2026-12-01", icon: null, type: "expense", createdAt: 1 },
+        { id: "y", name: "Yearly", cost: 1000, billingCycle: "yearly", nextBillingDate: "2026-12-01", icon: null, type: "expense", createdAt: 1 },
+        { id: "cw", name: "Biweekly", cost: 50, billingCycle: "custom", customIntervalValue: 2, customIntervalUnit: "weeks", nextBillingDate: "2026-12-01", icon: null, type: "expense", createdAt: 1 },
+        { id: "cm", name: "Bimonthly", cost: 80, billingCycle: "custom", customIntervalValue: 2, customIntervalUnit: "months", nextBillingDate: "2026-12-01", icon: null, type: "expense", createdAt: 1 },
+        { id: "cy", name: "Biennial", cost: 500, billingCycle: "custom", customIntervalValue: 2, customIntervalUnit: "years", nextBillingDate: "2026-12-01", icon: null, type: "expense", createdAt: 1 },
+      ],
+    });
+    expect(allCyclesIcs).toContain("RRULE:FREQ=WEEKLY");
+    expect(allCyclesIcs).toContain("RRULE:FREQ=MONTHLY;INTERVAL=3");
+    expect(allCyclesIcs).toContain("RRULE:FREQ=YEARLY");
+    expect(allCyclesIcs).toContain("RRULE:FREQ=WEEKLY;INTERVAL=2");
+    expect(allCyclesIcs).toContain("RRULE:FREQ=MONTHLY;INTERVAL=2");
+    expect(allCyclesIcs).toContain("RRULE:FREQ=YEARLY;INTERVAL=2");
   });
 });

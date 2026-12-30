@@ -1,6 +1,8 @@
 import { useMemo } from "react";
 import { Expense, Subscription } from "@/types";
 import { resolvePayCycle, buildCycleHistory, toLocalDateStr } from "@/lib/utils";
+import { convertCurrency, getMonthlyEquivalentCost } from "@/lib/finance";
+import { useUiStore } from "@/lib/stores/ui-store";
 import { isFixedRecurringExpense, calculateCycleSpendProjection } from "../lib/financial-math";
 
 export interface PayCycleCalculation {
@@ -66,6 +68,9 @@ export function usePayCycleData({
   monthlySalary,
   additionalIncome,
 }: UsePayCycleDataOptions) {
+  const displayCurrency = useUiStore((s) => s.currency);
+  const fxRates = useUiStore((s) => s.fxRates);
+
   const cycleHistoryRaw = useMemo(
     () => buildCycleHistory(salaryDay, salaryLog, CYCLE_HISTORY_DEPTH),
     [salaryDay, salaryLog]
@@ -82,22 +87,31 @@ export function usePayCycleData({
     const elapsedDays = Math.min(totalDays, Math.max(1, Math.round((today.getTime() - start.getTime()) / 86400000) + 1));
     const remainingDays = Math.max(0, totalDays - elapsedDays);
 
+    const convExp = (e: { amount: number | null; currency?: string | null }) =>
+      convertCurrency(e.amount || 0, e.currency, displayCurrency, fxRates);
+
     const cycleExpensesSoFar = expenses.filter(
       (e) => e.type !== "income" && e.date && e.date >= startStr && e.date <= todayStr
     );
-    const spentSoFar = cycleExpensesSoFar.reduce((acc, e) => acc + (e.amount || 0), 0);
+    const spentSoFar = cycleExpensesSoFar.reduce((acc, e) => acc + convExp(e), 0);
     const fixedSpentSoFar = cycleExpensesSoFar
       .filter(isFixedRecurringExpense)
-      .reduce((acc, e) => acc + (e.amount || 0), 0);
+      .reduce((acc, e) => acc + convExp(e), 0);
     const variableSpentSoFar = Math.max(0, spentSoFar - fixedSpentSoFar);
 
     const subMonthlyCost = subscriptions
       .filter((sub) => sub.type !== "income")
-      .reduce((acc, sub) => {
-        let cost = sub.cost || 0;
-        if (sub.billingCycle === "yearly") cost = cost / 12;
-        return acc + cost;
-      }, 0);
+      .reduce(
+        (acc, sub) =>
+          acc +
+          getMonthlyEquivalentCost(
+            convertCurrency(sub.cost || 0, sub.currency, displayCurrency, fxRates),
+            sub.billingCycle,
+            sub.customIntervalValue,
+            sub.customIntervalUnit
+          ),
+        0
+      );
 
     const prevCycleExpenses = expenses.filter(
       (e) => e.type !== "income" && e.date && e.date >= prevStartStr && e.date <= prevEndStr
@@ -107,11 +121,11 @@ export function usePayCycleData({
     const prevSameDayEndStr = toLocalDateStr(prevSameDayEnd);
     const prevCycleSpendToSameDay = prevCycleExpenses
       .filter((e) => e.date! <= prevSameDayEndStr)
-      .reduce((acc, e) => acc + (e.amount || 0), 0);
-    const prevCycleTransactional = prevCycleExpenses.reduce((acc, e) => acc + (e.amount || 0), 0);
+      .reduce((acc, e) => acc + convExp(e), 0);
+    const prevCycleTransactional = prevCycleExpenses.reduce((acc, e) => acc + convExp(e), 0);
     const prevCycleFixed = prevCycleExpenses
       .filter(isFixedRecurringExpense)
-      .reduce((acc, e) => acc + (e.amount || 0), 0);
+      .reduce((acc, e) => acc + convExp(e), 0);
     const prevCycleVariable = Math.max(0, prevCycleTransactional - prevCycleFixed);
     const prevCycleSpend = prevCycleTransactional + Math.max(0, subMonthlyCost - prevCycleFixed);
 
@@ -129,7 +143,7 @@ export function usePayCycleData({
               e.date <= c.endStr &&
               !isFixedRecurringExpense(e)
           )
-          .reduce((acc, e) => acc + (e.amount || 0), 0)
+          .reduce((acc, e) => acc + convExp(e), 0)
       )
       .filter((v) => v > 0);
     const historicalVariableBaseline =
@@ -147,8 +161,9 @@ export function usePayCycleData({
       historicalVariableBaseline,
     });
 
-    const salaryThisCycle = loggedAmount ?? monthlySalary;
-    const totalIncome = salaryThisCycle + additionalIncome;
+    const salaryThisCycle = convertCurrency(loggedAmount ?? monthlySalary, "₹", displayCurrency, fxRates);
+    const convertedAdditional = convertCurrency(additionalIncome, "₹", displayCurrency, fxRates);
+    const totalIncome = salaryThisCycle + convertedAdditional;
     const expectedCashOnHand = totalIncome - spentSoFar;
     const expectedSavings = totalIncome - projectedTotalSpend;
     const savingsRate = totalIncome > 0 ? (expectedSavings / totalIncome) * 100 : 0;
@@ -158,7 +173,7 @@ export function usePayCycleData({
     const cycleCatBreakdown: Record<string, number> = {};
     cycleExpensesSoFar.forEach((e) => {
       const cat = e.category || "Uncategorized";
-      cycleCatBreakdown[cat] = (cycleCatBreakdown[cat] || 0) + (e.amount || 0);
+      cycleCatBreakdown[cat] = (cycleCatBreakdown[cat] || 0) + convExp(e);
     });
 
     return {
@@ -183,21 +198,23 @@ export function usePayCycleData({
       paceDeltaPct,
       cycleCatBreakdown: Object.fromEntries(Object.entries(cycleCatBreakdown).sort(([, a], [, b]) => b - a)) as Record<string, number>,
     };
-  }, [expenses, subscriptions, salaryDay, salaryLog, monthlySalary, additionalIncome, cycleHistoryRaw]);
+  }, [expenses, subscriptions, salaryDay, salaryLog, monthlySalary, additionalIncome, cycleHistoryRaw, displayCurrency, fxRates]);
 
   const cycleHistory = useMemo<CycleHistoryItem[]>(() => {
+    const convExp = (e: { amount: number | null; currency?: string | null }) =>
+      convertCurrency(e.amount || 0, e.currency, displayCurrency, fxRates);
     return cycleHistoryRaw
       .slice(1)
       .map((c) => {
         const cycleExpenses = expenses.filter(
           (e) => e.type !== "income" && e.date && e.date >= c.startStr && e.date <= c.endStr
         );
-        const transactional = cycleExpenses.reduce((acc, e) => acc + (e.amount || 0), 0);
+        const transactional = cycleExpenses.reduce((acc, e) => acc + convExp(e), 0);
         const fixedInCycle = cycleExpenses
           .filter(isFixedRecurringExpense)
-          .reduce((acc, e) => acc + (e.amount || 0), 0);
+          .reduce((acc, e) => acc + convExp(e), 0);
         const spend = transactional + Math.max(0, payCycle.subMonthlyCost - fixedInCycle);
-        const income = (c.loggedAmount ?? monthlySalary) + additionalIncome;
+        const income = convertCurrency((c.loggedAmount ?? monthlySalary) + additionalIncome, "₹", displayCurrency, fxRates);
         return {
           startStr: c.startStr,
           endStr: c.endStr,
@@ -209,7 +226,7 @@ export function usePayCycleData({
         };
       })
       .filter((c) => c.hasData);
-  }, [cycleHistoryRaw, expenses, monthlySalary, additionalIncome, payCycle.subMonthlyCost]);
+  }, [cycleHistoryRaw, expenses, monthlySalary, additionalIncome, payCycle.subMonthlyCost, displayCurrency, fxRates]);
 
   const cycleAverages = useMemo<CycleAverages | null>(() => {
     if (cycleHistory.length === 0) return null;

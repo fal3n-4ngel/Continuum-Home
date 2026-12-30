@@ -1,4 +1,5 @@
 import { Expense, InvestmentAsset, MediaType, Subscription, WatchlistItem } from "@/types";
+import { getAnnualEquivalentCost } from "@/lib/finance";
 
 export interface WrappedCustomContent {
   introQuote?: string;
@@ -68,9 +69,7 @@ export function isWrappedSeasonActive(now: Date = new Date()): boolean {
 }
 
 function annualizeSubscriptionCost(sub: Subscription): number {
-  const cost = Number(sub.cost) || 0;
-  if (sub.billingCycle === "yearly") return cost;
-  return cost * 12;
+  return getAnnualEquivalentCost(Number(sub.cost) || 0, sub.billingCycle, sub.customIntervalValue, sub.customIntervalUnit);
 }
 
 function sortByRatingAndRecency(items: WatchlistItem[]): WatchlistItem[] {

@@ -5,6 +5,7 @@ import { Inbox, UserPlus, CheckCircle2, X, RefreshCw, Loader2, ArrowUpRight } fr
 import { useExpensesStore } from "@/lib/stores/expenses-store";
 import { useFriendsStore } from "@/lib/stores/friends-store";
 import { useUiStore } from "@/lib/stores/ui-store";
+import { convertCurrency } from "@/lib/finance";
 import { useAuthStore } from "@/lib/stores/auth-store";
 import { getAuthHeaders } from "@/lib/utils";
 import type { FriendRequest, SharedSplit } from "@/types";
@@ -16,7 +17,7 @@ const BTN_SECONDARY = "cursor-pointer rounded-md border border-border-subtle bg-
 
 export const RequestsTab: React.FC = () => {
   const { user } = useAuthStore();
-  const { currency } = useUiStore();
+  const { currency, fxRates } = useUiStore();
   const {
     sharedSplits,
     setSharedSplits,
@@ -227,13 +228,13 @@ export const RequestsTab: React.FC = () => {
                       )}
                     </div>
                     <p className="mt-0.5 truncate text-xs text-text-secondary">
-                      From {split.ownerName || split.ownerEmail} • {split.date || "No date"} • Total {currency}{split.totalAmount.toFixed(2)}
+                      From {split.ownerName || split.ownerEmail} • {split.date || "No date"} • Total {currency}{convertCurrency(split.totalAmount, "₹", currency, fxRates).toFixed(2)}
                     </p>
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
                     <span className="font-mono text-sm font-semibold text-amber-400 mr-1">
-                      {currency}{split.friendShare.toFixed(2)}
+                      {currency}{convertCurrency(split.friendShare, "₹", currency, fxRates).toFixed(2)}
                     </span>
                     {!senderInFriends && (
                       <button

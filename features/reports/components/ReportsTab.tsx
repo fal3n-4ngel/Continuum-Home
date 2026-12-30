@@ -14,6 +14,7 @@ import {
   ScanSearch
 } from "lucide-react";
 import { ThemedSelect } from "@/components/ui/ThemedSelect";
+import { CurrencySelector } from "@/components/ui/CurrencySelector";
 
 interface SalaryLogEntry {
   date: string;
@@ -32,6 +33,7 @@ interface ReportsTabProps {
   watchlist: WatchlistItem[];
   investments: InvestmentAsset[];
   currency: string;
+  setCurrency?: (c: string) => void;
   salaryDay: number;
   salaryLog: Record<string, SalaryLogEntry>;
   isProUser: boolean;
@@ -618,6 +620,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
   watchlist,
   investments = [],
   currency,
+  setCurrency,
   salaryDay,
   salaryLog,
   isProUser,
@@ -640,9 +643,12 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
             Filter, verify, and export your personal finance and media records into standard CSV format.
           </p>
         </div>
-        <div className="flex items-center gap-1.5 text-[10px] font-semibold text-text-secondary tracking-[0.4px] uppercase bg-bg-card border border-border-subtle px-3 py-1 rounded-full">
-          <Clock className="h-3 w-3" />
-          <span>Generated {new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span>
+        <div className="flex flex-wrap items-center gap-2">
+          {setCurrency && <CurrencySelector value={currency} onChange={setCurrency} />}
+          <div className="flex items-center gap-1.5 text-[10px] font-semibold text-text-secondary tracking-[0.4px] uppercase bg-bg-card border border-border-subtle px-3 py-1 rounded-full">
+            <Clock className="h-3 w-3" />
+            <span>Generated {new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span>
+          </div>
         </div>
       </div>
 

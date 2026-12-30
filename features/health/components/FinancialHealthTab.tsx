@@ -19,12 +19,14 @@ import {
   HeartPulse,
 } from "lucide-react";
 import { InvestmentAsset } from "@/types";
-import { getEffectiveAmount } from "@/lib/finance";
+import { convertCurrency, getEffectiveAmount } from "@/lib/finance";
+import { useUiStore } from "@/lib/stores/ui-store";
 import { HealthAnalyticsReport } from "@/lib/firebase";
 import { toLocalDateStr } from "@/lib/utils/dates";
 import { safeLocalStorage } from "@/lib/utils/storage";
 import { HistoricalAnalyticsView } from "./HistoricalAnalyticsView";
 import { calculateDailyAndWeeklyLimits, isFixedRecurringExpense } from "../lib/financial-math";
+import { CurrencySelector } from "@/components/ui/CurrencySelector";
 
 interface PayCycle {
   startStr: string;
@@ -69,6 +71,7 @@ interface CycleAverages {
 
 interface FinancialHealthTabProps {
   currency: string;
+  setCurrency?: (c: string) => void;
   expenses?: Array<{
     id?: string;
     amount: number | null;
@@ -480,6 +483,7 @@ const AiHealthAnalytics: React.FC<AiHealthAnalyticsProps> = ({
 
 export const FinancialHealthTab: React.FC<FinancialHealthTabProps> = ({
   currency,
+  setCurrency,
   expenses = [],
   investments,
   showInvestmentsTab,
@@ -557,11 +561,12 @@ export const FinancialHealthTab: React.FC<FinancialHealthTabProps> = ({
     setIsEditingReconciliation(false);
   }, [payCycle.startStr, savedReconciliation]);
 
+  const fxRates = useUiStore((s) => s.fxRates);
   const safeInvestments = Array.isArray(investments) ? investments : [];
-  const portfolioValue = safeInvestments.reduce((acc, a) => acc + getEffectiveAmount(a), 0);
+  const portfolioValue = safeInvestments.reduce((acc, a) => acc + convertCurrency(getEffectiveAmount(a), "₹", currency, fxRates), 0);
 
   const accessibleReserve = safeInvestments.reduce(
-    (acc, a) => acc + getEffectiveAmount(a) * (LIQUIDITY_WEIGHTS[a.category] ?? DEFAULT_LIQUIDITY_WEIGHT),
+    (acc, a) => acc + convertCurrency(getEffectiveAmount(a), "₹", currency, fxRates) * (LIQUIDITY_WEIGHTS[a.category] ?? DEFAULT_LIQUIDITY_WEIGHT),
     0
   );
 
@@ -998,6 +1003,7 @@ export const FinancialHealthTab: React.FC<FinancialHealthTabProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <h1 className="hidden md:block font-serif text-2xl font-bold tracking-tight text-text-primary">Financial Health</h1>
         <div className="flex flex-wrap items-center gap-2 max-md:w-full">
+          {setCurrency && <CurrencySelector value={currency} onChange={setCurrency} />}
           <div className="flex items-center gap-0.5 rounded-full bg-bg-secondary/75 p-1 border border-border-subtle max-md:w-full">
             <button
               type="button"

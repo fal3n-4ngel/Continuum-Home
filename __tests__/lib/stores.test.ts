@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { useAuthStore } from "@/lib/stores/auth-store";
 import { useFriendsStore } from "@/lib/stores/friends-store";
 import { useUiStore } from "@/lib/stores/ui-store";
@@ -40,9 +40,25 @@ describe("Zustand stores", () => {
     expect(useFriendsStore.getState().friendRequests).toHaveLength(1);
   });
 
-  it("manages useUiStore tabs, currency, and confirm dialog", () => {
+  it("manages useUiStore tabs, currency, and confirm dialog", async () => {
     const s = useUiStore.getState();
-    s.setCurrency("$");
+    const persisted: string[] = [];
+    s.registerCurrencyPersister((sym) => persisted.push(sym));
+    s.setCurrency("AED");
+    expect(useUiStore.getState().currency).toBe("AED");
+    expect(persisted).toEqual(["AED"]);
+    s.syncCurrencyFromServer("USD");
+    expect(useUiStore.getState().currency).toBe("$");
+    expect(persisted).toEqual(["AED"]);
+    s.registerCurrencyPersister(null);
+
+    vi.spyOn(global, "fetch").mockResolvedValueOnce(
+      new Response(JSON.stringify({ rates: { USD: 1, INR: 86, AED: 3.6725 }, live: true }), { status: 200 })
+    );
+    await s.fetchFxRates();
+    expect(useUiStore.getState().fxRates.INR).toBe(86);
+    expect(useUiStore.getState().fxLive).toBe(true);
+    vi.restoreAllMocks();
     s.setExpenseTab("splits");
     s.setActiveChart("trend");
     s.setActiveTab("investments");

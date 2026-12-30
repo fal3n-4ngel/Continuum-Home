@@ -1,12 +1,21 @@
 import React from "react";
 import { Calendar } from "lucide-react";
-import { FamilyMember, SharedSubscription, Subscription } from "@/types";
+import { BillingCycle, CurrencySymbol, CustomIntervalUnit, FamilyMember, SharedSubscription, Subscription } from "@/types";
 import { FriendPicker } from "@/features/friends";
-import { getOwnerSubscriptionCost, getSubLogoUrl } from "@/lib/finance";
+import {
+  convertCurrency,
+  formatBillingCycleLabel,
+  getAnnualEquivalentCost,
+  getMonthlyEquivalentCost,
+  getOwnerSubscriptionCost,
+  getSubLogoUrl,
+} from "@/lib/finance";
 import { isValidEmail } from "@/lib/firebase/validate";
 import { useExpensesStore } from "@/lib/stores/expenses-store";
+import { useUiStore } from "@/lib/stores/ui-store";
 import { CalendarSyncModal } from "@/components/modals/CalendarSyncModal";
 import { ThemedSelect } from "@/components/ui/ThemedSelect";
+import { CurrencySelector } from "@/components/ui/CurrencySelector";
 
 const DEFAULT_SUB_CATEGORIES = [
   "Subscriptions",
@@ -21,18 +30,93 @@ const DEFAULT_SUB_CATEGORIES = [
   "Other",
 ];
 
+const CUSTOM_DAY_PRESETS = [7, 14, 28, 56, 84, 365] as const;
+
+interface CustomIntervalPickerProps {
+  value: string;
+  unit: CustomIntervalUnit;
+  onValueChange: (val: string) => void;
+  onUnitChange: (unit: CustomIntervalUnit) => void;
+  label?: string;
+  className?: string;
+  ariaPrefix?: string;
+}
+
+const CustomIntervalPicker: React.FC<CustomIntervalPickerProps> = ({
+  value,
+  unit,
+  onValueChange,
+  onUnitChange,
+  label = "Repeat every",
+  className = "",
+  ariaPrefix = "Custom billing",
+}) => (
+  <div className={`flex flex-wrap items-center gap-2 rounded-lg border border-border-subtle bg-bg-secondary/60 px-3 py-2 text-xs text-text-secondary ${className}`}>
+    <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.6px]">{label}</span>
+    <input
+      type="number"
+      min={1}
+      max={3650}
+      step={1}
+      value={value}
+      onChange={(e) => onValueChange(e.target.value)}
+      required
+      aria-label={`${ariaPrefix} interval`}
+      className="rounded-xl border border-border-subtle bg-bg-card px-3 py-1 text-xs text-text-primary outline-none transition-all duration-200 focus:border-border-hover focus:shadow-focus w-20"
+    />
+    <ThemedSelect
+      value={unit}
+      onChange={(val) => onUnitChange(val as CustomIntervalUnit)}
+      ariaLabel={`${ariaPrefix} unit`}
+      className="h-8 text-xs bg-bg-card"
+      options={[
+        { value: "days", label: "Days" },
+        { value: "weeks", label: "Weeks" },
+        { value: "months", label: "Months" },
+        { value: "years", label: "Years" },
+      ]}
+    />
+    <div className="flex flex-wrap items-center gap-1 sm:ml-auto">
+      {CUSTOM_DAY_PRESETS.map((days) => (
+        <button
+          key={days}
+          type="button"
+          onClick={() => {
+            onValueChange(String(days));
+            onUnitChange("days");
+          }}
+          className={`cursor-pointer rounded-md border px-2 py-0.5 font-mono text-[10px] font-semibold transition-colors ${
+            unit === "days" && value === String(days)
+              ? "border-text-primary bg-text-primary text-bg-primary"
+              : "border-border-subtle bg-bg-card text-text-secondary hover:border-border-hover hover:text-text-primary"
+          }`}
+        >
+          {days}d
+        </button>
+      ))}
+    </div>
+  </div>
+);
+
 interface SubscriptionsTabProps {
   subscriptions: Subscription[];
   sharedSubscriptions?: SharedSubscription[];
   currency: string;
+  setCurrency?: (c: string) => void;
   subName: string;
   setSubName: (s: string) => void;
   subIcon: string;
   setSubIcon: (s: string) => void;
   subCost: string;
   setSubCost: (s: string) => void;
-  subCycle: "monthly" | "yearly";
-  setSubCycle: (c: "monthly" | "yearly") => void;
+  subCurrency?: CurrencySymbol | null;
+  setSubCurrency?: (c: CurrencySymbol | null) => void;
+  subCycle: BillingCycle;
+  setSubCycle: (c: BillingCycle) => void;
+  subCustomIntervalValue?: string;
+  setSubCustomIntervalValue?: (v: string) => void;
+  subCustomIntervalUnit?: CustomIntervalUnit;
+  setSubCustomIntervalUnit?: (u: CustomIntervalUnit) => void;
   subNextDate: string;
   setSubNextDate: (s: string) => void;
   subType?: "expense" | "income";
@@ -260,14 +344,21 @@ export const SubscriptionsTab: React.FC<SubscriptionsTabProps> = ({
   subscriptions,
   sharedSubscriptions = [],
   currency,
+  setCurrency,
   subName,
   setSubName,
   subIcon,
   setSubIcon,
   subCost,
   setSubCost,
+  subCurrency,
+  setSubCurrency,
   subCycle,
   setSubCycle,
+  subCustomIntervalValue = "28",
+  setSubCustomIntervalValue,
+  subCustomIntervalUnit = "days",
+  setSubCustomIntervalUnit,
   subNextDate,
   setSubNextDate,
   subType = "expense",
@@ -303,14 +394,17 @@ export const SubscriptionsTab: React.FC<SubscriptionsTabProps> = ({
   const [loggedSharedIds, setLoggedSharedIds] = React.useState<Record<string, boolean>>({});
   const [loggingSharedId, setLoggingSharedId] = React.useState<string | null>(null);
   const [subSearch, setSubSearch] = React.useState("");
-  const [subFilter, setSubFilter] = React.useState<"all" | "monthly" | "yearly" | "due">("all");
+  const [subFilter, setSubFilter] = React.useState<"all" | "monthly" | "yearly" | "custom" | "due">("all");
   const [editingIconId, setEditingIconId] = React.useState<string | null>(null);
   const [iconDraft, setIconDraft] = React.useState("");
   const [editingSubId, setEditingSubId] = React.useState<string | null>(null);
   const [editDraft, setEditDraft] = React.useState<{
     name: string;
     cost: string;
-    billingCycle: "monthly" | "yearly";
+    currency: CurrencySymbol;
+    billingCycle: BillingCycle;
+    customIntervalValue: string;
+    customIntervalUnit: CustomIntervalUnit;
     nextBillingDate: string;
     type: "expense" | "income";
     category: string;
@@ -321,7 +415,10 @@ export const SubscriptionsTab: React.FC<SubscriptionsTabProps> = ({
   }>({
     name: "",
     cost: "",
+    currency: "₹",
     billingCycle: "monthly",
+    customIntervalValue: "28",
+    customIntervalUnit: "days",
     nextBillingDate: "",
     type: "expense",
     category: "",
@@ -332,6 +429,7 @@ export const SubscriptionsTab: React.FC<SubscriptionsTabProps> = ({
   });
   const expenses = useExpensesStore((s) => s.expenses);
   const customCategories = useExpensesStore((s) => s.customCategories);
+  const fxRates = useUiStore((s) => s.fxRates);
 
   const categoryOptions = React.useMemo(() => {
     const set = new Set<string>(DEFAULT_SUB_CATEGORIES);
@@ -361,7 +459,10 @@ export const SubscriptionsTab: React.FC<SubscriptionsTabProps> = ({
     setEditDraft({
       name: sub.name,
       cost: String(sub.cost),
+      currency: sub.currency ?? (currency as CurrencySymbol),
       billingCycle: sub.billingCycle,
+      customIntervalValue: String(sub.customIntervalValue ?? 28),
+      customIntervalUnit: sub.customIntervalUnit ?? "days",
       nextBillingDate: sub.nextBillingDate,
       type: sub.type === "income" ? "income" : "expense",
       category: sub.category || "",
@@ -377,10 +478,17 @@ export const SubscriptionsTab: React.FC<SubscriptionsTabProps> = ({
     if (!updateSubscription) return;
     const parsedCost = Number.parseFloat(editDraft.cost);
     if (!editDraft.name.trim() || Number.isNaN(parsedCost) || parsedCost < 0) return;
+    const parsedInterval = editDraft.billingCycle === "custom" ? Number.parseInt(editDraft.customIntervalValue, 10) : null;
+    if (editDraft.billingCycle === "custom" && (parsedInterval === null || Number.isNaN(parsedInterval) || parsedInterval < 1 || parsedInterval > 3650)) {
+      return;
+    }
     updateSubscription(id, {
       name: editDraft.name.trim(),
       cost: parsedCost,
+      currency: editDraft.currency,
       billingCycle: editDraft.billingCycle,
+      customIntervalValue: editDraft.billingCycle === "custom" ? parsedInterval : null,
+      customIntervalUnit: editDraft.billingCycle === "custom" ? editDraft.customIntervalUnit : null,
       nextBillingDate: editDraft.nextBillingDate,
       type: editDraft.type,
       category: editDraft.category || null,
@@ -393,12 +501,12 @@ export const SubscriptionsTab: React.FC<SubscriptionsTabProps> = ({
   };
 
   const monthlyBurn = subscriptions.filter((s) => s.type !== "income").reduce((acc, sub) => {
-    const ownerCost = getOwnerSubscriptionCost(sub);
-    return acc + (sub.billingCycle === "yearly" ? ownerCost / 12 : ownerCost);
+    const ownerCost = convertCurrency(getOwnerSubscriptionCost(sub), sub.currency, currency, fxRates);
+    return acc + getMonthlyEquivalentCost(ownerCost, sub.billingCycle, sub.customIntervalValue, sub.customIntervalUnit);
   }, 0);
   const yearlyTotal = subscriptions.filter((s) => s.type !== "income").reduce((acc, sub) => {
-    const ownerCost = getOwnerSubscriptionCost(sub);
-    return acc + (sub.billingCycle === "yearly" ? ownerCost : ownerCost * 12);
+    const ownerCost = convertCurrency(getOwnerSubscriptionCost(sub), sub.currency, currency, fxRates);
+    return acc + getAnnualEquivalentCost(ownerCost, sub.billingCycle, sub.customIntervalValue, sub.customIntervalUnit);
   }, 0);
   const nextSub = subscriptions.length > 0
     ? subscriptions.slice().sort((a, b) => new Date(a.nextBillingDate).getTime() - new Date(b.nextBillingDate).getTime())[0]
@@ -407,7 +515,10 @@ export const SubscriptionsTab: React.FC<SubscriptionsTabProps> = ({
 
   return (
     <div className="flex flex-col gap-5 animate-[fadeIn_0.4s_cubic-bezier(0.16,1,0.3,1)_forwards]">
-      <h1 className="hidden md:block font-serif text-2xl font-bold tracking-tight text-text-primary">Active Subscriptions</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="hidden md:block font-serif text-2xl font-bold tracking-tight text-text-primary">Active Subscriptions</h1>
+        {setCurrency && <CurrencySelector value={currency} onChange={setCurrency} />}
+      </div>
       <div className="rounded-card border border-border-subtle bg-bg-card p-4 md:p-5 shadow-subtle">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
@@ -473,18 +584,32 @@ export const SubscriptionsTab: React.FC<SubscriptionsTabProps> = ({
           </div>
           <div className="col-span-1 md:col-span-1 flex flex-col gap-1.5">
             <span className="text-[10px] font-semibold text-text-secondary uppercase md:hidden">Amount</span>
-            <input type="number" placeholder={`Amount (${currency})`} value={subCost} onChange={(e) => setSubCost(e.target.value)} required step="0.01" className={`${INPUT_CLASS} w-full`} />
+            <div className="flex items-center gap-1">
+              {setSubCurrency && (
+                <CurrencySelector
+                  value={subCurrency ?? currency}
+                  onChange={(c) => setSubCurrency(c as CurrencySymbol)}
+                  compact
+                  ariaLabel="Subscription Currency"
+                  className="h-[38px] rounded-xl px-2"
+                />
+              )}
+              <input type="number" placeholder={`Amount (${subCurrency ?? currency})`} value={subCost} onChange={(e) => setSubCost(e.target.value)} required step="0.01" className={`${INPUT_CLASS} w-full min-w-0`} />
+            </div>
           </div>
           <div className="col-span-1 md:col-span-1 flex flex-col gap-1.5">
             <span className="text-[10px] font-semibold text-text-secondary uppercase md:hidden">Cycle</span>
             <ThemedSelect
               value={subCycle}
-              onChange={(val) => setSubCycle(val as "monthly" | "yearly")}
+              onChange={(val) => setSubCycle(val as BillingCycle)}
               ariaLabel="Billing Cycle"
               className="w-full h-[38px] text-[13px] bg-bg-card"
               options={[
                 { value: "monthly", label: "Monthly" },
                 { value: "yearly", label: "Yearly" },
+                { value: "weekly", label: "Weekly" },
+                { value: "quarterly", label: "Quarterly" },
+                { value: "custom", label: "Custom" },
               ]}
             />
           </div>
@@ -495,6 +620,15 @@ export const SubscriptionsTab: React.FC<SubscriptionsTabProps> = ({
           <button type="submit" disabled={isAddingSub} className={`${BTN_PRIMARY} col-span-2 md:col-span-1 whitespace-nowrap w-full`}>
             {isAddingSub ? "Adding..." : "+ Add"}
           </button>
+          {subCycle === "custom" && setSubCustomIntervalValue && setSubCustomIntervalUnit && (
+            <CustomIntervalPicker
+              value={subCustomIntervalValue}
+              unit={subCustomIntervalUnit}
+              onValueChange={setSubCustomIntervalValue}
+              onUnitChange={setSubCustomIntervalUnit}
+              className="col-span-2 md:col-span-6"
+            />
+          )}
           {(setSubType || setSubAutoPost || setSubCategory) && (
             <div className="col-span-2 md:col-span-6 mt-1 flex flex-wrap items-center gap-3 text-xs text-text-secondary">
               {setSubType && (
@@ -586,6 +720,7 @@ export const SubscriptionsTab: React.FC<SubscriptionsTabProps> = ({
                       { id: "all", label: "All" },
                       { id: "monthly", label: "Monthly" },
                       { id: "yearly", label: "Yearly" },
+                      { id: "custom", label: "Custom" },
                       { id: "due", label: "Due Soon" },
                     ] as const
                   ).map((f) => (
@@ -619,6 +754,7 @@ export const SubscriptionsTab: React.FC<SubscriptionsTabProps> = ({
                 if (subSearch.trim() && !sub.name.toLowerCase().includes(subSearch.trim().toLowerCase())) return false;
                 if (subFilter === "monthly" && sub.billingCycle !== "monthly") return false;
                 if (subFilter === "yearly" && sub.billingCycle !== "yearly") return false;
+                if (subFilter === "custom" && (sub.billingCycle === "monthly" || sub.billingCycle === "yearly")) return false;
                 if (subFilter === "due") {
                   const daysUntil = Math.ceil((new Date(sub.nextBillingDate).getTime() - now) / 86400000);
                   if (daysUntil > 7) return false;
@@ -652,24 +788,36 @@ export const SubscriptionsTab: React.FC<SubscriptionsTabProps> = ({
                         required
                         className={`${INPUT_CLASS} col-span-2 sm:col-span-1 py-1.5 text-xs`}
                       />
-                      <input
-                        type="number"
-                        step="0.01"
-                        min="0"
-                        value={editDraft.cost}
-                        onChange={(e) => setEditDraft((prev) => ({ ...prev, cost: e.target.value }))}
-                        placeholder={`Amount (${currency})`}
-                        required
-                        className={`${INPUT_CLASS} py-1.5 text-xs`}
-                      />
+                      <div className="flex items-center gap-1">
+                        <CurrencySelector
+                          value={editDraft.currency}
+                          onChange={(c) => setEditDraft((prev) => ({ ...prev, currency: c as CurrencySymbol }))}
+                          compact
+                          ariaLabel="Edit Subscription Currency"
+                          className="h-8 rounded-xl px-2"
+                        />
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          value={editDraft.cost}
+                          onChange={(e) => setEditDraft((prev) => ({ ...prev, cost: e.target.value }))}
+                          placeholder={`Amount (${editDraft.currency})`}
+                          required
+                          className={`${INPUT_CLASS} py-1.5 text-xs w-full min-w-0`}
+                        />
+                      </div>
                       <ThemedSelect
                         value={editDraft.billingCycle}
-                        onChange={(val) => setEditDraft((prev) => ({ ...prev, billingCycle: val as "monthly" | "yearly" }))}
+                        onChange={(val) => setEditDraft((prev) => ({ ...prev, billingCycle: val as BillingCycle }))}
                         ariaLabel="Edit Billing Cycle"
                         className="h-8 text-xs bg-bg-card"
                         options={[
                           { value: "monthly", label: "Monthly" },
                           { value: "yearly", label: "Yearly" },
+                          { value: "weekly", label: "Weekly" },
+                          { value: "quarterly", label: "Quarterly" },
+                          { value: "custom", label: "Custom" },
                         ]}
                       />
                       <input
@@ -681,6 +829,16 @@ export const SubscriptionsTab: React.FC<SubscriptionsTabProps> = ({
                         className={`${INPUT_CLASS} py-1.5 text-xs`}
                       />
                     </div>
+                    {editDraft.billingCycle === "custom" && (
+                      <CustomIntervalPicker
+                        value={editDraft.customIntervalValue}
+                        unit={editDraft.customIntervalUnit}
+                        onValueChange={(val) => setEditDraft((prev) => ({ ...prev, customIntervalValue: val }))}
+                        onUnitChange={(unit) => setEditDraft((prev) => ({ ...prev, customIntervalUnit: unit }))}
+                        label="Every"
+                        ariaPrefix="Edit custom billing"
+                      />
+                    )}
                     <div className="flex flex-wrap items-center justify-between gap-2.5">
                       <div className="flex flex-wrap items-center gap-2.5 text-xs text-text-secondary">
                         <ThemedSelect
@@ -882,15 +1040,30 @@ export const SubscriptionsTab: React.FC<SubscriptionsTabProps> = ({
                     </div>
                   </div>
                   <div className="flex items-center justify-between gap-3 border-t border-border-subtle/60 pt-2.5 sm:border-t-0 sm:pt-0 sm:justify-end sm:shrink-0">
-                    <div className="text-left sm:text-right">
-                      <p className="text-[13px] font-bold">{currency}{sub.cost.toFixed(2)}</p>
-                      <p className="font-mono text-[10px] tracking-[0.4px] text-text-muted uppercase">{sub.billingCycle}</p>
-                      {sub.isFamilyPlan && sub.familyMembers && sub.familyMembers.length > 0 && sub.type !== "income" && (
-                        <p className="mt-0.5 font-mono text-[10px] text-text-secondary">
-                          Yours: {currency}{getOwnerSubscriptionCost(sub).toFixed(2)}
-                        </p>
-                      )}
-                    </div>
+                    {(() => {
+                      const nativeCurrency = sub.currency || "₹";
+                      const isForeign = nativeCurrency !== currency;
+                      const displayCost = convertCurrency(sub.cost, nativeCurrency, currency, fxRates);
+                      const ownerDisplayCost = convertCurrency(getOwnerSubscriptionCost(sub), nativeCurrency, currency, fxRates);
+                      return (
+                        <div className="text-left sm:text-right">
+                          <p className="text-[13px] font-bold">{currency}{displayCost.toFixed(2)}</p>
+                          {isForeign && (
+                            <p className="font-mono text-[9.5px] text-text-muted">
+                              {nativeCurrency}{sub.cost.toFixed(2)}
+                            </p>
+                          )}
+                          <p className="font-mono text-[10px] tracking-[0.4px] text-text-muted uppercase">
+                            {formatBillingCycleLabel(sub.billingCycle, sub.customIntervalValue, sub.customIntervalUnit)}
+                          </p>
+                          {sub.isFamilyPlan && sub.familyMembers && sub.familyMembers.length > 0 && sub.type !== "income" && (
+                            <p className="mt-0.5 font-mono text-[10px] text-text-secondary">
+                              Yours: {currency}{ownerDisplayCost.toFixed(2)}
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })()}
                     <div className="flex items-center gap-2">
                       {updateSubscription && (
                         <button
@@ -967,14 +1140,16 @@ export const SubscriptionsTab: React.FC<SubscriptionsTabProps> = ({
                             )}
                           </div>
                           <p className={`mt-0.5 text-[11px] ${isDueSoon && !isPaid ? "font-semibold text-[#b3666b]" : "text-text-muted"}`}>
-                            {isDueSoon ? `⚡ Due in ${daysUntil}d` : `Next: ${shared.nextBillingDate}`} · Total {currency}{shared.totalCost.toFixed(0)} / {shared.totalMembers}
+                            {isDueSoon ? `⚡ Due in ${daysUntil}d` : `Next: ${shared.nextBillingDate}`} · Total {currency}{convertCurrency(shared.totalCost, shared.currency, currency, fxRates).toFixed(0)} / {shared.totalMembers}
                           </p>
                         </div>
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
                         <div className="text-right mr-1">
-                          <p className="text-[13px] font-bold text-text-primary">{currency}{shared.memberShare.toFixed(2)}</p>
-                          <p className="font-mono text-[10px] tracking-[0.4px] text-text-muted uppercase">Your {shared.billingCycle} share</p>
+                          <p className="text-[13px] font-bold text-text-primary">{currency}{convertCurrency(shared.memberShare, shared.currency, currency, fxRates).toFixed(2)}</p>
+                          <p className="font-mono text-[10px] tracking-[0.4px] text-text-muted uppercase">
+                            Your {formatBillingCycleLabel(shared.billingCycle, shared.customIntervalValue, shared.customIntervalUnit).toLowerCase()} share
+                          </p>
                         </div>
                         {toggleSharedSubscriptionPaid && (
                           <button
@@ -1033,8 +1208,8 @@ export const SubscriptionsTab: React.FC<SubscriptionsTabProps> = ({
         {subscriptions.length > 0 && (() => {
           const COLORS = ["#b3666b", "#e39282", "#6366f1", "#f59e0b", "#10b981", "#3b82f6", "#8b5cf6", "#14b8a6"];
           const monthlyAmounts = subscriptions.map((s) => {
-            const ownerCost = getOwnerSubscriptionCost(s);
-            return s.billingCycle === "yearly" ? ownerCost / 12 : ownerCost;
+            const ownerCost = convertCurrency(getOwnerSubscriptionCost(s), s.currency, currency, fxRates);
+            return getMonthlyEquivalentCost(ownerCost, s.billingCycle, s.customIntervalValue, s.customIntervalUnit);
           });
           const totalMonthly = monthlyAmounts.reduce((a, b) => a + b, 0);
           const r = 72, cx = 100, cy = 100, strokeW = 20;

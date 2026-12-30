@@ -153,6 +153,18 @@ describe("getNextFutureBillingDate", () => {
   it("returns original string when date is invalid", () => {
     expect(getNextFutureBillingDate("not-a-date", "monthly")).toBe("not-a-date");
   });
+
+  it("advances past dates into the future for standard and custom cycles", () => {
+    const today = new Date().toISOString().slice(0, 10);
+    expect(getNextFutureBillingDate("2025-01-01", "monthly") >= today).toBe(true);
+    expect(getNextFutureBillingDate("2025-01-01", "yearly") >= today).toBe(true);
+    expect(getNextFutureBillingDate("2026-01-01", "weekly") >= today).toBe(true);
+    expect(getNextFutureBillingDate("2025-01-01", "quarterly") >= today).toBe(true);
+    expect(getNextFutureBillingDate("2026-01-01", "custom", 28, "days") >= today).toBe(true);
+    expect(getNextFutureBillingDate("2026-01-01", "custom", 2, "weeks") >= today).toBe(true);
+    expect(getNextFutureBillingDate("2025-01-01", "custom", 2, "months") >= today).toBe(true);
+    expect(getNextFutureBillingDate("2024-01-01", "custom", 2, "years") >= today).toBe(true);
+  });
 });
 
 describe("validateExpenseEntry", () => {

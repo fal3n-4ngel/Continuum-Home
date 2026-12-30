@@ -33,13 +33,12 @@ export function buildFriendNotificationEmail(
   let baseUrl = data.appUrl;
   while (baseUrl.endsWith("/")) baseUrl = baseUrl.slice(0, -1);
   const ctaHref = `${baseUrl}${data.ctaPath || "/dashboard?tab=expenses"}`;
-  const badgeColor = data.badgeColor || COLORS.ink;
-  const accentColor = data.accentColor || COLORS.terracotta;
+  const badgeColor = data.badgeColor || COLORS.swissGreen;
 
   const card = `
-            <table width="100%" class="bento-card" cellpadding="0" cellspacing="0" style="border-top:2px solid ${accentColor};margin-bottom:16px;">
+            <table width="100%" class="bento-card" cellpadding="0" cellspacing="0" style="margin-bottom:16px;">
               <tr><td style="padding:20px;">
-                <div class="font-mono txt-muted" style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;">${escapeHtml(data.cardLabel)}</div>
+                <div class="font-mono" style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:${COLORS.swissGreen};-webkit-text-fill-color:${COLORS.swissGreen};">${escapeHtml(data.cardLabel)}</div>
                 <div class="font-sans txt-main" style="font-size:16px;font-weight:600;margin-top:6px;">${escapeHtml(data.cardTitle)}</div>
                 ${
                   data.cardSubtitle
@@ -93,7 +92,7 @@ export function buildSplitCreatedEmail(
   const ownerDisplay = data.ownerName?.trim() || data.ownerEmail;
   const greetingName = data.friendName?.trim() || "there";
   const badgeLabel = data.isContinuumUser ? "New Split" : "Shared Expense";
-  const badgeColor = data.isContinuumUser ? COLORS.ink : COLORS.ochre;
+  const badgeColor = data.isContinuumUser ? COLORS.swissGreen : COLORS.ochre;
 
   const metaParts: string[] = [];
   if (data.category) metaParts.push(escapeHtml(data.category));
@@ -101,15 +100,15 @@ export function buildSplitCreatedEmail(
   const metaLine = metaParts.join(" • ");
 
   const splitCard = `
-            <table width="100%" class="bento-card" cellpadding="0" cellspacing="0" style="border-top:2px solid ${COLORS.ochre};margin-bottom:16px;">
+            <table width="100%" class="bento-card" cellpadding="0" cellspacing="0" style="margin-bottom:16px;">
               <tr><td style="padding:20px;">
                 <table width="100%" cellpadding="0" cellspacing="0"><tr>
                   <td align="left" valign="middle">
-                    <div class="font-mono txt-muted" style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;">Shared Expense</div>
+                    <div class="font-mono" style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:${COLORS.swissGreen};-webkit-text-fill-color:${COLORS.swissGreen};">Shared Expense</div>
                     <div class="font-sans txt-main" style="font-size:16px;font-weight:600;line-height:1.3;margin-top:4px;">${escapeHtml(data.expenseTitle)}</div>
                     ${
                       metaLine
-                        ? `<div class="font-mono txt-warn" style="font-size:9px;font-weight:700;background-color:${COLORS.warnBg}!important;background-image:linear-gradient(${COLORS.warnBg},${COLORS.warnBg})!important;border:1px solid ${COLORS.warnBorder};padding:2px 6px;border-radius:2px;margin-top:8px;display:inline-block;">${metaLine}</div>`
+                        ? `<div class="font-mono" style="font-size:9px;font-weight:600;color:${COLORS.swissGreen};-webkit-text-fill-color:${COLORS.swissGreen};background-color:${COLORS.swissPill};border:1px solid ${COLORS.swissBorder};padding:2px 8px;border-radius:9999px;margin-top:8px;display:inline-block;">${metaLine}</div>`
                         : ""
                     }
                   </td>
@@ -124,7 +123,7 @@ export function buildSplitCreatedEmail(
 
   const continuumPerkBox = data.isContinuumUser
     ? `
-            <table width="100%" class="bento-card" cellpadding="0" cellspacing="0" style="background-color:${COLORS.canvas};margin-bottom:16px;">
+            <table width="100%" cellpadding="0" cellspacing="0" style="background-color:${COLORS.swissSoft};border:1px solid ${COLORS.swissBorder};border-radius:12px;margin-bottom:16px;">
               <tr><td style="padding:14px 18px;">
                 <div class="font-mono txt-main" style="font-size:10px;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;">Visible in Your Continuum App</div>
                 <p class="font-sans txt-muted" style="font-size:12px;margin:6px 0 0 0;line-height:1.5;">

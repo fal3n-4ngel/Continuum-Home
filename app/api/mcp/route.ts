@@ -28,6 +28,7 @@ import {
 import { addFriendForSession, resolveFriendSplitsForSession, respondFriendRequestForSession } from "@/lib/services/friends.service";
 import { recordDomainEvent, DOMAIN_EVENTS } from "@/lib/domain-events";
 import { notifyError } from "@/lib/utils/error-notifier";
+import { normalizeCurrencySymbol } from "@/lib/finance/currency";
 import { ApiError } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -311,6 +312,11 @@ const TOOLS_MANIFEST = [
       properties: {
         title: { type: "string", description: "Expense name or description" },
         amount: { type: "number", description: "Expense amount" },
+        currency: {
+          type: "string",
+          enum: ["₹", "$", "€", "£", "¥", "AED", "QAR"],
+          description: "Currency symbol or code (INR, USD, EUR, GBP, JPY, AED, QAR)",
+        },
         category: { type: "string", description: "Category (e.g. Food, Groceries, Rent, Utilities, Transport)" },
         date: { type: "string", description: "Date of expense in YYYY-MM-DD format (defaults to today)" },
         notes: { type: "string", description: "Additional notes" },
@@ -583,7 +589,7 @@ const TOOLS_MANIFEST = [
       type: "object",
       properties: {
         q: { type: "string", description: "Search query matching name or category" },
-        billingCycle: { type: "string", enum: ["monthly", "yearly"], description: "Billing cycle filter" },
+        billingCycle: { type: "string", enum: ["weekly", "monthly", "quarterly", "yearly", "custom"], description: "Billing cycle filter" },
         type: { type: "string", enum: ["expense", "income"], description: "Rule type filter" },
         autoPost: { type: "boolean", description: "Filter by auto-post enabled status" },
         limit: { type: "integer", description: "Page size (1-200, default 50)" },
@@ -613,11 +619,24 @@ const TOOLS_MANIFEST = [
       properties: {
         name: { type: "string", description: "Subscription name" },
         amount: { type: "number", description: "Billing amount" },
-        currency: { type: "string", description: "Currency code (default: INR)" },
+        currency: {
+          type: "string",
+          enum: ["₹", "$", "€", "£", "¥", "AED", "QAR"],
+          description: "Currency symbol or code (INR, USD, EUR, GBP, JPY, AED, QAR; default: INR)",
+        },
         billingCycle: {
           type: "string",
-          enum: ["monthly", "yearly", "quarterly", "weekly"],
+          enum: ["weekly", "monthly", "quarterly", "yearly", "custom"],
           description: "Billing cycle",
+        },
+        customIntervalValue: {
+          type: "integer",
+          description: "Interval count when billingCycle is custom (e.g. 28)",
+        },
+        customIntervalUnit: {
+          type: "string",
+          enum: ["days", "weeks", "months", "years"],
+          description: "Interval unit when billingCycle is custom (default: days)",
         },
         category: { type: "string", description: "Category (e.g. Entertainment, Software, Cloud)" },
       },
@@ -963,9 +982,11 @@ async function executeTool(session: any, name: string, args: Record<string, any>
     case "create_expense": {
       const resolvedDate = args.date || new Date().toISOString().slice(0, 10);
       const splits = await resolveFriendSplitsForSession(session, normalizeMcpSplits(args.splits));
+      const resolvedCurrency = normalizeCurrencySymbol(args.currency);
       const result = await createExpense(session, {
         title: args.title,
         amount: Number(args.amount),
+        ...(resolvedCurrency ? { currency: resolvedCurrency } : {}),
         category: args.category,
         date: resolvedDate,
         notes: args.notes,
@@ -1305,10 +1326,26 @@ async function executeTool(session: any, name: string, args: Record<string, any>
       return paginate(subs, args);
     }
     case "create_subscription": {
+      const validCycles = ["weekly", "monthly", "quarterly", "yearly", "custom"] as const;
+      const validUnits = ["days", "weeks", "months", "years"] as const;
+      const cycle = validCycles.includes(args.billingCycle) ? args.billingCycle : "monthly";
+      const customVal =
+        cycle === "custom"
+          ? Math.max(1, Math.min(3650, Math.floor(Number(args.customIntervalValue) || 28)))
+          : null;
+      const customUnit =
+        cycle === "custom" && validUnits.includes(args.customIntervalUnit)
+          ? args.customIntervalUnit
+          : cycle === "custom"
+          ? "days"
+          : null;
+      const resolvedCurrency = normalizeCurrencySymbol(args.currency);
       const subData = {
         name: args.name,
         cost: Number(args.cost ?? args.amount),
-        billingCycle: (args.billingCycle === "yearly" ? "yearly" : "monthly") as "yearly" | "monthly",
+        ...(resolvedCurrency ? { currency: resolvedCurrency } : {}),
+        billingCycle: cycle,
+        ...(customVal !== null ? { customIntervalValue: customVal, customIntervalUnit: customUnit } : {}),
         nextBillingDate: args.nextBillingDate || new Date().toISOString().slice(0, 10),
         icon: args.icon || null,
         type: (args.type === "income" ? "income" : "expense") as "income" | "expense",

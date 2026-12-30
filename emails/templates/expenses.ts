@@ -29,12 +29,6 @@ export interface ExpensesEmailData {
   isPreview?: boolean;
 }
 
-const HERO_BG = "#FAF8F5";
-const HERO_BORDER = "#DDD5CB";
-const HERO_RULE = "#9E5D48";
-const HERO_LABEL = "#9E5D48";
-const HERO_VALUE = "#26211F";
-
 const TH_STYLE = `font-size:10px;font-weight:700;text-transform:uppercase;padding-bottom:12px;border-bottom:1px solid ${COLORS.hairline};`;
 
 function categoryRow(cat: CategorySlice): string {
@@ -57,12 +51,12 @@ function categoryRow(cat: CategorySlice): string {
 function expenseRow(exp: TopExpense): string {
   return `
               <tr>
-                <td align="left" style="padding:14px 0;border-bottom:1px solid ${COLORS.canvas};">
+                <td align="left" style="padding:14px 0;border-bottom:1px solid ${COLORS.rowDivider};">
                   <div class="font-sans txt-main" style="font-weight:600;font-size:13px;">${exp.title}</div>
                   <div class="font-mono txt-muted" style="font-size:9px;margin-top:4px;text-transform:uppercase;">${exp.category || "Uncategorized"}</div>
                 </td>
-                <td align="right" class="font-mono txt-muted" style="padding:14px 0;border-bottom:1px solid ${COLORS.canvas};font-size:11px;">${exp.date ?? ""}</td>
-                <td align="right" class="font-mono txt-main" style="padding:14px 0;border-bottom:1px solid ${COLORS.canvas};font-size:12px;font-weight:700;">${inr2(exp.amount || 0)}</td>
+                <td align="right" class="font-mono txt-muted" style="padding:14px 0;border-bottom:1px solid ${COLORS.rowDivider};font-size:11px;">${exp.date ?? ""}</td>
+                <td align="right" class="font-mono txt-main" style="padding:14px 0;border-bottom:1px solid ${COLORS.rowDivider};font-size:12px;font-weight:700;">${inr2(exp.amount || 0)}</td>
               </tr>`;
 }
 
@@ -78,12 +72,12 @@ ${header(pill(data.period, COLORS.terracotta))}${data.isPreview ? previewBanner(
 ${title(periodTitle, `Reporting Period: ${data.periodRange}`)}
 
         <tr><td>
-          <table width="100%" cellpadding="0" cellspacing="0" style="background-color:${HERO_BG}!important;background-image:linear-gradient(${HERO_BG},${HERO_BG})!important;border:1px solid ${HERO_BORDER};border-top:3px solid ${HERO_RULE};border-radius:4px;margin-bottom:24px;">
+          <table width="100%" cellpadding="0" cellspacing="0" style="background-color:${COLORS.swissSoft}!important;background-image:linear-gradient(${COLORS.swissSoft},${COLORS.swissSoft})!important;border:1px solid ${COLORS.swissBorder};border-radius:12px;margin-bottom:24px;">
             <tr><td align="center" style="padding:24px;">
-              <div class="font-mono" style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:${HERO_LABEL}!important;-webkit-text-fill-color:${HERO_LABEL}!important;">Total Outflow</div>
-              <div class="font-sans" style="font-size:36px;font-weight:bold;margin:8px 0;letter-spacing:-1px;color:${HERO_VALUE}!important;-webkit-text-fill-color:${HERO_VALUE}!important;">${inr2(data.totalAmount)}</div>
-              <div class="font-sans" style="font-size:13px;font-weight:500;color:${HERO_VALUE}!important;-webkit-text-fill-color:${HERO_VALUE}!important;">
-                Average of <strong>${inr2(data.avgDaily)}</strong> per day
+              <div class="font-mono" style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:${COLORS.swissGreen}!important;-webkit-text-fill-color:${COLORS.swissGreen}!important;">Total Outflow</div>
+              <div class="font-sans txt-main" style="font-size:36px;font-weight:bold;margin:8px 0;letter-spacing:-1px;">${inr2(data.totalAmount)}</div>
+              <div class="font-sans txt-muted" style="font-size:13px;font-weight:500;">
+                Average of <strong class="txt-main">${inr2(data.avgDaily)}</strong> per day
               </div>
             </td></tr>
           </table>

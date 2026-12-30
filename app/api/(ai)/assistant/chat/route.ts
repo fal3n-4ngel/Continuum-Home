@@ -23,6 +23,7 @@ import {
   getPortfolio,
   getSettings,
 } from "@/lib/firebase";
+import { getMonthlyEquivalentCost } from "@/lib/finance";
 import { recordDomainEvent, DOMAIN_EVENTS } from "@/lib/domain-events";
 
 export const dynamic = "force-dynamic";
@@ -290,13 +291,14 @@ async function executeTool(session: any, name: string, args: any) {
         const raw = await listSubscriptions(session);
         const totalMonthly = raw.reduce((sum, s) => {
           const cost = s.cost || 0;
-          return sum + (s.billingCycle === "yearly" ? cost / 12 : cost);
+          return sum + getMonthlyEquivalentCost(cost, s.billingCycle, s.customIntervalValue, s.customIntervalUnit);
         }, 0);
         const items = raw.map((s) => ({
           id: s.id,
           name: s.name,
           cost: s.cost,
           billingCycle: s.billingCycle,
+          ...(s.customIntervalValue ? { customIntervalValue: s.customIntervalValue, customIntervalUnit: s.customIntervalUnit } : {}),
           nextBillingDate: s.nextBillingDate,
         }));
         return {
