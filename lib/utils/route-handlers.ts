@@ -90,7 +90,7 @@ export function withAdmin(
     if (
       !env.ADMIN_EMAIL ||
       session.user.email !== env.ADMIN_EMAIL ||
-      session.user.emailVerified === false
+      session.user.emailVerified !== true
     ) {
       return NextResponse.json({ error: "Forbidden: Admin access required." }, { status: 403 });
     }

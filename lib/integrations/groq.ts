@@ -1,3 +1,22 @@
+const GROQ_TIMEOUT_MS = 20_000;
+
+class NonRetryableGroqError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "NonRetryableGroqError";
+  }
+}
+
+async function fetchGroqWithTimeout(url: string, init: RequestInit): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), GROQ_TIMEOUT_MS);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 const GROQ_TOOL_MODELS = [
   process.env.GROQ_MODEL,
   "openai/gpt-oss-120b",
@@ -110,7 +129,7 @@ export async function executeGroqChatWithTools({
       let attempts = 0;
 
       while (attempts < maxAttempts) {
-        const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        const res = await fetchGroqWithTimeout("https://api.groq.com/openai/v1/chat/completions", {
           method: "POST",
           headers: {
             Authorization: `Bearer ${apiKey}`,
@@ -125,7 +144,11 @@ export async function executeGroqChatWithTools({
 
         if (!res.ok) {
           const errData = await res.json().catch(() => ({}));
-          throw new Error(errData.error?.message || `Groq API responded with status ${res.status}`);
+          const msg = errData.error?.message || `Groq API responded with status ${res.status}`;
+          if (res.status === 400 || res.status === 401 || res.status === 403) {
+            throw new NonRetryableGroqError(msg);
+          }
+          throw new Error(msg);
         }
 
         const data = await res.json();
@@ -150,31 +173,36 @@ export async function executeGroqChatWithTools({
             } catch {}
           }
           currentMessages.push(choice);
-          for (const tc of choice.tool_calls) {
-            let parsedArgs: any = {};
-            try {
-              parsedArgs = JSON.parse(tc.function.arguments || "{}");
-            } catch {}
-            const rawResult = await executeTool(tc.function.name, parsedArgs);
-            const toolResult =
-              rawResult && typeof rawResult === "object" && !Array.isArray(rawResult)
-                ? rawResult
-                : { result: rawResult };
-
-            currentMessages.push({
-              role: "tool",
-              tool_call_id: tc.id,
-              name: tc.function.name,
-              content: JSON.stringify(toolResult),
-            });
-          }
+          const toolMessages = await Promise.all(
+            choice.tool_calls.map(async (tc: any) => {
+              let parsedArgs: any = {};
+              try {
+                parsedArgs = JSON.parse(tc.function.arguments || "{}");
+              } catch {}
+              const rawResult = await executeTool(tc.function.name, parsedArgs);
+              const toolResult =
+                rawResult && typeof rawResult === "object" && !Array.isArray(rawResult)
+                  ? rawResult
+                  : { result: rawResult };
+              return {
+                role: "tool",
+                tool_call_id: tc.id,
+                name: tc.function.name,
+                content: JSON.stringify(toolResult),
+              };
+            })
+          );
+          currentMessages.push(...toolMessages);
           attempts++;
         } else {
           return choice.content || "";
         }
       }
-      throw new Error("Too many tool call iterations.");
+      throw new NonRetryableGroqError("Too many tool call iterations.");
     } catch (err: any) {
+      if (err instanceof NonRetryableGroqError) {
+        throw err;
+      }
       console.warn(`[groq-fallback] Model ${model} failed:`, err?.message || err);
       lastError = err;
     }
@@ -198,7 +226,7 @@ export async function executeGroqJson(prompt: string, systemInstruction?: string
   let lastError: any;
   for (const model of GROQ_JSON_MODELS) {
     try {
-      const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      const res = await fetchGroqWithTimeout("https://api.groq.com/openai/v1/chat/completions", {
         method: "POST",
         headers: {
           Authorization: `Bearer ${apiKey}`,
@@ -213,7 +241,11 @@ export async function executeGroqJson(prompt: string, systemInstruction?: string
 
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
-        throw new Error(errData.error?.message || `Groq API responded with status ${res.status}`);
+        const msg = errData.error?.message || `Groq API responded with status ${res.status}`;
+        if (res.status === 400 || res.status === 401 || res.status === 403) {
+          throw new NonRetryableGroqError(msg);
+        }
+        throw new Error(msg);
       }
 
       const data = await res.json();
@@ -231,6 +263,9 @@ export async function executeGroqJson(prompt: string, systemInstruction?: string
 
       return JSON.parse(cleanContent);
     } catch (err: any) {
+      if (err instanceof NonRetryableGroqError) {
+        throw err;
+      }
       console.warn(`[groq-json] Model ${model} failed:`, err?.message || err);
       lastError = err;
     }

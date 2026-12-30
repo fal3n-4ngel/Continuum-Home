@@ -56,7 +56,11 @@ service cloud.firestore {
       }
 
       match /settings/{docId} {
-        allow read, write: if isOwner(userId);
+        allow read, delete: if isOwner(userId);
+        allow create: if isOwner(userId)
+                      && !request.resource.data.keys().hasAny(['isPro', 'proSince', 'claimSource']);
+        allow update: if isOwner(userId)
+                      && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['isPro', 'proSince', 'claimSource']);
       }
 
       match /watchlists/{docId} {

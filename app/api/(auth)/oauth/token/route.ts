@@ -23,6 +23,8 @@ export async function POST(req: NextRequest) {
     let code: string | null = null;
     let clientRefreshToken: string | null = null;
     let codeVerifier: string | null = null;
+    let clientId: string | null = null;
+    let redirectUri: string | null = null;
 
     const contentType = req.headers.get("content-type") || "";
     if (contentType.includes("application/json")) {
@@ -31,6 +33,8 @@ export async function POST(req: NextRequest) {
       code = json.code || null;
       clientRefreshToken = json.refresh_token || null;
       codeVerifier = json.code_verifier || null;
+      clientId = json.client_id || null;
+      redirectUri = json.redirect_uri || null;
     } else {
       const text = await req.text();
       const params = new URLSearchParams(text);
@@ -38,6 +42,8 @@ export async function POST(req: NextRequest) {
       code = params.get("code");
       clientRefreshToken = params.get("refresh_token");
       codeVerifier = params.get("code_verifier");
+      clientId = params.get("client_id");
+      redirectUri = params.get("redirect_uri");
     }
 
     if (!grantType) {
@@ -63,7 +69,7 @@ export async function POST(req: NextRequest) {
       }
 
       const cacheKey = `oauth:code:${code}`;
-      const rawStored = await redis.get<any>(cacheKey);
+      const rawStored = await redis.getdel<any>(cacheKey);
 
       if (!rawStored) {
         return NextResponse.json(
@@ -73,6 +79,8 @@ export async function POST(req: NextRequest) {
       }
 
       let refreshToken: string;
+      let storedClientId: string | null = null;
+      let storedRedirectUri: string | null = null;
       let codeChallenge: string | null = null;
       let codeChallengeMethod: string | null = null;
 
@@ -80,6 +88,8 @@ export async function POST(req: NextRequest) {
         try {
           const parsed = JSON.parse(rawStored);
           refreshToken = parsed.refreshToken;
+          storedClientId = parsed.clientId || null;
+          storedRedirectUri = parsed.redirectUri || null;
           codeChallenge = parsed.codeChallenge || null;
           codeChallengeMethod = parsed.codeChallengeMethod || null;
         } catch {
@@ -87,11 +97,27 @@ export async function POST(req: NextRequest) {
         }
       } else if (typeof rawStored === "object" && rawStored !== null) {
         refreshToken = (rawStored as any).refreshToken;
+        storedClientId = (rawStored as any).clientId || null;
+        storedRedirectUri = (rawStored as any).redirectUri || null;
         codeChallenge = (rawStored as any).codeChallenge || null;
         codeChallengeMethod = (rawStored as any).codeChallengeMethod || null;
       } else {
         return NextResponse.json(
           { error: "invalid_grant", error_description: "Malformed authorization code record." },
+          { status: 400, headers: CORS_HEADERS }
+        );
+      }
+
+      if (storedClientId && clientId && clientId !== storedClientId) {
+        return NextResponse.json(
+          { error: "invalid_grant", error_description: "client_id does not match authorization request." },
+          { status: 400, headers: CORS_HEADERS }
+        );
+      }
+
+      if (storedRedirectUri && redirectUri && redirectUri !== storedRedirectUri) {
+        return NextResponse.json(
+          { error: "invalid_grant", error_description: "redirect_uri does not match authorization request." },
           { status: 400, headers: CORS_HEADERS }
         );
       }
@@ -127,7 +153,6 @@ export async function POST(req: NextRequest) {
         }
       }
 
-      await redis.del(cacheKey);
       const decryptedRefreshToken = decrypt(refreshToken);
 
       return NextResponse.json(

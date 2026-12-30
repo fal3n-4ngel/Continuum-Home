@@ -182,7 +182,10 @@ describe("Security Invariant: Auth & OAuth Security Controls", () => {
           { ex: 60 }
         );
 
-        // Exchange with wrong code_verifier -> must fail with 400
+        // Rejects non-HTTPS redirect URIs
+        expect(isAllowedOAuthRedirect("chatgpt", "http://chatgpt.com/aip/g-12345/oauth/callback")).toBe(false);
+
+        // Exchange with wrong code_verifier -> must fail with 400 and consume single-use code
         const failReq = new NextRequest("http://localhost:3000/api/oauth/token", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -197,13 +200,52 @@ describe("Security Invariant: Auth & OAuth Security Controls", () => {
         const failJson = await failRes.json();
         expect(failJson.error).toBe("invalid_grant");
 
-        // Exchange with correct code_verifier -> must succeed with 200
+        // Exchange with mismatched client_id -> must fail with 400
+        const mismatchCode = "test-pkce-code-" + Date.now() + "-m";
+        await redis.set(
+          `oauth:code:${mismatchCode}`,
+          JSON.stringify({
+            refreshToken: "mock-refresh-token",
+            clientId: "chatgpt",
+            redirectUri: "https://chatgpt.com/aip/g-12345/oauth/callback",
+            codeChallenge,
+            codeChallengeMethod: "S256",
+          }),
+          { ex: 60 }
+        );
+        const mismatchReq = new NextRequest("http://localhost:3000/api/oauth/token", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            grant_type: "authorization_code",
+            code: mismatchCode,
+            client_id: "other-client",
+            code_verifier: codeVerifier,
+          }),
+        });
+        const mismatchRes = await oauthTokenPost(mismatchReq);
+        expect(mismatchRes.status).toBe(400);
+
+        // Exchange with fresh code and correct code_verifier -> must succeed with 200
+        const okCode = "test-pkce-code-" + Date.now() + "-ok";
+        await redis.set(
+          `oauth:code:${okCode}`,
+          JSON.stringify({
+            refreshToken: "mock-refresh-token",
+            clientId: "chatgpt",
+            redirectUri: "https://chatgpt.com/aip/g-12345/oauth/callback",
+            codeChallenge,
+            codeChallengeMethod: "S256",
+          }),
+          { ex: 60 }
+        );
         const okReq = new NextRequest("http://localhost:3000/api/oauth/token", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             grant_type: "authorization_code",
-            code: testCode,
+            code: okCode,
+            client_id: "chatgpt",
             code_verifier: codeVerifier,
           }),
         });

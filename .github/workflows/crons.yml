@@ -2,10 +2,10 @@ name: Scheduled Crons
 
 on:
   schedule:
-    # 02:00 UTC (7:30 AM IST) daily — Recommendations
-    - cron: '0 2 * * *'
-    # 03:00 UTC (8:30 AM IST) daily — Subscription Alerts
-    - cron: '0 3 * * *'
+    # 18:30 UTC (12:00 AM IST) daily — Recommendations
+    - cron: '30 18 * * *'
+    # 18:35 UTC (12:05 AM IST) daily — Subscription Alerts & Auto-Post
+    - cron: '35 18 * * *'
     # 12:00 UTC (5:30 PM IST) Mon-Fri — Portfolio Close
     - cron: '0 12 * * 1-5'
     # 04:00 UTC (9:30 AM IST) Sunday — Weekly Expense Summary
@@ -47,11 +47,11 @@ jobs:
           MANUAL_JOB: ${{ inputs.job }}
         run: |
           case "${MANUAL_JOB:-$SCHEDULE}" in
-            "0 2 * * *"|recommendations)
+            "30 18 * * *"|recommendations)
               echo "endpoint=/api/cron/recommendations" >> "$GITHUB_OUTPUT"
               echo "job_name=Daily Recommendations" >> "$GITHUB_OUTPUT"
               ;;
-            "0 3 * * *"|subscriptions)
+            "35 18 * * *"|subscriptions)
               echo "endpoint=/api/cron/subscriptions" >> "$GITHUB_OUTPUT"
               echo "job_name=Daily Subscription Alerts" >> "$GITHUB_OUTPUT"
               ;;

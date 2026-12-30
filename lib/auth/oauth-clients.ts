@@ -32,6 +32,7 @@ export function isAllowedOAuthRedirect(clientId: string, redirectUri: string): b
   // Allow OpenAI ChatGPT GPTs, Connectors, and Apps callbacks
   try {
     const url = new URL(redirectUri);
+    if (url.protocol !== "https:") return false;
     const host = url.hostname.toLowerCase();
     const isChatGptOrOpenAi =
       host === "chatgpt.com" ||

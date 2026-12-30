@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
       {
         sub: session.uid,
         email: session.user.email,
-        email_verified: Boolean(session.user.email),
+        email_verified: Boolean(session.user.emailVerified),
         name: session.user.displayName,
       },
       { headers: CORS_HEADERS }

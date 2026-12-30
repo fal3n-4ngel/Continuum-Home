@@ -176,12 +176,11 @@ async function processUser(user: AdminUser, resendApiKey: string, force: boolean
       }
     }
   }
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const today = new Date(`${todayDateStr}T00:00:00Z`);
 
   const upcomingRenewals = subscriptions.filter((sub) => {
     if (!sub.nextBillingDate || sub.type === "income") return false;
-    const billingDate = new Date(sub.nextBillingDate + "T00:00:00");
+    const billingDate = new Date(`${sub.nextBillingDate}T00:00:00Z`);
     const diffTime = billingDate.getTime() - today.getTime();
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
     return diffDays === 2 || diffDays === 3;

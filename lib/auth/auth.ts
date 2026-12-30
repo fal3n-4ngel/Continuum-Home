@@ -26,10 +26,15 @@ const AUTH_FAILURE_WINDOW = 10 * 60 * 1000;
 const authFailures = new Map<string, { count: number; windowStart: number }>();
 
 function clientIp(req: NextRequest): string {
-  return req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  return (
+    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    req.headers.get("x-real-ip")?.trim() ||
+    "unknown"
+  );
 }
 
 export async function checkAuthFailures(ip: string): Promise<void> {
+  if (process.env.NODE_ENV === "development") return;
   if (redis) {
     try {
       const count = await redis.get<number>(`ratelimit:auth:failures:${ip}`);
@@ -53,6 +58,7 @@ export async function checkAuthFailures(ip: string): Promise<void> {
 }
 
 export async function recordAuthFailure(ip: string): Promise<void> {
+  if (process.env.NODE_ENV === "development") return;
   if (redis) {
     try {
       const key = `ratelimit:auth:failures:${ip}`;
@@ -148,12 +154,14 @@ export async function refreshIdToken(
 
   let email: string | null = null;
   let displayName: string | null = null;
+  let emailVerified = false;
   try {
     const parts = idToken.split(".");
     if (parts.length === 3) {
       const payload = JSON.parse(Buffer.from(parts[1], "base64url").toString("utf-8"));
       email = payload.email || null;
       displayName = payload.name || null;
+      emailVerified = Boolean(payload.email_verified);
     }
   } catch {}
 
@@ -161,6 +169,7 @@ export async function refreshIdToken(
     uid,
     email,
     displayName,
+    emailVerified,
   };
 
   const result = { idToken, user };

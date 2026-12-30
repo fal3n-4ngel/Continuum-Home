@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { getCurrencySymbol } from "@/lib/utils";
-import { convertCurrency, DEFAULT_FX_RATES, type FxRatesResponse } from "@/lib/finance/currency";
+import { DEFAULT_FX_RATES, type FxRatesResponse } from "@/lib/finance/currency";
 import { safeLocalStorage } from "@/lib/utils/storage";
 import { ConfirmState } from "@/components/modals";
 
@@ -54,17 +54,16 @@ export const useUiStore = create<UiState>((set, get) => ({
   fxLoaded: false,
   fetchFxRates: async () => {
     if (get().fxLoaded) return;
-    set({ fxLoaded: true });
     try {
       const res = await fetch("/api/fx");
       if (res.ok) {
         const data = (await res.json()) as FxRatesResponse;
         if (data?.rates) {
-          set({ fxRates: data.rates, fxLive: Boolean(data.live) });
+          set({ fxRates: data.rates, fxLive: Boolean(data.live), fxLoaded: true });
         }
       }
     } catch {
-      // keep fallback rates
+      // keep fallback rates and allow retry
     }
   },
   expenseTab: "ledger",

@@ -348,7 +348,7 @@ export const InvestmentsTab: React.FC<InvestmentsTabProps> = ({
   const rankedByReturn = activeInvestments
     .map((a) => {
       const current = a.amount || 0;
-      const invested = a.investedAmount || a.amount || 0;
+      const invested = a.investedAmount ? convInr(a.investedAmount) : current;
       const pct = invested > 0 ? ((current - invested) / invested) * 100 : 0;
       return { ...a, pct };
     })
@@ -1098,8 +1098,8 @@ export const InvestmentsTab: React.FC<InvestmentsTabProps> = ({
                   </thead>
                   <tbody>
                     {soldInvestments.map((asset) => {
-                      const cost = asset.investedAmount || 0;
-                      const sale = asset.soldPrice || 0;
+                      const cost = convInr(asset.investedAmount || 0);
+                      const sale = convInr(asset.soldPrice || 0);
                       const pnl = sale - cost;
                       const pnlPct = cost > 0 ? (pnl / cost) * 100 : 0;
                       const dateStr = asset.soldAt ? new Date(asset.soldAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "—";

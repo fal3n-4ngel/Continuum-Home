@@ -66,6 +66,7 @@ vi.mock("@/lib/auth", () => ({
       user: {
         uid: "admin123",
         email: "adiad.dev@gmail.com",
+        emailVerified: true,
       },
     };
   }),
