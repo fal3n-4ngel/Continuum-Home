@@ -228,6 +228,30 @@ export async function OPTIONS() {
   });
 }
 
+const OAUTH_SECURITY_SCHEMES = [{ type: "noauth" }, { type: "oauth2", scopes: ["read", "write"] }];
+
+/** Build a standard OAuth-protected MCP tool manifest entry without duplicating metadata boilerplate. */
+function mcpTool<T extends Record<string, unknown>>(
+  tool: T,
+  hints: { readOnlyHint: boolean; destructiveHint?: boolean; openWorldHint?: boolean } = { readOnlyHint: true }
+) {
+  return {
+    ...tool,
+    annotations: {
+      readOnlyHint: hints.readOnlyHint,
+      destructiveHint: hints.destructiveHint ?? false,
+      openWorldHint: hints.openWorldHint ?? false,
+    },
+    securitySchemes: OAUTH_SECURITY_SCHEMES,
+    _meta: {
+      securitySchemes: OAUTH_SECURITY_SCHEMES,
+      ui: {
+        visibility: ["model", "app"],
+      },
+    },
+  };
+}
+
 const TOOLS_MANIFEST = [
   {
     name: "connect_account",
@@ -303,7 +327,7 @@ const TOOLS_MANIFEST = [
       },
     },
   },
-  {
+  mcpTool({
     name: "list_expense_categories",
     title: "List Expense Categories",
     description: "List all existing expense categories in the user's ledger. Always call this before creating an expense or introducing a new category so existing categories are reused instead of creating duplicates.",
@@ -311,19 +335,7 @@ const TOOLS_MANIFEST = [
       type: "object",
       properties: {},
     },
-    annotations: {
-      readOnlyHint: true,
-      destructiveHint: false,
-      openWorldHint: false,
-    },
-    securitySchemes: [{ type: "noauth" }, { type: "oauth2", scopes: ["read", "write"] }],
-    _meta: {
-      securitySchemes: [{ type: "noauth" }, { type: "oauth2", scopes: ["read", "write"] }],
-      ui: {
-        visibility: ["model", "app"],
-      },
-    },
-  },
+  }),
   {
     name: "create_expense",
     title: "Create Expense",
