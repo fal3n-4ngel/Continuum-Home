@@ -4,7 +4,7 @@
   <a href="https://github.com/fal3n-4ngel/Continuum-Home/issues"><img src="https://img.shields.io/github/issues/fal3n-4ngel/Continuum-Home?color=fab387&labelColor=303446&style=for-the-badge" alt="Issues"></a>
   <a href="https://github.com/fal3n-4ngel/Continuum-Home/stargazers"><img src="https://img.shields.io/github/stars/fal3n-4ngel/Continuum-Home?color=ca9ee6&labelColor=303446&style=for-the-badge" alt="Stars"></a>
   <a href="https://github.com/fal3n-4ngel/Continuum-Home"><img src="https://img.shields.io/github/repo-size/fal3n-4ngel/Continuum-Home?color=ea999c&labelColor=303446&style=for-the-badge" alt="Repo Size"></a>
-  <a href="https://github.com/fal3n-4ngel/Continuum-Home/blob/main/LICENSE"><img src="https://img.shields.io/static/v1.svg?style=for-the-badge&label=License&message=MIT&logoColor=ca9ee6&colorA=313244&colorB=cba6f7" alt="License"></a>
+  <a href="https://github.com/fal3n-4ngel/Continuum-Home/blob/main/LICENSE"><img src="https://img.shields.io/static/v1.svg?style=for-the-badge&label=License&message=Apache-2.0&logoColor=ca9ee6&colorA=313244&colorB=cba6f7" alt="License"></a>
 </p>
 
 <img width="1440" height="900" alt="Continuum Dashboard" src="docs/assets/continuum-demo.png" />
@@ -134,7 +134,7 @@ npm run start        # Production server
 
 ## License
 
-Open-source under the [MIT License](LICENSE). Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
+Open-source under the [Apache License 2.0](LICENSE) — see [NOTICE](NOTICE) for attribution requirements. Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ---
 
