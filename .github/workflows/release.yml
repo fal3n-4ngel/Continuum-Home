@@ -88,11 +88,10 @@ jobs:
       - name: Create GitHub Release & tag
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
+          token: ${{ steps.app-token.outputs.token || github.token }}
           tag_name: ${{ steps.bump.outputs.tag }}
           target_commitish: ${{ steps.bump.outputs.branch }}
           name: Release ${{ steps.bump.outputs.tag }}
           generate_release_notes: true
           draft: false
           prerelease: false
-        env:
-          GITHUB_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}

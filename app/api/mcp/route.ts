@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
 import {
   listExpenses,
+  getCategories,
   createExpense,
   updateExpense,
   archiveExpense,
@@ -303,9 +304,30 @@ const TOOLS_MANIFEST = [
     },
   },
   {
+    name: "list_expense_categories",
+    title: "List Expense Categories",
+    description: "List all existing expense categories in the user's ledger. Always call this before creating an expense or introducing a new category so existing categories are reused instead of creating duplicates.",
+    inputSchema: {
+      type: "object",
+      properties: {},
+    },
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
+    securitySchemes: [{ type: "noauth" }, { type: "oauth2", scopes: ["read", "write"] }],
+    _meta: {
+      securitySchemes: [{ type: "noauth" }, { type: "oauth2", scopes: ["read", "write"] }],
+      ui: {
+        visibility: ["model", "app"],
+      },
+    },
+  },
+  {
     name: "create_expense",
     title: "Create Expense",
-    description: "Add a new expense to the personal ledger.",
+    description: "Add a new expense to the personal ledger. Call list_expense_categories first to reuse an existing category before creating a new one.",
     inputSchema: {
       type: "object",
       required: ["title", "amount", "category"],
@@ -317,7 +339,7 @@ const TOOLS_MANIFEST = [
           enum: ["₹", "$", "€", "£", "¥", "AED", "QAR"],
           description: "Currency symbol or code (INR, USD, EUR, GBP, JPY, AED, QAR)",
         },
-        category: { type: "string", description: "Category (e.g. Food, Groceries, Rent, Utilities, Transport)" },
+        category: { type: "string", description: "Category name. Fetch existing categories with list_expense_categories first and reuse a matching one before creating a new category." },
         date: { type: "string", description: "Date of expense in YYYY-MM-DD format (defaults to today)" },
         notes: { type: "string", description: "Additional notes" },
         type: { type: "string", enum: ["expense", "income"], description: "Entry type (defaults to expense)" },
@@ -797,7 +819,7 @@ const TOOLS_MANIFEST = [
         id: { type: "string", description: "Expense ID to update" },
         title: { type: "string" },
         amount: { type: "number" },
-        category: { type: "string" },
+        category: { type: "string", description: "Category name. Fetch existing categories with list_expense_categories first before setting a new category." },
         date: { type: "string" },
         notes: { type: "string" },
         tags: {
@@ -978,6 +1000,13 @@ async function executeTool(session: any, name: string, args: Record<string, any>
         expenses = expenses.filter((e) => (e.amount ?? 0) <= max);
       }
       return paginate(expenses, args);
+    }
+    case "list_expense_categories": {
+      const categories = await getCategories(session);
+      return {
+        categories,
+        total: categories.length,
+      };
     }
     case "create_expense": {
       const resolvedDate = args.date || new Date().toISOString().slice(0, 10);
