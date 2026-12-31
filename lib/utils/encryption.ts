@@ -1,3 +1,7 @@
+/**
+ * Copyright 2026 Adithya Krishnan (fal3n-4ngel) — Continuum Home
+ * Licensed under the Apache License, Version 2.0 (see LICENSE and NOTICE).
+ */
 import crypto from "crypto";
 import zlib from "zlib";
 import { env } from "@/lib/utils/env";
@@ -8,6 +12,13 @@ const IV_LENGTH = 12;
 const AUTH_TAG_LENGTH = 16;
 const HKDF_SALT_V2 = "continuum-home-salt-v2";
 const HKDF_INFO_V2 = "continuum-home-at-rest-aes256gcm-v2";
+
+export const CRYPTO_DOMAIN_SALTS = {
+  atRest: HKDF_SALT_V2,
+  digest: "continuum-home:fal3n-4ngel:digest-v2",
+  integrity: "continuum-home:fal3n-4ngel:integrity-v2",
+  cacheNamespace: "continuum-home:fal3n-4ngel:cache-ns-v2",
+} as const;
 
 export class EncryptionError extends Error {
   constructor(message: string, public readonly cause?: unknown) {
@@ -307,4 +318,16 @@ export function decrypt(encryptedText: string): string {
     sendCryptoDiscordAlert("Decryption Failure", `Payload decryption failed: ${msg}`, false);
     throw new DecryptionError(`Failed to decrypt sensitive data: ${msg}`, err);
   }
+}
+
+/**
+ * Derives a domain-separated HMAC-SHA256 digest using Continuum Home's
+ * provenance salts so internal digests/fingerprints cannot collide across apps.
+ */
+export function deriveDomainDigest(
+  domain: keyof typeof CRYPTO_DOMAIN_SALTS,
+  value: string
+): string {
+  const salt = CRYPTO_DOMAIN_SALTS[domain];
+  return crypto.createHmac("sha256", salt).update(value).digest("hex");
 }
