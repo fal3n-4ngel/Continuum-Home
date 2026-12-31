@@ -68,7 +68,7 @@ export default function TermsOfServicePage() {
           <section className="flex flex-col gap-2">
             <h2 className="font-bold text-base text-[#9E5D48] dark:text-[#E07A5F]">5. Limitation of Liability</h2>
             <p>
-              {SITE_NAME} is provided &ldquo;as is&rdquo; under the MIT License without warranties of any kind. To the maximum extent permitted by law, {AUTHOR.name} shall not be liable for any indirect, incidental, or consequential damages arising from your use of the service.
+              {SITE_NAME} is provided &ldquo;as is&rdquo; under the Apache License 2.0 without warranties of any kind. To the maximum extent permitted by law, {AUTHOR.name} shall not be liable for any indirect, incidental, or consequential damages arising from your use of the service.
             </p>
           </section>
 

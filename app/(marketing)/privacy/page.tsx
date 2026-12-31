@@ -41,69 +41,73 @@ export default function PrivacyPolicyPage() {
           <section className="flex flex-col gap-2">
             <h2 className="font-bold text-base text-[#9E5D48] dark:text-[#E07A5F]">1. Introduction</h2>
             <p>
-              This Privacy Policy explains how **{SITE_NAME}** and its integrated **AI Assistants (e.g. MCP &amp; OpenAPI AI Agents)** collect, process, and protect your data. We respect your privacy and are committed to keeping your personal information secure.
+              This Privacy Policy explains how <strong>{SITE_NAME}</strong> and its integrated <strong>AI Assistants (Kiroku, MCP &amp; OpenAPI AI Agents)</strong> collect, process, and protect your data. We respect your privacy and are committed to keeping your personal information secure.
             </p>
           </section>
 
           <section className="flex flex-col gap-2">
             <h2 className="font-bold text-base text-[#9E5D48] dark:text-[#E07A5F]">2. Data Collection &amp; Ownership</h2>
             <p>
-              All your transaction ledger, subscriptions, libraries, notes, and investment data are stored directly inside your personal **Firebase Firestore database**.
+              All your transaction ledger, subscriptions, splits, libraries, notes, and investment data are stored directly inside your <strong>Firebase Firestore database</strong>.
             </p>
             <ul className="flex flex-col gap-2 font-mono text-xs text-[#26211F] dark:text-[#F4F5F7] mt-2">
               <li className="flex items-start gap-2">
                 <span className="text-[#D99419] mt-0.5">&bull;</span>
-                <span><strong>AES-256-GCM Encryption at Rest:</strong> Sensitive financial fields (expense amounts, titles, categories, notes, and investment portfolio assets) are encrypted with authenticated AES-256-GCM prior to database persistence.</span>
+                <span><strong>AES-256-GCM Encryption at Rest (v2 HKDF-SHA512):</strong> Sensitive financial fields (expense amounts, titles, categories, notes, and investment portfolio assets) are encrypted with authenticated AES-256-GCM using HKDF-SHA512 derived keys prior to database persistence.</span>
               </li>
               <li className="flex items-start gap-2">
                 <span className="text-[#D99419] mt-0.5">&bull;</span>
-                <span><strong>Ciphertext-Only Caching:</strong> Upstash Redis and server process caches store strictly encrypted ciphertext blobs (<code>v1:iv:tag:ciphertext</code>). Decryption occurs ephemerally in-memory only during authorized HTTPS request fulfillment.</span>
+                <span><strong>Ciphertext-Only Caching:</strong> Upstash Redis and server process caches store strictly encrypted ciphertext blobs (<code>v2:iv:tag:ciphertext</code>). Decryption occurs ephemerally in-memory only during authorized HTTPS request fulfillment.</span>
               </li>
               <li className="flex items-start gap-2">
                 <span className="text-[#D99419] mt-0.5">&bull;</span>
-                <span><strong>Zero Admin Master Keys:</strong> Database reads and writes execute via the Firestore REST API authenticated exclusively with the caller&apos;s personal Firebase ID token. No elevated admin service account key exists on the server.</span>
+                <span><strong>Scoped Server Access:</strong> Interactive user requests are authenticated via verified Firebase ID tokens and scoped to the caller&apos;s user ID. Server-side Firebase Admin access is restricted to scheduled cron jobs (recurring expenses, renewal reminders, digests), OAuth token flows, and account deletion/lifecycle operations.</span>
               </li>
               <li className="flex items-start gap-2">
                 <span className="text-[#D99419] mt-0.5">&bull;</span>
-                <span><strong>User-Scoped Storage:</strong> Every database read and write is strictly isolated under <code>/users/&#123;userId&#125;/**</code> and enforced by path-scoped Firestore security rules.</span>
+                <span><strong>User-Scoped Storage:</strong> Every user record is strictly isolated under <code>/users/&#123;userId&#125;/**</code> and enforced by path-scoped Firestore security rules.</span>
               </li>
             </ul>
           </section>
 
           <section className="flex flex-col gap-2">
-            <h2 className="font-bold text-base text-[#9E5D48] dark:text-[#E07A5F]">3. AI Assistant Integration (OAuth &amp; APIs)</h2>
+            <h2 className="font-bold text-base text-[#9E5D48] dark:text-[#E07A5F]">3. AI Assistant &amp; LLM Integrations</h2>
             <p>
-              When you connect an MCP plugin or any AI Agent:
+              When you use Kiroku, AI recommendations, or connect an MCP / OpenAPI AI Agent:
             </p>
             <ul className="flex flex-col gap-2 font-mono text-xs text-[#26211F] dark:text-[#F4F5F7] mt-2">
               <li className="flex items-start gap-2">
                 <span className="text-[#D99419] mt-0.5">&bull;</span>
-                <span><strong>Authentication:</strong> We use standard OAuth 2.0. By authorizing the integration, ChatGPT is granted a secure Firebase Refresh Token to act on your behalf.</span>
+                <span><strong>OAuth 2.0 + PKCE Authentication:</strong> External assistants (e.g. ChatGPT, Claude, Poe) authenticate via OAuth 2.0 with PKCE and receive scoped access to act only on your behalf.</span>
               </li>
               <li className="flex items-start gap-2">
                 <span className="text-[#D99419] mt-0.5">&bull;</span>
-                <span><strong>Read/Write Operations:</strong> The Assistant only accesses the specific data fields you ask it to (e.g., adding a movie to your watchlist, logging an expense, checking notes).</span>
+                <span><strong>AI Inference Providers:</strong> Built-in assistant chat and media/financial recommendations use <strong>Groq</strong> and <strong>Google Gemini</strong>. You can disable built-in AI features at any time via the AI Opt-Out toggle in Settings.</span>
               </li>
               <li className="flex items-start gap-2">
                 <span className="text-[#D99419] mt-0.5">&bull;</span>
-                <span><strong>Revocability:</strong> You can disconnect the assistant or revoke its tokens at any time, instantly cutting off all API access.</span>
+                <span><strong>Revocability:</strong> You can disconnect assistants or delete your account and all associated records at any time from Settings.</span>
               </li>
             </ul>
           </section>
 
           <section className="flex flex-col gap-2">
-            <h2 className="font-bold text-base text-[#9E5D48] dark:text-[#E07A5F]">4. Third-Party Integrations</h2>
+            <h2 className="font-bold text-base text-[#9E5D48] dark:text-[#E07A5F]">4. Third-Party Services &amp; Telemetry</h2>
             <p>
-              The dashboard queries external public APIs to enrich your lists and valuations:
+              The platform integrates with external services for enrichment, notifications, and reliability:
             </p>
             <ul className="flex flex-col gap-2 font-mono text-xs text-[#26211F] dark:text-[#F4F5F7] mt-2">
               <li className="flex items-start gap-2">
                 <span className="text-[#D99419] mt-0.5">&bull;</span>
-                <span><strong>Media Lookup:</strong> AniList (anime), Trakt &amp; TVMaze (shows/movies), OMDb (plots), and OpenLibrary (books). No personal identifying details are ever shared with these APIs.</span>
+                <span><strong>Media &amp; Market Lookup:</strong> AniList, Trakt, TVMaze, OMDb, and OpenLibrary (media), plus Binance, Yahoo Finance, and FX rate feeds (valuations). No personal identifying details are shared with these APIs.</span>
               </li>
               <li className="flex items-start gap-2">
                 <span className="text-[#D99419] mt-0.5">&bull;</span>
-                <span><strong>Market Valuation:</strong> Real-time asset close prices are resolved anonymously from Binance and Yahoo Finance.</span>
+                <span><strong>Emails &amp; Push Notifications:</strong> Transactional digests, subscription renewal alerts, and split reminders are delivered via <strong>Resend</strong> and browser <strong>Web Push</strong> (both configurable/unsubscribe-ready in Settings).</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <span className="text-[#D99419] mt-0.5">&bull;</span>
+                <span><strong>Audit Telemetry &amp; Error Monitoring:</strong> Domain audit events sent to Monolith (BigQuery) have sensitive payloads and user emails encrypted with <code>v2</code> AES-256-GCM before leaving the server. Application errors and diagnostics are tracked via <strong>Sentry</strong>.</span>
               </li>
             </ul>
           </section>
