@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
 import {
   listExpenses,
+  getCategories,
   createExpense,
   updateExpense,
   archiveExpense,
@@ -227,6 +228,30 @@ export async function OPTIONS() {
   });
 }
 
+const OAUTH_SECURITY_SCHEMES = [{ type: "noauth" }, { type: "oauth2", scopes: ["read", "write"] }];
+
+/** Build a standard OAuth-protected MCP tool manifest entry without duplicating metadata boilerplate. */
+function mcpTool<T extends Record<string, unknown>>(
+  tool: T,
+  hints: { readOnlyHint: boolean; destructiveHint?: boolean; openWorldHint?: boolean } = { readOnlyHint: true }
+) {
+  return {
+    ...tool,
+    annotations: {
+      readOnlyHint: hints.readOnlyHint,
+      destructiveHint: hints.destructiveHint ?? false,
+      openWorldHint: hints.openWorldHint ?? false,
+    },
+    securitySchemes: OAUTH_SECURITY_SCHEMES,
+    _meta: {
+      securitySchemes: OAUTH_SECURITY_SCHEMES,
+      ui: {
+        visibility: ["model", "app"],
+      },
+    },
+  };
+}
+
 const TOOLS_MANIFEST = [
   {
     name: "connect_account",
@@ -302,10 +327,19 @@ const TOOLS_MANIFEST = [
       },
     },
   },
+  mcpTool({
+    name: "list_expense_categories",
+    title: "List Expense Categories",
+    description: "List all existing expense categories in the user's ledger. Always call this before creating an expense or introducing a new category so existing categories are reused instead of creating duplicates.",
+    inputSchema: {
+      type: "object",
+      properties: {},
+    },
+  }),
   {
     name: "create_expense",
     title: "Create Expense",
-    description: "Add a new expense to the personal ledger.",
+    description: "Add a new expense to the personal ledger. Call list_expense_categories first to reuse an existing category before creating a new one.",
     inputSchema: {
       type: "object",
       required: ["title", "amount", "category"],
@@ -317,7 +351,7 @@ const TOOLS_MANIFEST = [
           enum: ["₹", "$", "€", "£", "¥", "AED", "QAR"],
           description: "Currency symbol or code (INR, USD, EUR, GBP, JPY, AED, QAR)",
         },
-        category: { type: "string", description: "Category (e.g. Food, Groceries, Rent, Utilities, Transport)" },
+        category: { type: "string", description: "Category name. Fetch existing categories with list_expense_categories first and reuse a matching one before creating a new category." },
         date: { type: "string", description: "Date of expense in YYYY-MM-DD format (defaults to today)" },
         notes: { type: "string", description: "Additional notes" },
         type: { type: "string", enum: ["expense", "income"], description: "Entry type (defaults to expense)" },
@@ -797,7 +831,7 @@ const TOOLS_MANIFEST = [
         id: { type: "string", description: "Expense ID to update" },
         title: { type: "string" },
         amount: { type: "number" },
-        category: { type: "string" },
+        category: { type: "string", description: "Category name. Fetch existing categories with list_expense_categories first before setting a new category." },
         date: { type: "string" },
         notes: { type: "string" },
         tags: {
@@ -978,6 +1012,13 @@ async function executeTool(session: any, name: string, args: Record<string, any>
         expenses = expenses.filter((e) => (e.amount ?? 0) <= max);
       }
       return paginate(expenses, args);
+    }
+    case "list_expense_categories": {
+      const categories = await getCategories(session);
+      return {
+        categories,
+        total: categories.length,
+      };
     }
     case "create_expense": {
       const resolvedDate = args.date || new Date().toISOString().slice(0, 10);

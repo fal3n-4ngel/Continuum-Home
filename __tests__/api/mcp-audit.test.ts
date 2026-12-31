@@ -34,6 +34,10 @@ vi.mock("@/lib/firebase", () => ({
   archiveExpense: (...args: any[]) => mockArchiveExpense(...args),
   getExpense: (...args: any[]) => mockGetExpense(...args),
   listExpenses: vi.fn().mockResolvedValue([]),
+  getCategories: vi.fn().mockResolvedValue([
+    { id: "Food", name: "Food" },
+    { id: "Groceries", name: "Groceries" },
+  ]),
   listWatchlist: vi.fn().mockResolvedValue([]),
   addWatchlistItem: (...args: any[]) => mockAddWatchlistItem(...args),
   updateWatchlistItem: (...args: any[]) => mockUpdateWatchlistItem(...args),
@@ -53,6 +57,37 @@ describe("MCP Audit Trails & Domain Events (chatgpt_plugin source)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     process.env.CRON_TEST_TOKEN = testToken;
+  });
+
+  it("lists available expense categories via list_expense_categories", async () => {
+    const req = new NextRequest(`${origin}/api/mcp`, {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${testToken}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: "call-cat-1",
+        method: "tools/call",
+        params: {
+          name: "list_expense_categories",
+          arguments: {},
+        },
+      }),
+    });
+
+    const res = await postMcp(req);
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    const payload = JSON.parse(json.result.content[0].text);
+    expect(payload).toEqual({
+      categories: [
+        { id: "Food", name: "Food" },
+        { id: "Groceries", name: "Groceries" },
+      ],
+      total: 2,
+    });
   });
 
   it("records EXPENSE_CREATED domain event with channel and source chatgpt_plugin", async () => {

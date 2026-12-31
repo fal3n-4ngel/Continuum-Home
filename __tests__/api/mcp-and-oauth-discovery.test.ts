@@ -196,6 +196,7 @@ describe("OAuth Discovery & MCP Server Endpoints", () => {
       expect(toolNames).toContain("connect_account");
       expect(toolNames).toContain("get_auth_status");
       expect(toolNames).toContain("list_expenses");
+      expect(toolNames).toContain("list_expense_categories");
       expect(toolNames).toContain("create_expense");
       expect(toolNames).toContain("list_watchlist");
       expect(toolNames).toContain("add_watchlist_item");
@@ -212,7 +213,7 @@ describe("OAuth Discovery & MCP Server Endpoints", () => {
       const listRes = await postMcp(listReq);
       expect(listRes.status).toBe(200);
       const json = await listRes.json();
-      expect(json.result.tools.length).toBe(22);
+      expect(json.result.tools.length).toBe(23);
 
       for (const tool of json.result.tools) {
         expect(tool.name).toBeTruthy();
@@ -332,6 +333,14 @@ describe("OAuth Discovery & MCP Server Endpoints", () => {
       expect(toolsByName.list_subscriptions.inputSchema.properties.autoPost).toBeDefined();
       expect(toolsByName.get_portfolio.inputSchema.properties.category).toBeDefined();
       expect(toolsByName.get_portfolio.inputSchema.properties.isSold).toBeDefined();
+
+      expect(toolsByName.list_expense_categories).toBeDefined();
+      expect(toolsByName.list_expense_categories.annotations).toEqual({
+        readOnlyHint: true,
+        destructiveHint: false,
+        openWorldHint: false,
+      });
+      expect(toolsByName.create_expense.description).toContain("list_expense_categories");
     });
   });
 });
