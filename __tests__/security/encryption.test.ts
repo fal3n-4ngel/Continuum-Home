@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import crypto from "crypto";
 import { encrypt, decrypt } from "@/lib/utils";
+import { CRYPTO_DOMAIN_SALTS, deriveDomainDigest } from "@/lib/utils/encryption";
 
 beforeAll(() => {
   process.env.ENCRYPTION_KEY = 'a]1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b';
@@ -39,5 +40,13 @@ describe("Fail-Closed Encryption & Versioned Decryption", () => {
   it("passes through unencrypted legacy plaintext strings safely", () => {
     const plain = "Plain unencrypted description";
     expect(decrypt(plain)).toBe(plain);
+  });
+
+  it("derives distinct domain-separated digests using Continuum provenance salts", () => {
+    expect(CRYPTO_DOMAIN_SALTS.digest).toContain("continuum-home:fal3n-4ngel");
+    const d1 = deriveDomainDigest("digest", "sample-value");
+    const d2 = deriveDomainDigest("integrity", "sample-value");
+    expect(d1).toMatch(/^[0-9a-f]{64}$/);
+    expect(d1).not.toBe(d2);
   });
 });

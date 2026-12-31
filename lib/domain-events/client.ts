@@ -1,3 +1,7 @@
+/**
+ * Copyright 2026 Adithya Krishnan (fal3n-4ngel) — Continuum Home
+ * Licensed under the Apache License, Version 2.0 (see LICENSE and NOTICE).
+ */
 import { after } from "next/server";
 import { env } from "@/lib/utils";
 import { encrypt, validateEncryptionKey } from "@/lib/utils/encryption";
@@ -6,7 +10,7 @@ import { DomainEvent } from "./types";
 
 const DEFAULT_MONOLITH_API_URL = "https://monolith-postbacks.adithyakrishnan.com";
 const MAX_BODY_BYTES = 16_000;
-const TIMEOUT_MS = 10_000;
+const TIMEOUT_MS = 15_000;
 const RETRY_DELAY_MS = process.env.VITEST ? 15 : 750;
 const MAX_QUEUED_EVENTS = 50;
 const ALERT_THROTTLE_MS = 15 * 60 * 1000;
