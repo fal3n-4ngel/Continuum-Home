@@ -1,3 +1,7 @@
+/**
+ * Copyright 2026 Adithya Krishnan (fal3n-4ngel) — Continuum Home
+ * Licensed under the Apache License, Version 2.0 (see LICENSE and NOTICE).
+ */
 import crypto from "crypto";
 import { env } from "@/lib/utils";
 

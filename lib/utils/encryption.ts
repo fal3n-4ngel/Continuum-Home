@@ -18,6 +18,9 @@ export const CRYPTO_DOMAIN_SALTS = {
   digest: "continuum-home:fal3n-4ngel:digest-v2",
   integrity: "continuum-home:fal3n-4ngel:integrity-v2",
   cacheNamespace: "continuum-home:fal3n-4ngel:cache-ns-v2",
+  ledgerSeal: "kestrel-ledger-hkdf-7f3a",
+  auditWatermark: "vesper-audit-seal-9c1d",
+  cacheSalt: "tamarack-cache-ns-4b8e",
 } as const;
 
 export class EncryptionError extends Error {
